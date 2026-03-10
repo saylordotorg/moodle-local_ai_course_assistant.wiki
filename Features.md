@@ -1,0 +1,86 @@
+# Features
+
+## AI Chat
+
+- **Multi provider backend**: Claude (Anthropic), OpenAI, DeepSeek, Ollama, Minimax, or any custom OpenAI compatible endpoint
+- **SSE streaming**: Real time token by token response delivery
+- **Conversation history**: Persistent across sessions with 50 pair cap
+- **Smart suggestion chips (SOLA_NEXT)**: AI generates contextual follow up suggestions after each response
+- **Conversation starters**: Topic overlay shown on open, after reset, and after quiz exit
+- **Off topic detection**: Configurable warning or session end after repeated off topic messages
+- **Brevity mode**: 2 to 4 sentence responses by default; "I only have N minutes" triggers tighter time constrained mode
+- **Copy and bookmark**: Copy responses to clipboard or save them for later review
+
+## Practice Quizzes
+
+- **Setup panel**: AI guided topic selection or manual topic entry
+- **Interactive question cards**: Multiple choice with immediate feedback
+- **Score summary**: Performance breakdown with encouraging messages
+- **Adaptive follow up**: Score based suggestion chips (<50% review, 50 to 80% practice, 80%+ advance)
+- **Quiz history tracking**: Per course score history in localStorage
+
+## Voice
+
+- **Speech to Text (STT)**: Browser Web Speech API, 43 languages supported
+- **Text to Speech (TTS)**: OpenAI TTS with browser Speech API fallback; read aloud button on every assistant message
+- **Practice Speaking mode**: SSE + TTS + Web Speech API for conversation practice
+- **ELL Pronunciation mode**: OpenAI Realtime WebSocket for phoneme level pronunciation feedback (per course opt in)
+- **Avatar glow**: Visual feedback during TTS playback
+
+## Personalization
+
+- **First name greeting**: Passed from Moodle user profile
+- **Coaching style preference**: Student selectable in settings panel (stored in localStorage, sent via SSE)
+- **Re engagement**: Welcome back messages after 2+ hour absence; extended warm welcome after 5+ day absence
+- **Study streaks**: Daily streak tracking with fire emoji notification
+- **First generation student support**: Optional toggle for additional encouragement and context
+- **Struggle detection**: Automatic tone shift when student shows frustration or confusion
+- **Progress awareness**: Moodle course completion percentage threaded into AI context
+
+## Study Planning
+
+- **Study plans**: Hours per week, preferred days and times
+- **Email reminders**: Opt in study reminders via Moodle messaging
+- **WhatsApp reminders**: Optional WhatsApp delivery (with country blocking)
+- **Inactivity reminders**: Nudge students who haven't engaged recently
+- **Spaced repetition**: Automated review suggestions for topics studied 3 to 14 days ago
+- **Quick Study**: Time picker (5/10/15/30 min) + topic selector for focused sessions
+
+## Wellbeing
+
+- **Crisis/distress detection**: Identifies concerning language and provides appropriate resources
+- **Study break reminders**: Nudge after 30 messages to take a break
+
+## Visual
+
+- **Procedural SVG avatar**: 3 body types, 5 skin tones, 6 hair colors, 3 styles per body type
+- **Draggable widget**: Header + avatar toggle button; position saved
+- **Resizable drawer**: Drag N/W/NW handles; size saved to localStorage
+- **Two state expand**: Normal and expanded modes
+- **Mobile full screen**: Fixed drawer slides up from bottom on mobile
+- **Swipe to dismiss**: Mobile gesture support via swipe handle
+- **Date separators**: "Today", "Yesterday", or date shown between messages
+- **Message timestamps**: Hover to see time; history messages show creation time
+- **Typewriter animation**: 20ms interval, 5 chars per tick for streaming responses
+
+## Administration
+
+- **Per course configuration**: Override global defaults at the course level
+- **Analytics dashboard**: Usage statistics and provider comparison
+- **Token cost analytics**: Track API spend across providers
+- **Configurable conversation starters**: Admin defined starter chips with icons and conditional visibility
+- **RAG semantic search**: Embedding based retrieval grounded in course content (optional)
+- **Self update mechanism**: Check for and install updates from GitHub releases
+- **Integrity monitoring**: 10 automated daily health checks with email reporting
+- **SOC2 audit logging**: Action audit trail with IP, user agent, and details
+
+## Mobile
+
+- **Moodle mobile app support**: Native integration via `db/mobile.php`
+- **Non streaming chat**: Uses `send_message` web service for mobile compatibility
+- **Quick chips and typing indicator**: Ionic template with responsive layout
+
+## Integrations
+
+- **Zendesk**: Optional support ticket integration
+- **FAQ**: Configurable FAQ content panel

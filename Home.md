@@ -1,1 +1,47 @@
-Welcome to the sola-moodle-plugin wiki!
+# SOLA: Saylor Online Learning Assistant
+
+**Moodle Plugin: `local_ai_course_assistant`**
+**Current Release: v2.0.0**
+
+SOLA is an AI powered learning coach that lives inside Moodle course pages. Students interact through a floating chat widget that provides personalized tutoring, practice quizzes, study planning, and voice conversation, all grounded in course content.
+
+## Quick Links
+
+| Page | Description |
+|------|-------------|
+| [Features](Features) | Complete feature list |
+| [Installation](Installation) | How to install and configure |
+| [Admin Settings](Admin-Settings) | Global and per course configuration |
+| [Architecture](Architecture) | Technical architecture and key files |
+| [Database Schema](Database-Schema) | All tables and their purpose |
+| [Web Services API](Web-Services-API) | External service endpoints |
+| [Internationalization](Internationalization) | Supported languages (26 UI, 43 voice) |
+| [Self Update](Self-Update) | Built in update mechanism |
+| [Integrity Monitoring](Integrity-Monitoring) | Automated health checks |
+| [Build Process](Build-Process) | How to build JS and deploy |
+| [Changelog](Changelog) | Version history |
+| [Project Ideas](Project-Ideas) | Example projects to build with Claude Code |
+
+## Overview
+
+SOLA connects to multiple AI providers (Claude, OpenAI, DeepSeek, Ollama, Minimax, or any custom endpoint) and streams responses via SSE. It supports:
+
+- **Text chat** with conversation history and smart suggestion chips
+- **Practice quizzes** with AI generated questions, scoring, and adaptive follow up
+- **Voice modes**: browser based STT/TTS and OpenAI Realtime WebSocket for pronunciation coaching
+- **Study planning** with email and WhatsApp reminders
+- **RAG semantic search** for grounding responses in course materials
+- **Analytics dashboard** for usage tracking and provider comparison
+- **Mobile app support** via Moodle's official mobile app framework
+- **26 language UI** with 43 language voice support
+- **Procedural SVG avatars** (3 body types, 5 skin tones, 6 hair colors)
+
+## Requirements
+
+- Moodle 4.5 or later
+- PHP 8.1 or later
+- At least one AI provider API key (Claude, OpenAI, etc.)
+
+## License
+
+GNU GPL v3 or later
