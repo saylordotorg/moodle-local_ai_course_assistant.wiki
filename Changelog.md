@@ -1,0 +1,86 @@
+# Changelog
+
+## v2.0.0 (2026-03-10)
+
+### New Features
+- Self update mechanism: check for and install updates directly from the plugin admin interface
+- Automated integrity monitoring: 10 daily health checks with email reporting
+- Enhanced admin settings with descriptive help text and top save button
+- Starter settings help documentation with collapsible guide
+- Course settings info box explaining override behavior
+
+### Admin Pages
+- Plugin Updates page with version comparison, release notes, and one click install
+- Integrity Monitoring page with on demand checks and results table
+
+---
+
+## v1.6.0
+
+### New Features
+- Moodle mobile app support via `db/mobile.php`
+- Four web services flagged for `MOODLE_OFFICIAL_MOBILE_SERVICE`
+- Ionic template with message list, quick chips, and typing indicator
+
+### Fixes
+- Fixed `db/messages.php`: replaced removed `MESSAGE_DEFAULT_LOGGEDIN`/`MESSAGE_DEFAULT_LOGGEDOFF` constants with `MESSAGE_DEFAULT_ENABLED` (Moodle 4.5+ compatibility)
+
+---
+
+## v1.5.3
+
+- Drawer pushes page content aside on desktop instead of overlapping
+
+## v1.5.2
+
+- Fix mic activation
+- Fix SOLA_NEXT tag leak
+- Fix eraser icon
+
+## v1.5.1
+
+- Custom welcome/greeting messages
+- Drawer CSS fixes
+- Voice chip fix
+
+---
+
+## v1.3.0
+
+### New Features
+- "I only have N minutes" quick mode with time constrained responses
+- Extended re engagement (5+ day absence) with warmer welcome and refresher chips
+- Progress awareness via Moodle completion API
+- Struggle detection with automatic tone shift
+- First generation student support toggle
+- Spaced repetition nudges for topics studied 3 to 14 days ago
+
+---
+
+## v1.2.0
+
+### New Features
+- Coaching style preference (settings panel dropdown)
+- Crisis/distress detection with wellbeing resources
+- Study break reminders after 30 messages
+- Quiz encouragement messages based on score
+
+---
+
+## v1.0.0
+
+### Initial Release
+- Multi provider AI backend with SSE streaming
+- Practice quizzes with score tracking
+- 26 language UI, 43 language STT/TTS
+- OpenAI Realtime voice mode
+- SVG avatar system
+- Study plans and reminders
+- RAG semantic search
+- Analytics dashboard
+- Draggable, resizable widget
+- Conversation starters
+- Copy, bookmark, and read aloud on messages
+- Study streaks
+- Message timestamps
+- Typewriter animation
