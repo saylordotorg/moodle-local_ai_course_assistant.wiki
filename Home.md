@@ -20,6 +20,7 @@ SOLA is an AI powered learning coach that lives inside Moodle course pages. Stud
 | [Integrity Monitoring](Integrity-Monitoring) | Automated health checks |
 | [Build Process](Build-Process) | How to build JS and deploy |
 | [Changelog](Changelog) | Version history |
+| [Project Ideas](Project-Ideas) | Example projects to build with Claude Code |
 
 ## Overview
 
