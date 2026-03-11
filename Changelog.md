@@ -1,5 +1,25 @@
 # Changelog
 
+## v2.1.0 (2026-03-10)
+
+### New Features
+- Bookmarks header button with dedicated dropdown panel (moved out of user settings)
+- TTS audio caching: repeat plays are instant (no repeat API call, 20 entry cache)
+- Clickable source attribution pills: "From: Current Page" and "From: Course Materials" link to actual content
+- Redash analytics export endpoint (`redash_export.php`) with API key authentication
+- Translated conversation starter prompts (26 languages)
+- Language selector clarified as "SOLA Language" with explanatory description
+
+### Bug Fixes
+- SOURCE tag regex handles whitespace variations, preventing bracket leaks
+- More permissive SOLA_NEXT tag stripping
+
+### Technical
+- SSE metadata event emits page/course URLs for source link resolution
+- New `redash_api_key` admin setting under Analytics Export section
+
+---
+
 ## v2.0.0 (2026-03-10)
 
 ### New Features

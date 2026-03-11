@@ -84,3 +84,4 @@
 
 - **Zendesk**: Optional support ticket integration
 - **FAQ**: Configurable FAQ content panel
+- **Redash analytics export**: JSON API endpoint for external dashboards (course hotspots, user feedback, token costs)
