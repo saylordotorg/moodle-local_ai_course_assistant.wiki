@@ -1,5 +1,28 @@
 # Changelog
 
+## v2.2.0 (2026-03-11)
+
+### My Saved Content Panel
+- Renamed "Saved Responses" to "My Saved Content"
+- Bookmark badge changed to dot indicator (no counter)
+- Each saved item shows date, source link, and expanded text preview
+- Action buttons: Copy, TTS (read aloud), Edit (send to chat), Remove
+- Source URLs from course content saved with bookmarks
+
+### Starter Prompt Translations
+- Added translated AI prompts for 19 additional languages (bg, cs, da, nl, fi, de, el, hu, it, ja, ko, nb, pl, ro, sk, sv, th, tr, uk)
+- Total starter prompt translations: 45 languages (was 26)
+- Clicking a starter chip now sends the prompt in the selected language when UI is non-English
+
+### New Language: Bulgarian
+- Full support: SUPPORTED_LANGS, STARTER_LABELS, STARTER_PROMPTS
+
+### Realtime API
+- Model updated from deprecated gpt-4o-mini-realtime-preview to gpt-realtime-mini
+- Fixed GitHub Actions smoke test workflow permissions
+
+---
+
 ## v2.1.0 (2026-03-10)
 
 ### New Features
