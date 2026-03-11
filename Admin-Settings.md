@@ -94,6 +94,11 @@ Link to the dedicated starter configuration page where you define:
 | Enable | Run daily automated health checks |
 | Report Email | Email address for failure notifications |
 
+### Analytics Export
+| Setting | Description |
+|---------|-------------|
+| Redash API Key | API key for external analytics platforms. Provides read only access to usage data, feedback, and cost analytics via `/redash_export.php`. Leave blank to disable. |
+
 ## Per Course Settings
 
 Per course settings override global defaults. Access via **Course > Settings > AI Course Assistant** (requires `local/ai_course_assistant:manage` capability).
