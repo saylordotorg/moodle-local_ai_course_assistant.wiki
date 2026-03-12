@@ -1,6 +1,6 @@
 # Database Schema
 
-SOLA uses 8 database tables, all prefixed with `local_ai_course_assistant_`.
+SOLA uses 10 database tables, all prefixed with `local_ai_course_assistant_`.
 
 ## Tables
 
@@ -123,6 +123,36 @@ Content chunks for RAG semantic search.
 | embed_model | VARCHAR(100) | Embedding model used |
 | timecreated | BIGINT | Creation timestamp |
 | timemodified | BIGINT | Last modified timestamp |
+
+### Surveys (`_surveys`)
+
+Survey definitions (global and per course).
+
+| Column | Type | Description |
+|--------|------|-------------|
+| id | BIGINT | Primary key |
+| courseid | BIGINT | Course ID (0 = global default survey) |
+| title | VARCHAR(255) | Survey title |
+| questions | TEXT | JSON array of question objects |
+| active | TINYINT | Active flag |
+| timecreated | BIGINT | Creation timestamp |
+| timemodified | BIGINT | Last modified timestamp |
+
+Each question object in the JSON array has: `type` (multiple_choice, rating, long_text), `text`, and type specific fields (`options` for MC, `min`/`max`/`min_label`/`max_label` for rating).
+
+### Survey Responses (`_survey_resp`)
+
+Individual survey question responses.
+
+| Column | Type | Description |
+|--------|------|-------------|
+| id | BIGINT | Primary key |
+| surveyid | BIGINT | FK to surveys |
+| userid | BIGINT | Moodle user ID |
+| courseid | BIGINT | Course context |
+| question_index | INT | Question position in survey |
+| answer | TEXT | Response value |
+| timecreated | BIGINT | Submission timestamp |
 
 ### Feedback (`_feedback`)
 

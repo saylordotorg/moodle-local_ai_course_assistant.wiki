@@ -1,5 +1,51 @@
 # Changelog
 
+## v3.0.3 (2026-03-12)
+
+### Survey Enhancements
+- Rating question now shows "1 is worst, 5 is best" labels (min_label/max_label support)
+- New survey question editor admin page: drag reorder, live preview, per course overrides, reset to defaults
+- Survey frequency control respects admin setting (once/monthly/quarterly/unlimited) instead of one time only
+
+### Source Attribution
+- Source pills now link to the specific course activity page instead of the generic course page
+- New `[SOURCE:activity:CMID]` tag format with module lookup from SSE metadata
+- SSE meta event includes modules map (cmid to URL/title) for activity level attribution
+
+### AI Feature Awareness
+- System prompt now describes all settings panel features (reminders, language, coaching style, avatar)
+- AI correctly directs students to the gear icon for setting up phone numbers, email reminders, etc.
+
+---
+
+## v3.0.2 (2026-03-12)
+
+### Bug Fixes
+- Fixed survey question editor POST handling and admin page registration
+
+---
+
+## v3.0.1 (2026-03-12)
+
+### New Features
+- Student survey tool: configurable in chat survey with multiple choice, rating, and long text questions
+- Survey results displayed in analytics dashboard with per question breakdowns
+- `get_survey` and `submit_survey_response` web service endpoints
+- Survey trigger after configurable number of chat messages
+
+### Database
+- New tables: `_surveys` (survey definitions) and `_survey_resp` (individual responses)
+
+---
+
+## v2.3.0 (2026-03-11)
+
+### New Features
+- SOC2 audit logging: action audit trail with IP, user agent, and details
+- New `_audit` database table for compliance tracking
+
+---
+
 ## v2.2.0 (2026-03-11)
 
 ### My Saved Content Panel

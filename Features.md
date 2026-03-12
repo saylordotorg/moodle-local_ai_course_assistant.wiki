@@ -10,6 +10,7 @@
 - **Off topic detection**: Configurable warning or session end after repeated off topic messages
 - **Brevity mode**: 2 to 4 sentence responses by default; "I only have N minutes" triggers tighter time constrained mode
 - **Copy and bookmark**: Copy responses to clipboard or save them for later review
+- **Source attribution**: Clickable pills linking to the specific course activity or page the answer came from
 
 ## Practice Quizzes
 
@@ -73,6 +74,8 @@
 - **Self update mechanism**: Check for and install updates from GitHub releases
 - **Integrity monitoring**: 10 automated daily health checks with email reporting
 - **SOC2 audit logging**: Action audit trail with IP, user agent, and details
+- **Student survey tool**: Configurable in chat survey (multiple choice, rating, long text) with frequency control (once/monthly/quarterly/unlimited), global and per course question sets, admin question editor, and results in the analytics dashboard
+- **Survey question editor**: Admin page for creating and editing survey questions with drag reorder, live preview, and per course overrides
 
 ## Mobile
 

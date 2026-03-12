@@ -94,6 +94,14 @@ Link to the dedicated starter configuration page where you define:
 | Enable | Run daily automated health checks |
 | Report Email | Email address for failure notifications |
 
+### Student Surveys
+| Setting | Description |
+|---------|-------------|
+| Enable Surveys | Master toggle for the in chat survey feature |
+| Survey Frequency | How often to show the survey: once, monthly, quarterly, or unlimited |
+| Trigger After Messages | Number of chat messages before showing the survey |
+| Edit Survey Questions | Link to the survey question editor page where you can customize questions (multiple choice, rating, long text), reorder them, set per course overrides, and preview the survey |
+
 ### Analytics Export
 | Setting | Description |
 |---------|-------------|

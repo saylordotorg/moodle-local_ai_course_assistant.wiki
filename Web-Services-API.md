@@ -1,6 +1,6 @@
 # Web Services API
 
-SOLA exposes 14 external web service functions through Moodle's web services framework. All are defined in `classes/external/` and registered in `db/services.php`.
+SOLA exposes 16 external web service functions through Moodle's web services framework. All are defined in `classes/external/` and registered in `db/services.php`.
 
 ## Endpoints
 
@@ -41,6 +41,13 @@ SOLA exposes 14 external web service functions through Moodle's web services fra
 |----------|-------------|
 | `save_avatar_preference` | Save selected avatar to Moodle user preferences |
 | `submit_feedback` | Submit user feedback (1 to 5 stars, comment, device info) |
+
+### Survey
+
+| Function | Description |
+|----------|-------------|
+| `get_survey` | Fetch the active survey definition for a course (questions, types, options) |
+| `submit_survey_response` | Submit a student's answers to a survey |
 
 ### Voice
 

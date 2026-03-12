@@ -34,6 +34,8 @@ Browser → chat.js → sse_client.js → sse.php → AI Provider API
 | `update_admin.php` | Plugin update admin page |
 | `integrity_admin.php` | Integrity monitoring admin page |
 | `rag_admin.php` | RAG index admin page |
+| `survey_admin.php` | Survey question editor page |
+| `classes/survey_manager.php` | Survey CRUD, frequency checking, results aggregation |
 
 ### JavaScript (AMD Modules)
 
