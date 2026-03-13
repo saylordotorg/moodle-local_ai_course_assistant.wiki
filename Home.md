@@ -32,7 +32,7 @@ SOLA connects to multiple AI providers (Claude, OpenAI, DeepSeek, Ollama, Minima
 - **Study planning** with email and WhatsApp reminders
 - **RAG semantic search** for grounding responses in course materials
 - **Analytics dashboard** with AI powered insights, usage tracking, and provider comparison
-- **User testing** with in widget task panel and external form support
+- **Usability testing** with in widget task panel and external form support
 - **Mobile app support** via Moodle's official mobile app framework
 - **46 language UI** with 46 language voice support
 - **Configurable institution name** for rebranding without code changes

@@ -49,18 +49,18 @@ SOLA exposes 19 external web service functions through Moodle's web services fra
 | `get_survey` | Fetch the active survey definition for a course (questions, types, options) |
 | `submit_survey_response` | Submit a student's answers to a survey |
 
-### User Testing
+### Usability Testing
 
 | Function | Description |
 |----------|-------------|
-| `get_usertesting` | Fetch the active user testing task set for a course |
+| `get_usertesting` | Fetch the active usability testing task set for a course |
 | `submit_usertesting_response` | Submit a tester's response to a task (rating, choice, or text) |
 
 ### Analytics (Admin)
 
 | Function | Description |
 |----------|-------------|
-| `generate_insights` | Send aggregated feedback, survey, and user testing data to AI for analysis (admin only) |
+| `generate_insights` | Send aggregated feedback, survey, and usability testing data to AI for analysis (admin only) |
 
 ### Voice
 

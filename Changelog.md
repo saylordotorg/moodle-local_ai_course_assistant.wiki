@@ -1,8 +1,15 @@
 # Changelog
 
+## v3.2.0 (2026-03-13)
+
+### Naming
+- Renamed "User Testing" to "Usability Testing" throughout the plugin and documentation
+
+---
+
 ## v3.1.0 (2026-03-12)
 
-### User Testing
+### Usability Testing
 - In widget testing panel with 8 default tasks (concept explanation, follow ups, quiz, off topic handling, overall value, feature wishlist, recommendation, settings usability)
 - Step through flow with progress bar, "Go to SOLA" pause button, and completion screen
 - Each response auto captures message count and session duration
@@ -12,7 +19,7 @@
 
 ### AI Insights
 - New "AI Insights" section on per course analytics page
-- One click AI analysis of feedback, survey, and user testing data
+- One click AI analysis of feedback, survey, and usability testing data
 - Returns structured report: key issues, feature requests, positive highlights, and prioritized recommendations
 
 ### Institution Name

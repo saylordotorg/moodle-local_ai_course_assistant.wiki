@@ -70,7 +70,7 @@
 
 - **Per course configuration**: Override global defaults at the course level
 - **Analytics dashboard**: Usage statistics, provider comparison, with Disable All / Enable All bulk toggles and course search
-- **AI Insights**: One click AI analysis of all feedback, survey, and user testing data; returns structured report with key issues, feature requests, and prioritized recommendations
+- **AI Insights**: One click AI analysis of all feedback, survey, and usability testing data; returns structured report with key issues, feature requests, and prioritized recommendations
 - **Token cost analytics**: Track API spend across providers
 - **Configurable conversation starters**: Admin defined starter chips with icons and conditional visibility
 - **RAG semantic search**: Embedding based retrieval grounded in course content (optional)
@@ -79,7 +79,7 @@
 - **SOC2 audit logging**: Action audit trail with IP, user agent, and details
 - **Student survey tool**: Configurable in chat survey (multiple choice, rating, long text) with frequency control (once/monthly/quarterly/unlimited), global and per course question sets, admin question editor, and results in the analytics dashboard
 - **Survey question editor**: Admin page for creating and editing survey questions with drag reorder, live preview, and per course overrides
-- **User testing**: In widget task panel (8 default tasks, fully customizable) or external form link with session context placeholders; results in analytics dashboard
+- **Usability testing**: In widget task panel (8 default tasks, fully customizable) or external form link with session context placeholders; results in analytics dashboard
 - **Institution name setting**: Configurable institution name under Branding; used in system prompt, avatar labels, and AI insights across all 46 languages
 
 ## Mobile

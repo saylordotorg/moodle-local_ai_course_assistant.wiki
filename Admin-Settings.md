@@ -103,10 +103,10 @@ Link to the dedicated starter configuration page where you define:
 | Trigger After Messages | Number of chat messages before showing the survey |
 | Edit Survey Questions | Link to the survey question editor page where you can customize questions (multiple choice, rating, long text), reorder them, set per course overrides, and preview the survey |
 
-### User Testing
+### Usability Testing
 | Setting | Description |
 |---------|-------------|
-| Enable User Testing | Master toggle for the user testing feature |
+| Enable Usability Testing | Master toggle for the usability testing feature |
 | External Form URL | Optional URL for external testing form; supports `{{userid}}`, `{{courseid}}`, `{{messages}}`, `{{session_minutes}}` placeholders |
 | Edit Tasks | Link to the task editor page where you can customize tasks (action+rate, multiple choice, free response), reorder them, set per course overrides, and preview |
 
