@@ -1,45 +1,46 @@
 # Internationalization
 
-SOLA supports 26 languages for the UI and 43 languages for speech (STT/TTS).
+SOLA supports 46 languages for both the UI and speech (STT/TTS).
 
-## UI Languages (26)
+## UI Languages (46)
 
 Language files are in `lang/` with Moodle's standard string system.
 
-| Code | Language |
-|------|----------|
-| en | English |
-| ar | Arabic |
-| am | Amharic |
-| bm | Bambara |
-| bn | Bengali |
-| es | Spanish |
-| fr | French |
-| ha | Hausa |
-| hi | Hindi |
-| id | Indonesian |
-| ig | Igbo |
-| ms | Malay |
-| ne | Nepali |
-| om | Oromo |
-| pa | Punjabi |
-| pt_br | Portuguese (Brazil) |
-| ru | Russian |
-| so | Somali |
-| sw | Swahili |
-| ta | Tamil |
-| tl | Tagalog |
-| vi | Vietnamese |
-| wo | Wolof |
-| yo | Yoruba |
-| zh_cn | Chinese (Simplified) |
-| zu | Zulu |
+| Code | Language | | Code | Language |
+|------|----------|-|------|----------|
+| en | English | | ne | Nepali |
+| ar | Arabic | | nb | Norwegian (Bokmål) |
+| am | Amharic | | om | Oromo |
+| bg | Bulgarian | | pa | Punjabi |
+| bm | Bambara | | pl | Polish |
+| bn | Bengali | | pt_br | Portuguese (Brazil) |
+| cs | Czech | | ro | Romanian |
+| da | Danish | | ru | Russian |
+| de | German | | sk | Slovak |
+| el | Greek | | so | Somali |
+| es | Spanish | | sv | Swedish |
+| fi | Finnish | | sw | Swahili |
+| fr | French | | ta | Tamil |
+| ha | Hausa | | th | Thai |
+| he | Hebrew | | tl | Tagalog |
+| hi | Hindi | | tr | Turkish |
+| hu | Hungarian | | uk | Ukrainian |
+| id | Indonesian | | vi | Vietnamese |
+| ig | Igbo | | wo | Wolof |
+| it | Italian | | yo | Yoruba |
+| ja | Japanese | | zh_cn | Chinese (Simplified) |
+| ko | Korean | | zu | Zulu |
+| ms | Malay | | | |
 
-## Voice Languages (43)
+## Voice Languages (46)
 
-STT and TTS support 43 languages via the `SUPPORTED_LANGS` mapping in `amd/src/speech.js`. This includes all 26 UI languages plus additional languages supported by browser Speech APIs.
+STT and TTS support 46 languages via the `SUPPORTED_LANGS` mapping in `amd/src/speech.js`. All UI languages have full voice support.
 
-Conversation starter button translations for all 43 languages are stored in the `STARTER_LABELS` object in `amd/src/speech.js`.
+Four translation layers are maintained at 46 languages:
+1. **UI lang files** (`lang/*/local_ai_course_assistant.php`) — all interface strings
+2. **SUPPORTED_LANGS** (`amd/src/speech.js`) — BCP 47 mappings for Web Speech API
+3. **STARTER_LABELS** (`amd/src/speech.js`) — conversation starter button translations
+4. **STARTER_PROMPTS** (`amd/src/speech.js`) — translated AI prompts sent when starter buttons are clicked
 
 ## How Language Detection Works
 

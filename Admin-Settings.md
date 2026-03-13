@@ -66,6 +66,7 @@ Link to the dedicated starter configuration page where you define:
 ### Branding
 | Setting | Description |
 |---------|-------------|
+| Institution Name | Name of your institution (default: "Saylor University"); used in system prompt, avatar labels, and AI insights |
 | Display Name | Full name shown in widget header |
 | Short Name | Abbreviated name |
 | Welcome Message | Message on first visit |
@@ -101,6 +102,13 @@ Link to the dedicated starter configuration page where you define:
 | Survey Frequency | How often to show the survey: once, monthly, quarterly, or unlimited |
 | Trigger After Messages | Number of chat messages before showing the survey |
 | Edit Survey Questions | Link to the survey question editor page where you can customize questions (multiple choice, rating, long text), reorder them, set per course overrides, and preview the survey |
+
+### User Testing
+| Setting | Description |
+|---------|-------------|
+| Enable User Testing | Master toggle for the user testing feature |
+| External Form URL | Optional URL for external testing form; supports `{{userid}}`, `{{courseid}}`, `{{messages}}`, `{{session_minutes}}` placeholders |
+| Edit Tasks | Link to the task editor page where you can customize tasks (action+rate, multiple choice, free response), reorder them, set per course overrides, and preview |
 
 ### Analytics Export
 | Setting | Description |

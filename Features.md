@@ -10,7 +10,8 @@
 - **Off topic detection**: Configurable warning or session end after repeated off topic messages
 - **Brevity mode**: 2 to 4 sentence responses by default; "I only have N minutes" triggers tighter time constrained mode
 - **Copy and bookmark**: Copy responses to clipboard or save them for later review
-- **Source attribution**: Clickable pills linking to the specific course activity or page the answer came from
+- **Source attribution**: Clickable pills linking to the specific course activity or page the answer came from; AI strongly prefers activity level links over generic course links
+- **Stop button**: Appears during streaming so users can interrupt long responses
 
 ## Practice Quizzes
 
@@ -22,8 +23,9 @@
 
 ## Voice
 
-- **Speech to Text (STT)**: Browser Web Speech API, 43 languages supported
+- **Speech to Text (STT)**: Browser Web Speech API, 46 languages supported
 - **Text to Speech (TTS)**: OpenAI TTS with browser Speech API fallback; read aloud button on every assistant message
+- **Noise reduction**: Configurable VAD threshold and silence duration to reduce false triggers from ambient noise
 - **Practice Speaking mode**: SSE + TTS + Web Speech API for conversation practice
 - **ELL Pronunciation mode**: OpenAI Realtime WebSocket for phoneme level pronunciation feedback (per course opt in)
 - **Avatar glow**: Visual feedback during TTS playback
@@ -67,7 +69,8 @@
 ## Administration
 
 - **Per course configuration**: Override global defaults at the course level
-- **Analytics dashboard**: Usage statistics and provider comparison
+- **Analytics dashboard**: Usage statistics, provider comparison, with Disable All / Enable All bulk toggles and course search
+- **AI Insights**: One click AI analysis of all feedback, survey, and user testing data; returns structured report with key issues, feature requests, and prioritized recommendations
 - **Token cost analytics**: Track API spend across providers
 - **Configurable conversation starters**: Admin defined starter chips with icons and conditional visibility
 - **RAG semantic search**: Embedding based retrieval grounded in course content (optional)
@@ -76,6 +79,8 @@
 - **SOC2 audit logging**: Action audit trail with IP, user agent, and details
 - **Student survey tool**: Configurable in chat survey (multiple choice, rating, long text) with frequency control (once/monthly/quarterly/unlimited), global and per course question sets, admin question editor, and results in the analytics dashboard
 - **Survey question editor**: Admin page for creating and editing survey questions with drag reorder, live preview, and per course overrides
+- **User testing**: In widget task panel (8 default tasks, fully customizable) or external form link with session context placeholders; results in analytics dashboard
+- **Institution name setting**: Configurable institution name under Branding; used in system prompt, avatar labels, and AI insights across all 46 languages
 
 ## Mobile
 

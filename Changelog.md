@@ -1,5 +1,47 @@
 # Changelog
 
+## v3.1.0 (2026-03-12)
+
+### User Testing
+- In widget testing panel with 8 default tasks (concept explanation, follow ups, quiz, off topic handling, overall value, feature wishlist, recommendation, settings usability)
+- Step through flow with progress bar, "Go to SOLA" pause button, and completion screen
+- Each response auto captures message count and session duration
+- Results displayed in analytics dashboard with per task breakdowns
+- Fully customizable via admin task editor (drag reorder, type switching, per course overrides)
+- External form link option with `{{userid}}`, `{{courseid}}`, `{{messages}}`, `{{session_minutes}}` placeholders
+
+### AI Insights
+- New "AI Insights" section on per course analytics page
+- One click AI analysis of feedback, survey, and user testing data
+- Returns structured report: key issues, feature requests, positive highlights, and prioritized recommendations
+
+### Institution Name
+- New `institution_name` admin setting under Branding (default: "Saylor University")
+- System prompt uses `{{institution}}` placeholder
+- Avatar label uses the setting across all 46 language files
+
+### UX Improvements
+- Toggle button acts as Home when drawer is already open (shows starters instead of closing)
+- Stop button appears during SSE streaming so users can interrupt long responses
+- Voice VAD threshold increased (0.012 to 0.02) and silence duration extended (1.7s to 2.1s) to reduce false triggers
+- Email address field in settings panel now editable (was read only)
+- Source attribution prompt strengthened to prefer specific activity links over generic course links
+
+### Admin Dashboard
+- Disable All / Enable All bulk toggle buttons on analytics course list
+- Course search/filter input to quickly find specific courses
+
+### Language Support
+- All translation layers at 46 languages (added Hebrew starter prompts)
+
+### Database
+- New tables: `_ut_tasks`, `_ut_resp`
+
+### Web Services
+- New: `get_usertesting`, `submit_usertesting_response`, `generate_insights`
+
+---
+
 ## v3.0.3 (2026-03-12)
 
 ### Survey Enhancements

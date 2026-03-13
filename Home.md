@@ -1,7 +1,7 @@
 # SOLA: Saylor Online Learning Assistant
 
 **Moodle Plugin: `local_ai_course_assistant`**
-**Current Release: v3.0.3**
+**Current Release: v3.1.0**
 
 SOLA is an AI powered learning coach that lives inside Moodle course pages. Students interact through a floating chat widget that provides personalized tutoring, practice quizzes, study planning, and voice conversation, all grounded in course content.
 
@@ -15,7 +15,7 @@ SOLA is an AI powered learning coach that lives inside Moodle course pages. Stud
 | [Architecture](Architecture) | Technical architecture and key files |
 | [Database Schema](Database-Schema) | All tables and their purpose |
 | [Web Services API](Web-Services-API) | External service endpoints |
-| [Internationalization](Internationalization) | Supported languages (26 UI, 43 voice) |
+| [Internationalization](Internationalization) | Supported languages (46 UI, 46 voice) |
 | [Self Update](Self-Update) | Built in update mechanism |
 | [Integrity Monitoring](Integrity-Monitoring) | Automated health checks |
 | [Build Process](Build-Process) | How to build JS and deploy |
@@ -31,9 +31,11 @@ SOLA connects to multiple AI providers (Claude, OpenAI, DeepSeek, Ollama, Minima
 - **Voice modes**: browser based STT/TTS and OpenAI Realtime WebSocket for pronunciation coaching
 - **Study planning** with email and WhatsApp reminders
 - **RAG semantic search** for grounding responses in course materials
-- **Analytics dashboard** for usage tracking and provider comparison
+- **Analytics dashboard** with AI powered insights, usage tracking, and provider comparison
+- **User testing** with in widget task panel and external form support
 - **Mobile app support** via Moodle's official mobile app framework
-- **26 language UI** with 43 language voice support
+- **46 language UI** with 46 language voice support
+- **Configurable institution name** for rebranding without code changes
 - **Procedural SVG avatars** (3 body types, 5 skin tones, 6 hair colors)
 
 ## Requirements
