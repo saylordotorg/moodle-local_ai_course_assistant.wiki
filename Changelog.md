@@ -1,5 +1,34 @@
 # Changelog
 
+## v3.2.2 (2026-03-16)
+
+### Security Review Fixes (Catalyst WR-483440)
+
+#### Critical: Installation Blocker
+- Fixed `install.xml` embedding field: `TYPE="longtext"` → `TYPE="text"` — plugin can now install on fresh Moodle instances
+
+#### GDPR Compliance
+- Privacy provider now declares all 9 personal data tables (was 4)
+- `delete_data_for_user()` now covers `_feedback`, `_survey_resp`, `_ut_resp`, `_audit`, `_practice_scores`
+- Fixed `delete_data_for_users()` asymmetry — now mirrors single-user deletion
+- `export_user_data()` exports study plans, reminders, feedback, and survey responses
+
+#### Code Standards
+- All camelCase PHP variables renamed to snake_case (Moodle standard)
+- PHPDoc blocks added to all `classes/external/` public methods
+- Hardcoded English strings replaced with `get_string()` in `sse.php`, `tts.php`, `reminder_manager.php`
+
+#### Race Condition Fix
+- `userid_courseid` index on `_convs` table set to `UNIQUE`
+- `get_or_create_conversation()` wrapped in try/catch for concurrent requests
+- Upgrade deduplicates existing conversations and migrates orphaned messages
+
+#### Other
+- `course_settings.php` uses course context instead of system context (fixes breadcrumbs)
+- Removed `create_demo_course.php` from production package
+
+---
+
 ## v3.2.1 (2026-03-16)
 
 ### White-Label Support
