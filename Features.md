@@ -6,7 +6,7 @@
 - **SSE streaming**: Real time token by token response delivery
 - **Conversation history**: Persistent across sessions with 50 pair cap
 - **Smart suggestion chips (SOLA_NEXT)**: AI generates contextual follow up suggestions after each response
-- **Conversation starters**: Topic overlay shown on open, after reset, and after quiz exit
+- **Conversation starters**: Topic overlay shown on open, after reset, and after quiz exit — 8 default starters including AI Project Coach
 - **Off topic detection**: Configurable warning or session end after repeated off topic messages
 - **Brevity mode**: 2 to 4 sentence responses by default; "I only have N minutes" triggers tighter time constrained mode
 - **Copy and bookmark**: Copy responses to clipboard or save them for later review (bookmarks include source links)
@@ -36,7 +36,7 @@
 
 - **First name greeting**: Passed from Moodle user profile
 - **Coaching style preference**: Student selectable in settings panel (stored in localStorage, sent via SSE)
-- **Re engagement**: Welcome back messages after 2+ hour absence; extended warm welcome after 5+ day absence
+- **Re engagement**: Welcome back messages after 1+ hour absence; extended warm welcome after 5+ day absence
 - **Study streaks**: Daily streak tracking with fire emoji notification
 - **First generation student support**: Optional toggle for additional encouragement and context
 - **Struggle detection**: Automatic tone shift when student shows frustration or confusion

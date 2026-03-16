@@ -1,6 +1,16 @@
 # Changelog
 
-## v3.2.1 (2026-03-17)
+## v3.2.1 (2026-03-16)
+
+### New: Conversation Starters Refresh
+- Reordered default starters: Help With This, Quiz Me On This, Ask Anything, Review & Practice, Study Plan, AI Project Coach, Conversation Practice, Pronunciation Practice
+- New **AI Project Coach** starter with rocket icon — guides students through AI-assisted project work
+- Renamed starters: "Help With This Page" → "Help With This", "Quiz Me" → "Quiz Me On This", "Practice Speaking" → "Conversation Practice"
+- All 46 language translations updated for renamed and new starters
+
+### Message Footer Layout
+- Source attribution link on bottom-left, action buttons (copy/bookmark/TTS) on bottom-right of each AI response
+- Bookmarks now include source attribution links; displayed in History > Saved panel with same left/right layout
 
 ### TTS Improvements
 - "Stop reading" button appears below messages during TTS playback so users can interrupt audio
@@ -12,14 +22,13 @@
 
 ### Streaming & Chat UX
 - SOLA_NEXT tags stripped during streaming so they never appear in the typewriter animation
+- Welcome-back message suppressed for short absences (requires 1+ hour away)
 - Always-visible stop button in a fixed slot outside the scrollable area — visible before and during streaming
 - SOLA_NEXT suggestion chips auto-scroll into view
 - Scroll-to-bottom button click handler fixed for reliable scrolling
 
 ### UX Improvements
 - Welcome screen restored: first-time intro modal was broken by a callback that permanently hid starters
-- Action buttons (copy/bookmark/TTS) repositioned below message content instead of overlapping source pills
-- Bookmarks now include source attribution links; displayed in History > Saved panel
 - Toggle button pulse restored: fixed CSS transition/animation conflict that suppressed idle and first-visit pulse
 - Re-clicking the Chat tab shows conversation starters for quick topic selection
 - Header icon spacing fixed (gap between wrench and analytics buttons)
