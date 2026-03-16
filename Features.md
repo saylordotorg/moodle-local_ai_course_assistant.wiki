@@ -28,9 +28,10 @@
 - **Text to Speech (TTS)**: OpenAI TTS with browser Speech API fallback; read aloud button on every assistant message
 - **Word highlighting**: Synchronized word-by-word highlighting during TTS with word-weighted timing model
 - **Noise reduction**: Configurable VAD threshold and silence duration to reduce false triggers from ambient noise
-- **Practice Speaking mode**: SSE + TTS + Web Speech API for conversation practice
+- **Practice Speaking mode (Experimental)**: SSE + TTS + Web Speech API for conversation practice; brief 1–2 sentence exchanges with natural turn-taking
 - **ELL Pronunciation mode**: OpenAI Realtime WebSocket for phoneme level pronunciation feedback (per course opt in)
 - **Avatar glow**: Visual feedback during TTS playback
+- **Turn-taking**: AI finishes speaking before listening for responses; no overlapping speech
 
 ## Personalization
 
@@ -93,6 +94,8 @@
 - **Survey question editor**: Admin page for creating and editing survey questions with drag reorder, live preview, and per course overrides
 - **Usability testing**: In widget task panel (8 default tasks, fully customizable) or external form link with session context placeholders; results in analytics dashboard
 - **Institution name setting**: Configurable institution name under Branding; used in system prompt, avatar labels, and AI insights across all 46 languages
+- **White-label short name**: Configurable assistant short name (default "SOLA"); used in voice overlay, intro modal, greetings, and email exports
+- **Intro modal**: First-visit welcome screen with feature overview and "Continue →" CTA; uses white-labeled display name
 
 ## Mobile
 

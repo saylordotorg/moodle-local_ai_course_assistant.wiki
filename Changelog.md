@@ -59,6 +59,26 @@
 - New DB tables: `rubrics`, `practice_scores`
 - Enable/disable via admin setting `practice_scoring_enabled`
 
+### Voice Tab Improvements
+- Voice tab labeled "(Experimental)" to set user expectations
+- Removed small End button from voice overlay — only the main Stop button remains
+- ELL voice exchanges shortened to 1–2 sentences max for natural turn-taking
+- AI finishes speaking before expecting a response (no overlapping speech)
+
+### White-Label Short Name
+- All hardcoded "SOLA" references replaced with configurable `shortname` from admin settings
+- Short name flows through `data-shortname` attribute from PHP → mustache → JS
+- Voice overlay, intro modal, greeting, and email export all use the configurable name
+- Default remains "SOLA"
+
+### Intro Modal Update
+- Updated intro modal with white-labeled display name
+- CTA button changed from "Let's get started →" to "Continue →"
+
+### Deployment
+- `deploy_dev.py`: added upgrade safety net (re-checks for pending upgrades after main loop)
+- `deploy_dev.py`: version verification step confirms deployed version matches expected
+
 ### UX Improvements
 - Welcome screen restored: first-time intro modal was broken by a callback that permanently hid starters
 - Toggle button pulse restored: fixed CSS transition/animation conflict that suppressed idle and first-visit pulse
