@@ -2,6 +2,13 @@
 
 ## v3.2.1 (2026-03-16)
 
+### White-Label Support
+- Fully white-labeled: all hard-coded "Saylor" references replaced with `{INSTITUTION}` placeholder
+- Institution name flows from admin setting → PHP → mustache → JS runtime substitution
+- Default remains "Saylor University" via the `institution_name` admin setting
+- Plugin name changed to "Online Learning Assistant (SOLA)"
+- Removed duplicate (dead) `chat:greeting` entries from all non-EN lang files
+
 ### New: Conversation Starters Refresh
 - Reordered default starters: Help With This, Quiz Me On This, Ask Anything, Review & Practice, Study Plan, AI Project Coach, Conversation Practice, Pronunciation Practice
 - New **AI Project Coach** starter with rocket icon — guides students through AI-assisted project work
