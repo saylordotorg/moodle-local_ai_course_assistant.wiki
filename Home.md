@@ -1,7 +1,7 @@
 # SOLA: Saylor Online Learning Assistant
 
 **Moodle Plugin: `local_ai_course_assistant`**
-**Current Release: v3.1.0**
+**Current Release: v3.2.1**
 
 SOLA is an AI powered learning coach that lives inside Moodle course pages. Students interact through a floating chat widget that provides personalized tutoring, practice quizzes, study planning, and voice conversation, all grounded in course content.
 

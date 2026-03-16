@@ -1,9 +1,34 @@
 # Changelog
 
+## v3.2.1 (2026-03-17)
+
+### TTS Improvements
+- "Stop reading" button appears below messages during TTS playback so users can interrupt audio
+- Word highlighting sync fixed: word-weighted timing model replaces linear character interpolation for accurate tracking
+- HTMLAudio fallback now uses requestAnimationFrame (~60fps) instead of timeupdate (~4fps) for smoother highlighting
+
+### Mobile
+- Swipe right on the drawer to close the SOLA widget on mobile devices (single-finger, ≥80px horizontal)
+
+### UX Improvements
+- Conversation starters hidden after dismissing the welcome/intro screen for a cleaner first experience
+- Re-clicking the Chat tab shows conversation starters for quick topic selection
+
+---
+
 ## v3.2.0 (2026-03-13)
+
+### Analytics Dashboard
+- Bulk actions with checkboxes: enable/disable SOLA and Usability Testing for selected courses
+- Sortable columns, status filters, and course search on the main course list
+- "Back to All Courses" navigation link on per-course analytics view
 
 ### Naming
 - Renamed "User Testing" to "Usability Testing" throughout the plugin and documentation
+
+### UI Polish
+- Compact input field height (reduced composer padding and gap)
+- Removed duplicate thumbs-up feedback button from header
 
 ---
 

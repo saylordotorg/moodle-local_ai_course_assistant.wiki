@@ -12,6 +12,7 @@
 - **Copy and bookmark**: Copy responses to clipboard or save them for later review
 - **Source attribution**: Clickable pills linking to the specific course activity or page the answer came from; AI strongly prefers activity level links over generic course links
 - **Stop button**: Appears during streaming so users can interrupt long responses
+- **TTS stop button**: "Stop reading" button appears during text-to-speech playback for easy interruption
 
 ## Practice Quizzes
 
@@ -25,6 +26,7 @@
 
 - **Speech to Text (STT)**: Browser Web Speech API, 46 languages supported
 - **Text to Speech (TTS)**: OpenAI TTS with browser Speech API fallback; read aloud button on every assistant message
+- **Word highlighting**: Synchronized word-by-word highlighting during TTS with word-weighted timing model
 - **Noise reduction**: Configurable VAD threshold and silence duration to reduce false triggers from ambient noise
 - **Practice Speaking mode**: SSE + TTS + Web Speech API for conversation practice
 - **ELL Pronunciation mode**: OpenAI Realtime WebSocket for phoneme level pronunciation feedback (per course opt in)
@@ -61,7 +63,7 @@
 - **Resizable drawer**: Drag N/W/NW handles; size saved to localStorage
 - **Two state expand**: Normal and expanded modes
 - **Mobile full screen**: Fixed drawer slides up from bottom on mobile
-- **Swipe to dismiss**: Mobile gesture support via swipe handle
+- **Swipe to dismiss**: Mobile gesture support via swipe handle and swipe right anywhere on drawer
 - **Date separators**: "Today", "Yesterday", or date shown between messages
 - **Message timestamps**: Hover to see time; history messages show creation time
 - **Typewriter animation**: 20ms interval, 5 chars per tick for streaming responses
@@ -69,7 +71,7 @@
 ## Administration
 
 - **Per course configuration**: Override global defaults at the course level
-- **Analytics dashboard**: Usage statistics, provider comparison, with Disable All / Enable All bulk toggles and course search
+- **Analytics dashboard**: Usage statistics, provider comparison, with bulk actions (checkboxes), sortable columns, status filters, course search, and "Back to All Courses" navigation
 - **AI Insights**: One click AI analysis of all feedback, survey, and usability testing data; returns structured report with key issues, feature requests, and prioritized recommendations
 - **Token cost analytics**: Track API spend across providers
 - **Configurable conversation starters**: Admin defined starter chips with icons and conditional visibility
