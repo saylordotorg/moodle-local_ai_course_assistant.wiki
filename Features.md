@@ -42,6 +42,15 @@
 - **Struggle detection**: Automatic tone shift when student shows frustration or confusion
 - **Progress awareness**: Moodle course completion percentage threaded into AI context
 
+## Practice Scoring
+
+- **AI generated score cards**: Visual score card after conversation and pronunciation practice sessions
+- **Per criterion scoring**: Each criterion rated 1 to 5 with progress bar and individualized feedback
+- **Overall score and summary**: Encouraging summary with "Practice Again" or "Done" actions
+- **Customizable rubrics**: Admin editor with drag reorder, add/remove criteria, live preview
+- **Global and per course rubrics**: Global defaults (5 conversation criteria, 4 pronunciation criteria) with per course overrides
+- **Persistent scores**: Saved to database for future analytics and progress tracking
+
 ## Study Planning
 
 - **Study plans**: Hours per week, preferred days and times

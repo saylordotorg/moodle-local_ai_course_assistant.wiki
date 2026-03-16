@@ -34,6 +34,23 @@
 - SOLA_NEXT suggestion chips auto-scroll into view
 - Scroll-to-bottom button click handler fixed for reliable scrolling
 
+### New: Practice Scoring
+- AI-generated score cards after conversation and pronunciation practice sessions
+- Per-criterion scores (1–5) with progress bars and individualized feedback
+- Overall score with encouraging summary message
+- "Practice Again" / "Done" action buttons on score cards
+- Customizable scoring rubrics via admin editor (`rubric_admin.php`)
+  - Global default rubrics for conversation (5 criteria) and pronunciation (4 criteria)
+  - Per-course rubric overrides with scope selector
+  - Draggable criterion cards, add/remove/reorder, live preview
+  - Reset to defaults or remove course overrides
+- Scores saved to database for future analytics
+- Scoring prompt instructions added to system prompt (`context_builder.php`)
+- `[SOLA_SCORE]` tag pattern (stripped during streaming, parsed on completion)
+- New web services: `get_rubric`, `save_practice_score`
+- New DB tables: `rubrics`, `practice_scores`
+- Enable/disable via admin setting `practice_scoring_enabled`
+
 ### UX Improvements
 - Welcome screen restored: first-time intro modal was broken by a callback that permanently hid starters
 - Toggle button pulse restored: fixed CSS transition/animation conflict that suppressed idle and first-visit pulse
