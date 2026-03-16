@@ -60,6 +60,7 @@
 
 - **Procedural SVG avatar**: 3 body types, 5 skin tones, 6 hair colors, 3 styles per body type
 - **Draggable widget**: Header + avatar toggle button; position saved
+- **Pulse animations**: Idle soft-pulse ring when drawer is closed; stronger bounce-pulse for first-time visitors
 - **Resizable drawer**: Drag N/W/NW handles; size saved to localStorage
 - **Two state expand**: Normal and expanded modes
 - **Mobile full screen**: Fixed drawer slides up from bottom on mobile
