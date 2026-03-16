@@ -11,14 +11,16 @@
 - Swipe right on the drawer to close the SOLA widget on mobile devices (single-finger, ≥80px horizontal)
 
 ### Streaming & Chat UX
+- SOLA_NEXT tags stripped during streaming so they never appear in the typewriter animation
 - Always-visible stop button in a fixed slot outside the scrollable area — visible before and during streaming
 - SOLA_NEXT suggestion chips auto-scroll into view
-- Source attribution pills no longer overlap with copy/bookmark/TTS action buttons
 - Scroll-to-bottom button click handler fixed for reliable scrolling
 
 ### UX Improvements
+- Welcome screen restored: first-time intro modal was broken by a callback that permanently hid starters
+- Action buttons (copy/bookmark/TTS) repositioned below message content instead of overlapping source pills
+- Bookmarks now include source attribution links; displayed in History > Saved panel
 - Toggle button pulse restored: fixed CSS transition/animation conflict that suppressed idle and first-visit pulse
-- Conversation starters hidden after dismissing the welcome/intro screen for a cleaner first experience
 - Re-clicking the Chat tab shows conversation starters for quick topic selection
 - Header icon spacing fixed (gap between wrench and analytics buttons)
 
