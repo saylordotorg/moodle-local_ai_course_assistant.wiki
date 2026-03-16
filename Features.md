@@ -9,7 +9,7 @@
 - **Conversation starters**: Topic overlay shown on open, after reset, and after quiz exit — 8 default starters including AI Project Coach
 - **Off topic detection**: Configurable warning or session end after repeated off topic messages
 - **Brevity mode**: 2 to 4 sentence responses by default; "I only have N minutes" triggers tighter time constrained mode
-- **Copy and bookmark**: Copy responses to clipboard or save them for later review (bookmarks include source links)
+- **Notes tab**: Bookmark icon tab with Saved (default) and History views; saved notes are editable (double-click or Edit button); history items show Copy/Save buttons and source links
 - **Source attribution**: Clickable pills linking to the specific course activity or page the answer came from; AI strongly prefers activity level links over generic course links
 - **Stop button**: Appears during streaming so users can interrupt long responses
 - **TTS stop button**: "Stop reading" button appears during text-to-speech playback for easy interruption

@@ -34,6 +34,14 @@
 - SOLA_NEXT suggestion chips auto-scroll into view
 - Scroll-to-bottom button click handler fixed for reliable scrolling
 
+### Notes Tab (formerly History)
+- History tab renamed to **Notes** with bookmark icon
+- Title changed to "Notes and Conversation History"
+- **Saved** is now the default view (was Recent)
+- Saved items are **editable**: double-click or Edit button to modify text, Enter to save, Esc to cancel
+- Recent items now show **Copy** and **Save** buttons plus source attribution links
+- All 46 language translations updated
+
 ### New: Practice Scoring
 - AI-generated score cards after conversation and pronunciation practice sessions
 - Per-criterion scores (1–5) with progress bars and individualized feedback
