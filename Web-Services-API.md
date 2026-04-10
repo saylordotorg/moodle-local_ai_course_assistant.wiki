@@ -1,6 +1,6 @@
 # Web Services API
 
-SOLA exposes 19 external web service functions through Moodle's web services framework. All are defined in `classes/external/` and registered in `db/services.php`.
+SOLA exposes 30 external web service functions through Moodle's web services framework. All are defined in `classes/external/` and registered in `db/services.php`.
 
 ## Endpoints
 
@@ -61,6 +61,20 @@ SOLA exposes 19 external web service functions through Moodle's web services fra
 | Function | Description |
 |----------|-------------|
 | `generate_insights` | Send aggregated feedback, survey, and usability testing data to AI for analysis (admin only) |
+
+### Analytics Dashboard
+
+| Function | Description |
+|----------|-------------|
+| `get_analytics_overall` | Fetch overall usage data (messages, sessions, active users over time) for the Overall Usage tab |
+| `get_analytics_by_course` | Fetch per-course usage breakdown with totals and trends |
+| `get_analytics_comparison` | Compare completion rates, grades, and time to completion between AI users and non-users |
+| `get_analytics_by_unit` | Fetch usage data broken down by course section/unit with progression tracking |
+| `get_analytics_usage_types` | Fetch interaction type distribution (chat, voice, quiz, practice) |
+| `get_analytics_themes` | Fetch extracted keywords/concepts with category tags and frequency data |
+| `get_analytics_feedback` | Fetch per-message ratings, hallucination flags, and messages-to-resolution metrics |
+| `rate_message` | Submit a thumbs up/down rating for a specific AI message, with optional hallucination flag |
+| `export_analytics_csv` | Generate and return CSV data for any analytics tab (accepts tab identifier parameter) |
 
 ### Voice
 

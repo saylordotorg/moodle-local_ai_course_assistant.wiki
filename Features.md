@@ -2,7 +2,7 @@
 
 ## AI Chat
 
-- **Multi provider backend**: Claude (Anthropic), OpenAI, DeepSeek, Ollama, Minimax, or any custom OpenAI compatible endpoint
+- **Multi provider backend**: Claude (Anthropic), OpenAI, DeepSeek, Ollama, Minimax, Mistral AI, Groq, OpenRouter, xAI (Grok), Google Gemini, or any custom OpenAI compatible endpoint (11 providers)
 - **SSE streaming**: Real time token by token response delivery
 - **Conversation history**: Persistent across sessions with 50 pair cap
 - **Smart suggestion chips (SOLA_NEXT)**: AI generates contextual follow up suggestions after each response
@@ -13,6 +13,14 @@
 - **Source attribution**: Clickable pills linking to the specific course activity or page the answer came from; AI strongly prefers activity level links over generic course links
 - **Stop button**: Appears during streaming so users can interrupt long responses
 - **TTS stop button**: "Stop reading" button appears during text-to-speech playback for easy interruption
+
+## CDN Frontend Delivery
+
+- **Optional CDN mode**: Serve JS/CSS from GitHub Pages or any static host, bypassing Moodle's filesystem for frontend updates
+- **Zero-risk fallback**: Clear the CDN URL setting to instantly revert to local files
+- **Single bundle**: All 10 AMD modules compiled into one `sola.min.js` (224KB) with a mini AMD loader
+- **Auto-deploy**: GitHub Actions builds and deploys on push to main
+- **Cache busting**: Admin-configurable version string appended to CDN URLs
 
 ## Practice Quizzes
 
@@ -72,7 +80,6 @@
 - **Draggable widget**: Header + avatar toggle button; position saved
 - **Pulse animations**: Idle soft-pulse ring when drawer is closed; stronger bounce-pulse for first-time visitors
 - **Resizable drawer**: Drag N/W/NW handles; size saved to localStorage
-- **Two state expand**: Normal and expanded modes
 - **Mobile full screen**: Fixed drawer slides up from bottom on mobile
 - **Swipe to dismiss**: Mobile gesture support via swipe handle and swipe right anywhere on drawer
 - **Date separators**: "Today", "Yesterday", or date shown between messages
@@ -82,7 +89,14 @@
 ## Administration
 
 - **Per course configuration**: Override global defaults at the course level
-- **Analytics dashboard**: Usage statistics, provider comparison, with bulk actions (checkboxes), sortable columns, status filters, course search, and "Back to All Courses" navigation
+- **Analytics dashboard**: 7 tabbed sections (Overall Usage, By Course, AI vs Non-Users, By Unit, Usage Types, Themes, AI Feedback) with Chart.js visualizations, CSV export, and lazy-loaded AJAX data
+  - **Overall Usage**: Line and bar charts for messages, sessions, and active users over time
+  - **By Course**: Per-course usage breakdown with sortable columns, bulk actions, status filters, and course search
+  - **AI vs Non-Users**: Comparison of completion rates, grades, and time to completion between AI users and non-users (from Moodle core data)
+  - **By Unit**: Usage by course section/unit with progression tracking
+  - **Usage Types**: Interaction type breakdown (chat, voice, quiz, practice) with doughnut and pie charts
+  - **Themes**: Keyword/concept extraction with category tagging (concept vs navigation/UX); grouped bar charts
+  - **AI Feedback**: Per-message thumbs up/down ratings with hallucination flagging and messages-to-resolution analytics
 - **AI Insights**: One click AI analysis of all feedback, survey, and usability testing data; returns structured report with key issues, feature requests, and prioritized recommendations
 - **Token cost analytics**: Track API spend across providers
 - **Configurable conversation starters**: Admin defined starter chips with icons and conditional visibility

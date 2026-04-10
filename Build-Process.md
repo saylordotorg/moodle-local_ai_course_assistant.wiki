@@ -50,6 +50,41 @@ php /path/to/moodle/admin/cli/purge_caches.php
 
 **Important**: Always purge Moodle caches after deploying. Without this, Moodle may serve stale JS, CSS, and templates.
 
+## CDN Build (Optional)
+
+The CDN build bundles all JS modules and CSS into two files that can be served from GitHub Pages or any static host, bypassing Moodle's AMD loader entirely.
+
+### Prerequisites
+
+```bash
+cd cdn && npm install
+```
+
+### Build
+
+```bash
+cd cdn && npm run build
+```
+
+Output:
+- `cdn/dist/sola.min.js` (~230KB) all 10 AMD modules + shims
+- `cdn/dist/sola.min.css` (~76KB) minified styles
+
+### How It Works
+
+The build includes a mini AMD loader that:
+1. Registers shims for `core/ajax` (fetch-based) and `core/str` (pre-loaded i18n strings)
+2. Loads all plugin AMD modules in dependency order
+3. Calls `Chat.init()` on DOMContentLoaded
+
+### Deployment
+
+Push to `main` triggers the `cdn-deploy.yml` GitHub Actions workflow, which builds and deploys to the `gh-pages` branch. Then set the CDN Base URL in Moodle admin settings.
+
+### Fallback
+
+Clear the CDN URL setting to revert to Moodle's native AMD loader. The local `amd/build/` files are always kept up to date as a fallback.
+
 ## AMD Module List
 
 | Module | Source | Build |

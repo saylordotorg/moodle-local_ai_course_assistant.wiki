@@ -1,6 +1,6 @@
 # Database Schema
 
-SOLA uses 10 database tables, all prefixed with `local_ai_course_assistant_`.
+SOLA uses 16 database tables, all prefixed with `local_ai_course_assistant_`.
 
 ## Tables
 
@@ -36,7 +36,39 @@ Individual messages within conversations.
 | total_tokens | INT | Total tokens |
 | model | VARCHAR(100) | AI model used |
 | provider | VARCHAR(50) | AI provider name |
+| interaction_type | VARCHAR(20) | Interaction type: `chat`, `voice`, `quiz`, or `practice` |
+| cmid | BIGINT | Course module ID (section context for by-unit analytics) |
 | timecreated | BIGINT | Creation timestamp |
+
+### Message Ratings (`_msg_ratings`)
+
+Per-message thumbs up/down ratings with optional hallucination flagging.
+
+| Column | Type | Description |
+|--------|------|-------------|
+| id | BIGINT | Primary key |
+| messageid | BIGINT | FK to messages |
+| userid | BIGINT | Moodle user ID (rater) |
+| courseid | BIGINT | Course context |
+| rating | TINYINT | 1 = thumbs up, -1 = thumbs down |
+| hallucination | TINYINT | 1 if flagged as hallucination, 0 otherwise |
+| comment | TEXT | Optional free-text comment |
+| timecreated | BIGINT | Rating timestamp |
+
+### Keywords (`_keywords`)
+
+Extracted keywords/concepts from conversations for theme analytics.
+
+| Column | Type | Description |
+|--------|------|-------------|
+| id | BIGINT | Primary key |
+| conversationid | BIGINT | FK to conversations |
+| userid | BIGINT | Moodle user ID |
+| courseid | BIGINT | Course context |
+| keyword | VARCHAR(255) | Extracted keyword or concept |
+| category | VARCHAR(50) | Category tag: `concept`, `navigation`, or `ux` |
+| frequency | INT | Number of occurrences in the conversation |
+| timecreated | BIGINT | Extraction timestamp |
 
 ### Study Plans (`_plans`)
 
@@ -171,4 +203,68 @@ User feedback and ratings.
 | screen_size | VARCHAR(20) | Screen dimensions |
 | user_agent | VARCHAR(500) | Full user agent string |
 | page_url | VARCHAR(500) | Page URL when submitted |
+| timecreated | BIGINT | Submission timestamp |
+
+### Practice Scoring Rubrics (`_rubrics`)
+
+Rubric definitions for conversation and pronunciation practice scoring (global and per course).
+
+| Column | Type | Description |
+|--------|------|-------------|
+| id | BIGINT | Primary key |
+| courseid | BIGINT | Course context (0 = global default) |
+| type | VARCHAR(20) | `conversation` or `pronunciation` |
+| title | VARCHAR(255) | Rubric display name |
+| criteria | TEXT | JSON array of criterion objects |
+| active | TINYINT | 1 if active, 0 if archived |
+| timecreated | BIGINT | Creation timestamp |
+| timemodified | BIGINT | Last update timestamp |
+
+### Practice Scores (`_practice_scores`)
+
+Student practice session scores generated after conversation or pronunciation practice sessions.
+
+| Column | Type | Description |
+|--------|------|-------------|
+| id | BIGINT | Primary key |
+| rubricid | BIGINT | FK to rubrics |
+| userid | BIGINT | Moodle user ID |
+| courseid | BIGINT | Course context |
+| session_type | VARCHAR(20) | `conversation` or `pronunciation` |
+| scores | TEXT | JSON array of per criterion scores |
+| overall_score | INT | Overall session score |
+| ai_feedback | TEXT | AI generated summary feedback |
+| session_duration | INT | Session length in seconds |
+| timecreated | BIGINT | Session end timestamp |
+
+### Usability Testing Tasks (`_ut_tasks`)
+
+Usability testing task set definitions (global and per course).
+
+| Column | Type | Description |
+|--------|------|-------------|
+| id | BIGINT | Primary key |
+| courseid | BIGINT | Course context (0 = global default) |
+| title | VARCHAR(255) | Task set display name |
+| tasks | TEXT | JSON array of task objects |
+| external_url | VARCHAR(500) | Optional external form URL (Option C) |
+| active | TINYINT | 1 if active, 0 if archived |
+| timecreated | BIGINT | Creation timestamp |
+| timemodified | BIGINT | Last update timestamp |
+
+### Usability Testing Responses (`_ut_resp`)
+
+Student responses to usability testing tasks with session context.
+
+| Column | Type | Description |
+|--------|------|-------------|
+| id | BIGINT | Primary key |
+| tasksetid | BIGINT | FK to ut_tasks |
+| userid | BIGINT | Moodle user ID |
+| courseid | BIGINT | Course context |
+| task_index | INT | Zero based index into the task set |
+| rating | TINYINT | Optional rating (if the task asks for one) |
+| answer | TEXT | Optional free text answer |
+| message_count | INT | Chat messages sent during the task session |
+| session_minutes | INT | Session length in minutes |
 | timecreated | BIGINT | Submission timestamp |

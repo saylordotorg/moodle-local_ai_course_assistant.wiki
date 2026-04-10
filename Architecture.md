@@ -4,6 +4,15 @@
 
 SOLA is a Moodle local plugin (`local_ai_course_assistant`) that injects a chat widget into course pages via Moodle's hook system. The frontend is built with Moodle's AMD module system (RequireJS), and the backend uses Moodle's web services framework plus a custom SSE endpoint.
 
+### CDN Mode (Optional)
+
+When a CDN URL is configured, SOLA serves its frontend from an external CDN instead of Moodle's filesystem. This splits the plugin into:
+
+- **Shell** (in Moodle, changes rarely): PHP backend, DB schema, settings, templates, lang files
+- **Frontend** (on CDN, updates instantly): bundled JS (`sola.min.js`) + CSS (`sola.min.css`)
+
+The CDN bundle includes a mini AMD loader that resolves all internal module dependencies and provides shims for `core/ajax` (replaced with `fetch()` to `/lib/ajax/service.php`) and `core/str` (replaced with pre-loaded i18n strings injected as `window.SOLA_I18N` in the template).
+
 ## Request Flow
 
 ```
@@ -74,6 +83,10 @@ See [Web Services API](Web-Services-API) for the complete list.
 | `send_inactivity_reminders` | Daily | Nudge inactive students |
 | `index_course_content` | Daily | RAG content indexing |
 | `run_integrity_checks` | Daily 3 AM | Automated health checks |
+
+## Analytics Dashboard (AJAX Pattern)
+
+The analytics dashboard uses a tabbed interface where each tab loads its data on demand via Moodle web service AJAX calls. This avoids loading all analytics data upfront, keeping page load fast even for large deployments. Chart.js renders all visualizations (line, bar, doughnut, pie, grouped bar charts). Each tab has a CSV export button that fetches the same web service data and triggers a client-side download. The 9 analytics web service endpoints are listed in [Web Services API](Web-Services-API).
 
 ## SOLA_NEXT Chips
 
