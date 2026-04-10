@@ -1,6 +1,21 @@
 # Admin Settings
 
-All settings are under **Site Administration > Plugins > Local plugins > AI Course Assistant**.
+Starting with v3.4.4, settings are organized into 7 pages under a single SOLA category:
+**Site administration > Plugins > Local plugins > SOLA (AI Course Assistant)**.
+
+The 7 settings pages are:
+
+| Page | What it configures |
+|------|--------------------|
+| **General** | Plugin enable toggle, remote config URL, version banner |
+| **AI Provider & Models** | Provider choice, API key, model, temperature, system prompt, max tokens, history limit, starter editor link, token analytics link |
+| **Content & RAG** | RAG toggle, embedding provider and API, chunk and top-k tuning, performance content caps, RAG admin link |
+| **Safety & Moderation** | Quiz hide, off-topic detection, wellbeing, integrity checks |
+| **Engagement** | Study plans, email and WhatsApp reminders, voice and realtime mode, student surveys, usability testing, practice scoring rubrics |
+| **Branding & UI** | Institution name, display name, welcome message, chat greeting, display mode, position, avatar, colors |
+| **Integrations & Delivery** | FAQ and Zendesk, Redash export, CDN frontend delivery, plugin self-update |
+
+Plus 7 editor and tool pages (Starter Editor, Survey Editor, Usability Testing Editor, Rubric Editor, RAG Index, Plugin Updates, Integrity Checks) all listed under the same SOLA category.
 
 ## Global Settings
 
@@ -10,9 +25,25 @@ All settings are under **Site Administration > Plugins > Local plugins > AI Cour
 ### AI Provider & Conversation
 | Setting | Description |
 |---------|-------------|
-| Provider | Claude, OpenAI, DeepSeek, Ollama, Minimax, or Custom |
+| Provider | One of 11 providers (see table below) |
 | API Key | Provider API key |
-| Model | AI model identifier (e.g. `claude-sonnet-4-20250514`, `gpt-4o`) |
+| Model | Leave blank to use the provider's default (see table below). Override only when needed. If a model is misspelled or deprecated, SOLA automatically falls back to the default. |
+
+#### Provider Defaults & Costs
+
+| Provider | Default Model | Input $/M tokens | Output $/M tokens | Free Tier? |
+|----------|--------------|------------------:|-------------------:|:----------:|
+| OpenAI | `gpt-4o` | $2.50 | $10.00 | No |
+| Claude (Anthropic) | `claude-sonnet-4-20250514` | $3.00 | $15.00 | No |
+| DeepSeek | `deepseek-chat` | $0.14 | $0.28 | No |
+| Google Gemini | `gemini-2.5-flash` | $0.10 | $0.40 | Yes |
+| Mistral AI | `mistral-large-latest` | $2.00 | $6.00 | Limited |
+| Groq | `llama-3.3-70b-versatile` | $0.59 | $0.79 | Yes |
+| OpenRouter | `openai/gpt-4o` | Varies | Varies | No |
+| xAI (Grok) | `grok-3` | $3.00 | $15.00 | No |
+| MiniMax | `MiniMax-Text-01` | $0.50 | $0.50 | No |
+| Ollama | `llama3` | Free | Free | Local |
+| Custom | (user-defined) | — | — | — |
 | API Base URL | Custom endpoint URL (required for Custom provider) |
 | Temperature | Response creativity (0.0 to 1.0) |
 | System Prompt | Base instructions for the AI |
@@ -88,6 +119,14 @@ Link to the dedicated starter configuration page where you define:
 | Setting | Description |
 |---------|-------------|
 | GitHub Token | Personal access token for private repo updates |
+
+### CDN / Frontend Delivery
+| Setting | Description |
+|---------|-------------|
+| CDN Base URL | Base URL where `sola.min.js` and `sola.min.css` are hosted (e.g. `https://your-org.github.io/sola-cdn`). Leave empty to use local plugin files. |
+| CDN Asset Version | Version string appended to CDN URLs for cache busting. Update after each CDN deploy (e.g. `3.3.0` or a commit hash). |
+
+When a CDN URL is configured, SOLA loads its frontend JS and CSS from the CDN instead of Moodle's AMD loader. This allows frontend updates to ship without a Moodle plugin upgrade. The PHP backend, database schema, and settings remain in the Moodle plugin. Clear the CDN URL to revert to local files at any time.
 
 ### Integrity Monitoring
 | Setting | Description |

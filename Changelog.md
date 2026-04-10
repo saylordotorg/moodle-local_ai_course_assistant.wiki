@@ -1,5 +1,191 @@
 # Changelog
 
+## v3.4.4 (2026-04-10)
+
+### Admin Settings Restructure
+- **Admin settings split into 7 focused pages under a SOLA category** (Site admin: Plugins: Local plugins: SOLA).
+  Replaces the previous single scrolling page plus experimental JS tab hack.
+  - **General**: enabled toggle, version banner, remote config URL
+  - **AI Provider & Models**: provider, API key, model, temperature, system prompt, max tokens, history, starter editor link, token analytics link
+  - **Content & RAG**: RAG toggle, embedding provider settings, chunk and top-k tuning, RAG admin link, performance content caps
+  - **Safety & Moderation**: quiz hide, off-topic detection, wellbeing, integrity checks
+  - **Engagement**: study plans, email and WhatsApp reminders, voice mode and realtime settings, surveys, usability testing, practice scoring rubrics
+  - **Branding & UI**: institution name, display name, welcome message, chat greeting, display mode, position, avatar and colors
+  - **Integrations & Delivery**: FAQ and Zendesk, Redash export, CDN delivery, plugin self-update
+- All 7 editor pages (Starter Editor, Survey Editor, Usability Testing Editor, Rubric Editor, RAG Index, Plugin Updates, Integrity Checks) now live under the same SOLA category in the admin tree.
+- Direct links to legacy `/admin/settings.php?section=local_ai_course_assistant` 404. Admins should use the SOLA category or any of the new `local_ai_course_assistant_*` section names.
+- All 92 existing setting fields and their saved values are preserved. No DB migration.
+
+### Bug Fixes
+- **Fatal curl class not found on update_admin.php and rag_admin.php reindex path**. `\curl` is not auto-loaded by Moodle. Added `require_once($CFG->libdir . '/filelib.php')` inside every class method that creates a `\curl` instance (`plugin_updater`, `reminder_manager`, `zendesk_client`, `embedding_provider\base_embedding_provider`, `provider\base_provider`). Previously these silently failed on cold includes.
+- Removed the obsolete JS tab navigation hack and duplicated top save button script from the single settings page, now redundant with the native multi page layout.
+
+### QA
+- Smoke tested all 9 admin pages (7 settings pages and analytics, token analytics, rubric editor, survey editor, usability testing editor, RAG admin, update admin, integrity admin, starter settings) via authenticated HTTP: all return 200 with zero errors and zero warnings.
+- Verified every analytics method, every manager class (survey, usertesting, rubric, token cost) runs without argument or signature errors.
+
+## v3.4.3 (2026-04-10)
+
+### Internationalization Cleanup
+- Replaced 17 hardcoded English strings in the widget template with Moodle string lookups:
+  language suggestion banner aria labels, debug panel buttons (Refresh, Copy all, Close),
+  voice panel title, Notes tab saved subtitle and empty state, history Saved and History tabs,
+  LLM provider and model picker labels, and footer Usability Testing and Feedback links.
+- Added 17 new `chat:*` string keys to the English language file and translated all of them
+  into the other 45 supported languages.
+- Backfilled `chat:starter_help_page`, `chat:starter_ask_anything`, and
+  `chat:starter_review_practice` in 41 language files that previously fell back to English.
+- Approximately 925 new or backfilled translation strings across the full 46 language set.
+
+### Starter Translation Fix
+- Fixed a bug where conversation starter buttons did not re-translate when the student picked
+  a different language at runtime. The client side gate was checking `data-translatable`, which
+  the server template never emitted. Switched the gate to `data-builtin`, which the template
+  already emits correctly. Also added `data-builtin="1"` to the fallback starter buttons rendered
+  when `starter_manager` returns no data.
+
+### Voice Feature Click Fix
+- Fixed Conversation Practice and Pronunciation Practice clicks appearing to do nothing on
+  non secure contexts (plain HTTP served over a LAN IP). The preconditions check ran after the
+  UI already switched to voice mode, and the error message was routed through the chat message
+  area which is hidden in voice mode. Reordered the checks to run before the mode switch and
+  routed errors through the visible notification toast.
+
+## v3.4.2 (2026-04-09)
+
+### Quiz and Starters
+- Renamed "Help With This" to "Explain This Page" and "Quiz Me On This" to "Quiz Me"
+- Quiz topic picker filters out non-content sections (enrollment, certificate, feedback, survey, etc.)
+- Learning Objectives picker now extracts real objectives from "Unit X Learning Outcomes" pages (supports GENERICO tags, HTML lists, and plain text)
+- Updated starter label translations in all 46 languages to match new concise button style
+
+### Voice Tab Improvements
+- Voice mode SSE calls now include page context (pageid, pagetitle) so AI responses are relevant to the current lesson
+- Fixed voice transcript ordering: user and assistant messages now appear in correct chronological order
+- Voice tab toggle is now per-course (Inherit global / Force On / Force Off in course settings)
+
+### Performance
+- New admin settings: **Max Content Per Resource** and **Max Total Content** (Performance tab) for tuning response speed vs context
+- Defaults: 1,500 chars/resource, 15,000 total (previously hardcoded at 3,000/40,000)
+- RAG retriever caches decoded embedding vectors in memory (avoids repeated JSON decoding)
+
+### Language and Localization
+- Input placeholder translates when language is switched (15 languages supported)
+- Notification confirms language change
+- **English Lock fixed**: when enabled per course, frontend forces English, disables language picker, shows "(Locked)" label, and blocks language changes in settings panel
+
+### White Label
+- Chat widget title now uses the configured short name instead of hardcoded "SOLA" lang string
+- All `chat:title` references in the template replaced with dynamic `{{shortname_label}}`
+- New admin setting "Enable Voice Tab" (off by default) controls visibility of the Voice tab in bottom navigation
+- Voice starters (Conversation Practice, Pronunciation Practice) remain separately controlled via Starter Settings
+
+### Admin Settings Tabs
+- Settings page now has tabbed navigation (General, AI Provider, RAG, Quiz, Safety, Study Plans, Branding, FAQ & Support, Voice, Updates, CDN, Analytics Export, Integrity, Surveys, Practice Scoring, Usability Testing)
+- Default avatar border color updated to #152233
+
+### New LLM Providers
+- Added **Mistral AI** (default model: mistral-large-latest)
+- Added **Groq** — ultra-fast inference for open-source models (default: llama-3.3-70b-versatile)
+- Added **OpenRouter** — unified API for 500+ models from 60+ providers (default: openai/gpt-4o)
+- Added **xAI (Grok)** (default model: grok-3)
+- SOLA now supports **11 LLM providers** total
+
+### Model Resilience
+- Model field now defaults to blank — each provider's built-in default is used automatically and stays current as models update
+- 404 errors now show which model failed and what the correct default is
+- Automatic fallback: misspelled or deprecated models retry with the provider's default so students are never blocked
+- Fallback events logged in audit trail
+
+### Cost Tracking
+- Rate card expanded to 40+ model prefixes across all 11 providers
+- TTS calls (tts-1) now log approximate token usage for cost tracking
+- Whisper transcription calls now log usage
+- Embedding API calls now log actual token counts from the OpenAI response
+- Rate card includes: OpenAI Realtime voice, TTS, embeddings, Whisper, Gemini, Mistral, Groq, xAI, MiniMax
+
+### WCAG 2.1 AA Accessibility Compliance
+- `prefers-reduced-motion` support: all animations/transitions disabled for vestibular disorder users
+- `prefers-contrast: more` support: increased borders for high contrast mode
+- All font sizes converted from px to rem for proper text scaling
+- Minimum font sizes raised to meet WCAG readable thresholds
+- Focus-visible indicators (3px blue outline) on all interactive elements
+- Tab focus trapping in drawer modal
+- aria-live on typing indicator for screen reader announcements
+- aria-invalid on input during error states
+- aria-labels on language banner buttons
+- contentEditable mode announced to screen readers
+- Color contrast improvements across all UI elements
+
+### Brand Update
+- Default brand color changed from #173140 to #023e8a (matches learn.saylor.org)
+
+### UX Improvements
+- Fixed drawer flash on page load (CSS visibility guard)
+- Removed "Ask Anything" starter (redundant with typing)
+- Removed "Review & Practice" starter (confusing overlap with Quiz)
+- Conversation Practice and Pronunciation Practice disabled by default (admin enables per-course)
+- Starters simplified to 4: Help With This, Quiz Me, Study Plan, AI Project Coach
+- Analytics dashboard tabs moved to top of analytics page (above course list)
+
+---
+
+## v3.4.0 (2026-03-30)
+
+### Analytics Dashboard Expansion
+- 7 tabbed analytics sections: Overall Usage, By Course, AI vs Non-Users, By Unit, Usage Types, Themes, AI Feedback
+- Chart.js visualizations (line, bar, doughnut, pie, grouped bar charts)
+- Per-message thumbs up/down ratings with hallucination flagging
+- AI vs non-users comparison (completion rates, grades, time to completion from Moodle core)
+- Usage by unit/section with progression tracking
+- Interaction type tracking (chat, voice, quiz, practice)
+- Keyword/concept extraction with category tagging (concept vs navigation/UX)
+- Messages-to-resolution analytics
+- CSV export for all tabs
+- 9 new web service endpoints for lazy-loaded AJAX data
+- 2 new database tables (msg_ratings, keywords) + 2 new columns on msgs (interaction_type, cmid)
+
+### Avatar Updates
+- New character illustrations for avatars 02-10
+
+### New LLM Providers
+- Added **Mistral AI** (default model: mistral-large-latest)
+- Added **Groq** — ultra-fast inference for open-source models (default: llama-3.3-70b-versatile)
+- Added **OpenRouter** — unified API for 500+ models from 60+ providers (default: openai/gpt-4o)
+- Added **xAI (Grok)** (default model: grok-3)
+- SOLA now supports 11 LLM providers total
+- Model 404 fallback: misspelled or deprecated models automatically retry with the provider's default
+
+---
+
+## v3.3.0 (2026-03-26)
+
+### CDN Frontend Delivery
+
+- **New**: Optional CDN mode serves JS and CSS from an external CDN (e.g. GitHub Pages) instead of Moodle's filesystem, enabling frontend updates without a plugin upgrade or hosting provider involvement
+- Mini AMD loader bundles all 10 JS modules + shims for `core/ajax` and `core/str` into a single `sola.min.js` (224KB)
+- CSS minified to `sola.min.css` (73KB)
+- Two new admin settings: **CDN Base URL** and **CDN Asset Version** (cache busting)
+- i18n strings pre-loaded as JSON in the template for CDN mode
+- GitHub Actions workflow (`cdn-deploy.yml`) auto-deploys to gh-pages on push
+- Clearing the CDN URL instantly reverts to local AMD files (zero-risk fallback)
+
+### Avatar Updates
+
+- Replaced avatar SVGs (02-10) with optimized 120x120 PNGs (13-22KB each, down from 150-423KB)
+- Removed unused pix assets (icon.svg, saylor_logo.svg, old avatar_01 files)
+
+---
+
+## v3.2.3 (2026-03-20)
+
+### UI Simplification
+
+- Removed **Expand chat** button from the header — the chat window is now fixed at its default or user-resized size; expand/collapse state is no longer persisted to localStorage
+- Cleaned up associated CSS (`.local-ai-course-assistant__drawer--expanded` styles, icon toggle rules) and all 46 language string files (`chat:expand`, `chat:collapse`)
+
+---
+
 ## v3.2.2 (2026-03-16)
 
 ### Security Review Fixes (Catalyst WR-483440)
