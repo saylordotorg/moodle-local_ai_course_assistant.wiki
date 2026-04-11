@@ -1,5 +1,20 @@
 # Changelog
 
+## v3.4.5 (2026-04-11)
+
+### Runtime UI Translation (CDN deliverable)
+- **Widget static labels now retranslate when a student switches language inside the drawer.** Previously, every mustache `{{#str}}` lookup in `chat_widget.mustache` rendered once at page load in the Moodle user's language and stayed frozen. Switching language from the settings panel only updated the input placeholder and conversation starters; bottom tabs (Chat/Voice/Notes), voice panel title and copy, history panel, header tooltips, footer buttons, and LLM picker labels all stayed English.
+- Added `amd/src/i18n_strings.js`: a bundled 46 language translation table for every static widget string. Missing keys fall back to English.
+- `chat.js` now tags the widget DOM with `data-i18n-*` attributes at init time and applies the current language immediately. The same pass fires on every language switch in both the compact language picker and the in drawer settings panel.
+- The fix ships via the CDN bundle (`sola.min.js`), so Saylor production running v3.4.4 picks up runtime translation on the next `cdn_version` bump without a plugin reinstall.
+- Covers: bottom tab labels, voice mode card (title, copy, ready status, start/end labels), Notes/History panel (title, subtitle, Saved/Recent views, empty states), header action tooltips (change avatar, settings, clear, reset, close), language suggestion banner, starters container aria label, footer Usability Testing and Feedback buttons, LLM picker labels, mic and send buttons, input placeholder.
+
+### Bug Fixes
+- **Defensive registration of Catalyst's WhatsApp Integration Test admin page.** Catalyst's fork adds `whatsapp_test.php` which calls `admin_externalpage_setup('local_ai_course_assistant_whatsapptest')`. The v3.4.4 settings restructure wiped that registration when Catalyst merged it, causing `error/admin/sectionerror` on their staging. `settings.php` now registers the page conditional on `file_exists(whatsapp_test.php)`, so upstream installs without the file build a valid admin menu while Catalyst's fork works without a local patch.
+
+### Tooling
+- `deploy_dev.py` now accepts `--target {dev,405,500,501,all}`. Default stays `dev` (dev.sylr.org). `--target all` deploys to dev, dev405, dev500, and dev501 in sequence with a single tarball and S3 upload. The tarball is extracted into a per target scratch dir so parallel rsync does not collide.
+
 ## v3.4.4 (2026-04-10)
 
 ### Admin Settings Restructure
