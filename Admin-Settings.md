@@ -1,7 +1,7 @@
 # Admin Settings
 
-Starting with v3.4.4, settings are organized into 7 pages under a single SOLA category:
-**Site administration > Plugins > Local plugins > SOLA (AI Course Assistant)**.
+Since v3.4.5, settings are organized into 7 pages under a single **AI Course Assistant** category:
+**Site administration > Plugins > Local plugins > AI Course Assistant**.
 
 The 7 settings pages are:
 
@@ -15,7 +15,9 @@ The 7 settings pages are:
 | **Branding & UI** | Institution name, display name, welcome message, chat greeting, display mode, position, avatar, colors |
 | **Integrations & Delivery** | FAQ and Zendesk, Redash export, CDN frontend delivery, plugin self-update |
 
-Plus 7 editor and tool pages (Starter Editor, Survey Editor, Usability Testing Editor, Rubric Editor, RAG Index, Plugin Updates, Integrity Checks) all listed under the same SOLA category.
+Plus 7 editor and tool pages (Starter Editor, Survey Editor, Usability Testing Editor, Rubric Editor, RAG Index, Plugin Updates, Integrity Checks) all listed under the same **AI Course Assistant** category.
+
+Admin display names dropped the "SOLA:" prefix in v3.4.5 so the plugin reads cleanly for institutions that rebrand via the Branding & UI page. The student facing widget header still respects the `Short Name` admin setting, which defaults to "SOLA" for Saylor installs and can be overridden per course.
 
 ## Global Settings
 
