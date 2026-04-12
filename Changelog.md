@@ -18,8 +18,28 @@
 - **Section error when clicking Global AI Settings from the wrench icon or Back to Settings links.** The v3.4.4 settings restructure replaced the single `local_ai_course_assistant` admin settings page with a category of the same name containing 7 `admin_settingpage` children. 9 PHP admin pages still linked to the old `/admin/settings.php?section=local_ai_course_assistant` URL, which no longer resolves to an admin node and throws `error/admin/sectionerror`. Updated every link to `/admin/category.php?category=local_ai_course_assistant` instead, which lands on the plugin category page showing all 7 sub pages. Affected files: `course_settings.php`, `rag_admin.php`, `update_admin.php`, `analytics.php`, `usertesting_admin.php`, `rubric_admin.php`, `survey_admin.php`, `integrity_admin.php`, `starter_settings.php`.
 - **Defensive registration of Catalyst's WhatsApp Integration Test admin page.** Catalyst's fork adds `whatsapp_test.php` which calls `admin_externalpage_setup('local_ai_course_assistant_whatsapptest')`. The v3.4.4 settings restructure wiped that registration when Catalyst merged it, causing `error/admin/sectionerror` on their staging. `settings.php` now registers the page conditional on `file_exists(whatsapp_test.php)`, so upstream installs without the file build a valid admin menu while Catalyst's fork works without a local patch.
 
+### Claude API: Adaptive Thinking
+- **Adaptive thinking support for Claude models.** When enabled via the new "Extended Thinking (Claude only)" admin toggle (AI Provider & Models page), SOLA sends `thinking: {type: "adaptive"}` to the Anthropic API. Claude decides when and how much to reason through a problem before answering. Thinking content is filtered out of the student facing response (streaming and non streaming). Temperature is forced to 1 when thinking is active (API requirement). Other providers ignore the setting.
+- Minimum `max_tokens` raised to 8192 when thinking is on to provide headroom for reasoning tokens.
+
+### Claude API: Prompt Caching
+- **System prompt now uses Anthropic prompt caching.** The system prompt is sent as a structured array with `cache_control: {type: "ephemeral"}` instead of a plain string. This enables server side prefix caching across all requests in the same course. Previously, every SSE chat request paid full input token cost for the system prompt even though the text was identical across users.
+- Token usage now captures `cache_creation_input_tokens` and `cache_read_input_tokens` from both streaming and non streaming responses, surfaced in `get_last_token_usage()`.
+- Beta header `prompt-caching-2024-07-31` included automatically.
+
+### Structured Outputs for Quiz Generation
+- **Quiz generation now uses provider native structured output** instead of relying solely on `<quiz>JSON</quiz>` delimiter prompting. For Claude, this uses the tool_use pattern with a forced tool_choice. For OpenAI compatible providers (OpenAI, Gemini, DeepSeek), this uses `response_format: {type: "json_schema"}`.
+- Response parsing cascades: structured JSON first, then `<quiz>` regex fallback, then raw JSON. Backward compatible with providers that do not support structured output (Ollama, Groq, etc.).
+- New `get_quiz_json_schema()` method defines the canonical quiz schema with `additionalProperties: false` for strict validation.
+
+### Provider Fixes
+- **Ollama endpoint changed from `/api/chat` to `/v1/chat/completions`** (the OpenAI compatibility layer). The native `/api/chat` uses NDJSON streaming, which is incompatible with the SSE parser in `openai_compatible_provider`. This was a latent streaming bug: Ollama chat would silently fail or produce no output.
+
 ### Tooling
 - `deploy_dev.py` now accepts `--target {dev,405,500,501,all}`. Default stays `dev` (dev.sylr.org). `--target all` deploys to dev, dev405, dev500, and dev501 in sequence with a single tarball and S3 upload. The tarball is extracted into a per target scratch dir so parallel rsync does not collide.
+
+### CI
+- Both `ci.yml` and `cdn-deploy.yml` now set `FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true` to suppress the Node.js 20 deprecation warning and opt in early before the June 2 enforcement date.
 
 ## v3.4.4 (2026-04-10)
 
