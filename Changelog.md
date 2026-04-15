@@ -1,5 +1,33 @@
 # Changelog
 
+## v3.4.7 (2026-04-15)
+
+Hotfix release. Deployed to production by Catalyst on 2026-04-15. Supersedes v3.4.6 (which was tagged but never promoted to prod).
+
+### Bug Fixes
+- **Course navigation crash on Unit Learning Outcomes pages.** The course hook referenced `$course` before it was loaded, causing `dml_missing_record_exception` and breaking course navigation. The crash affected every course on sites where SOLA was installed, even courses that had not activated the widget, because the global default for the per course toggle is enabled. Fix loads the course record defensively before use (`classes/hook_callbacks.php`). Regression test added in `tests/hook_callbacks_test.php`.
+- **Defense in depth around the chat widget footer hook.** Wrapped `inject_chat_widget` in a try/catch so that any future unhandled throwable in the hook logs to `debugging()` and skips widget injection for that request instead of killing page rendering for the whole site. The widget is non essential; navigation is essential. The hook should never break navigation.
+
+### Default Model Change
+- **OpenAI provider default model changed from `gpt-4o` to `gpt-4o-mini`.** Roughly 17x cheaper on both input and output tokens ($0.15 vs $2.50 per M input, $0.60 vs $10 output), with quality sufficient for course Q&A and tutoring. Affects new installs and any admin who left the Model field blank in global settings or a course override. Existing installs with a populated Model field are unaffected.
+
+### Packaging
+- Version bumped to `2026041503` so Moodle's upgrade detection registers the change and runs cache purge and upgrade hooks on Catalyst's git based deploy. The earlier v3.4.7 commits had shipped without a version bump.
+
+## v3.4.6 (2026-04-13)
+
+Tagged but never promoted to production. All changes are carried forward into v3.4.7.
+
+### Admin Settings Consolidation
+- **Settings reverted from 7 separate admin pages back to a single scrollable page with a TOC.** The v3.4.4 split into 7 `admin_settingpage` children introduced extra clicks for admins who wanted to scan or search across sections. Rolled back to a single `admin_settingpage` with a jump to section table of contents at the top. The 7 logical sections (General, AI Provider & Models, Content & RAG, Safety & Moderation, Engagement, Branding & UI, Integrations & Delivery) are preserved as anchored sections on one page. CSS `scroll-behavior: smooth` handles TOC clicks.
+- External admin tool pages (Survey Editor, Rubric Editor, RAG Admin, Starter Editor, Usability Testing Editor, Integrity Checks, Plugin Updates) remain as separate entries under the SOLA category.
+- All 92 existing setting fields and their saved values are preserved. No DB migration.
+
+### Internal Tooling
+- `admin/cli/seed_demo_data.php` for seeding fake conversation data into a dev install.
+- `admin/cli/create_demo_course.php` for scaffolding a demo course with representative sections and resources.
+- `.drafts/` directory excluded from the plugin zip.
+
 ## v3.4.5 (2026-04-11)
 
 ### Runtime UI Translation (CDN deliverable)
