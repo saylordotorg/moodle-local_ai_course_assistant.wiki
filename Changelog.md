@@ -1,5 +1,16 @@
 # Changelog
 
+## v3.5.3 (2026-04-16)
+
+### Multi-Provider LLM Comparison Picker
+- **New `comparison_providers` admin setting** (AI Provider & Models section). Textarea format: one line per provider, `provider_id|api_key|model1,model2`. The primary provider is always included first. Only admins with the manage capability see the picker; students never see it.
+- **`sse.php` now accepts optional `provider` and `model` POST params** from the admin picker. Routes through the new `base_provider::create_for_comparison()` factory, which looks up the API key from the comparison config. Capability-gated: students always get the course default.
+- **Refactored `base_provider` factory**: extracted `instantiate()` as a shared method used by both `create_from_config()` and `create_for_comparison()`. Added `lookup_comparison_key()` to parse the comparison textarea.
+- No JS changes: the picker already supported multiple providers and models; only the PHP wiring was missing.
+
+### Packaging
+- Version bumped to `2026041701`, release `3.5.3`.
+
 ## v3.5.2 (2026-04-16)
 
 Forward-port of the v3.4.8 auto-open feature onto the 3.5 line, plus the per-course override and full 46-language i18n that were deferred from v3.4.8.
