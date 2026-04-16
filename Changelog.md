@@ -1,5 +1,30 @@
 # Changelog
 
+## v3.6.0 (2026-04-16)
+
+Major analytics dashboard overhaul with six features.
+
+### Student Data Anonymized by Default
+- All student names in analytics replaced with consistent pseudonyms ("Student 4217") via crc32 hash. Session-scoped "Show Real Names" toggle with warning banner. New shared `classes/anonymizer.php`.
+
+### Meta-AI Chat
+- Collapsible chat panel on the analytics dashboard for querying anonymized student conversation transcripts via natural language. Full anonymized transcripts sent as LLM context (capped at 100K chars). New `meta_ai_sse.php` SSE endpoint (admin-only), new `classes/meta_ai_data_builder.php`.
+
+### Multi-Provider Selector for Meta-AI
+- Provider and model dropdowns populated from primary + comparison_providers config. Switch providers mid-conversation.
+
+### Course Search + Default Limit
+- Course table defaults to 25 visible rows with "Showing 25 of N" message. Search and filter reveal all matching courses.
+
+### Analytics Links from Settings Pages
+- Global settings: "View Analytics Dashboard" button. Course AI Settings: "View Course Analytics" with courseid.
+
+### Scheduled Meta-AI Reports
+- New `classes/task/run_meta_ai_query.php` scheduled task. Admin configures frequency (daily/weekly/monthly), query prompt, provider, model, and recipient email in settings. Task builds anonymized transcript, calls LLM, emails result.
+
+### Packaging
+- Version `2026041702`, release `3.6.0`. New task registered in `db/tasks.php`. 7 new admin settings. 3 new lang strings (English only; translations for other 45 languages pending).
+
 ## v3.5.3 (2026-04-16)
 
 ### Multi-Provider LLM Comparison Picker
