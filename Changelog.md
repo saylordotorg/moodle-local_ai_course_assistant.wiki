@@ -1,5 +1,24 @@
 # Changelog
 
+## v3.5.2 (2026-04-16)
+
+Forward-port of the v3.4.8 auto-open feature onto the 3.5 line, plus the per-course override and full 46-language i18n that were deferred from v3.4.8.
+
+### Auto-open Drawer on First Course Visit
+- **Global admin setting `auto_open`** under General (default off). When on, the SOLA drawer opens automatically the first time a student lands on a course. Subsequent page loads in the same course do not re-open it — state is tracked per course in the student's browser via `localStorage` key `aica_autoopened_course_{courseid}`. Applies on desktop and mobile.
+- **Per-course override** on the Course AI Settings page with the standard inherit / force on / force off tri-state, writing to `sola_autoopen_course_{courseid}`. Matches the pattern used for Voice Tab and User Testing overrides.
+- **Existing intro messaging fires automatically** when the drawer auto-opens: admin-configurable Welcome Screen Message, Chat Greeting, and the Conversation Starters overlay.
+
+### CDN Legacy Compatibility Shim
+- The CDN bundle (`cdn/dist/sola.min.js`) now treats a missing `data-autoopen` attribute as "on" for first-visit-per-course auto-open. This lets institutions serving the Saylor CDN to plugin versions older than v3.5.2 (specifically v3.4.7, which lacks the attribute emission) pick up auto-open behavior via a CDN version bump alone, without a plugin deploy. Plugin v3.5.2+ always emits the attribute and the explicit value wins, so older-plugin fallback only applies where the attribute is absent.
+
+### i18n
+- New English strings: `settings:auto_open`, `settings:auto_open_desc`. Translations added to all 45 non-English lang files in the same commit.
+
+### Packaging
+- Version bumped to `2026041700`, release `3.5.2`.
+- Rebuilt `amd/build/ui.min.js` and the CDN bundle at `cdn/dist/sola.min.js`. Sites served by CDN need a `cdn_version` bump after the new bundle is uploaded.
+
 ## v3.4.8 (2026-04-16)
 
 Hotfix off v3.4.7 adding auto-open on first course visit. Shipped on the 3.4.x line (not 3.5.x) so it can deploy through the scheduled Catalyst prod window without waiting for the 3.5 rollout.
