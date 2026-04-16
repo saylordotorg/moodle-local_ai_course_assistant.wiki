@@ -1,5 +1,17 @@
 # Changelog
 
+## v3.5.1 (2026-04-16)
+
+CI-only patch release. No runtime behavior change from v3.5.0.
+
+### CI Fixes
+- **PHPDoc Checker:** added missing `@param` tag on `coreai_provider::__construct` (`classes/provider/coreai_provider.php`). The override drops apikey/model/baseurl parsing but still takes an `$overrides` array, which the PHPDoc block now documents.
+- **PHPUnit `hook_callbacks_test`:** the v3.5.0 per-course default (`default_course_mode=per_course`) meant the freshly created test course was not SOLA-enabled and the widget was correctly suppressed, breaking the existing "widget renders" assertion. Test now opts the course in explicitly via `set_config('sola_enabled_course_' . $course->id, '1', ...)`. This matches how a real admin would enable a course under the new default.
+- **Behat `chat_widget.feature`:** Background config now includes `default_course_mode=all` so the existing widget-visibility scenarios exercise legacy site behavior without needing per-scenario opt-in. New opt-in semantics are tested separately (v3.5.2 will add a dedicated scenario).
+
+### Packaging
+- Version bumped to `2026041601`, release `3.5.1`.
+
 ## v3.5.0 (2026-04-16)
 
 First-run ergonomics for admins enabling SOLA on a single course, plus the planned Moodle `\core_ai` provider integration.
