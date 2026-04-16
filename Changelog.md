@@ -1,5 +1,21 @@
 # Changelog
 
+## v3.4.8 (2026-04-16)
+
+Hotfix off v3.4.7 adding auto-open on first course visit. Shipped on the 3.4.x line (not 3.5.x) so it can deploy through the scheduled Catalyst prod window without waiting for the 3.5 rollout.
+
+### New Feature
+- **Auto-open drawer on first course visit.** New global admin setting under General > "Auto-open on first visit" (default off). When enabled, the SOLA drawer opens automatically the first time a student lands on each course. Subsequent page loads in the same course do not re-open the drawer — state is tracked per course in the student's browser via `localStorage` key `aica_autoopened_course_{courseid}`. Applies on desktop and mobile.
+- **Existing intro messaging fires automatically** when the drawer auto-opens: admin-configurable Welcome Screen Message and Chat Greeting (both support `{{firstname}}` and `{{coursename}}` placeholders), plus the Conversation Starters overlay. No new strings added for this release.
+
+### Known Limits
+- No per-course override yet. Setting is site-wide in v3.4.8. Per-course override (`sola_autoopen_course_{id}`) will land in v3.5.2.
+- No i18n for the new setting strings yet; `settings:auto_open` / `settings:auto_open_desc` exist in English only. 45 translations will land with v3.5.2.
+
+### Packaging
+- Version bumped to `2026041504`, release `3.4.8`.
+- Rebuilt `amd/build/ui.min.js` and the CDN bundle at `cdn/dist/sola.min.js`. Sites served by CDN need a `cdn_version` bump in Site admin to pick up the new bundle.
+
 ## v3.5.1 (2026-04-16)
 
 CI-only patch release. No runtime behavior change from v3.5.0.
