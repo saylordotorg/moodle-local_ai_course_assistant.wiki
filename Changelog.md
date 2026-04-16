@@ -1,5 +1,34 @@
 # Changelog
 
+## v3.5.0 (2026-04-16)
+
+First-run ergonomics for admins enabling SOLA on a single course, plus the planned Moodle `\core_ai` provider integration.
+
+### Moodle `\core_ai` Provider
+- **Added "Moodle AI (core_ai subsystem)" as the 12th provider.** SOLA can now route chat calls through Moodle's built-in AI subsystem (introduced in Moodle 4.5) via `\core_ai\manager::process_action()` with the `generate_text` action, instead of managing its own API key and endpoint. Admins who have already configured an `aiprovider_*` plugin at Site admin > AI can point SOLA at it and skip entering SOLA's own provider credentials.
+- **Graceful degradation for non-streaming.** `\core_ai` has no streaming API. SSE chat falls back to a non-streamed call and emits the full response as one chunk. The student still sees a reply; the typing-effect animation is skipped for coreai sessions.
+- **Flattened prompts.** `\core_ai\aiactions\generate_text` takes a single prompttext string, so SOLA's system prompt and conversation history are serialized into one prompt. Multi-turn nuance and prompt caching are lost compared with direct providers — direct providers remain the recommended path for the best student experience.
+- **Known limitations** (tracked in `.wiki/Roadmap-Moodle-AI-Provider.md`): no streaming, no tool use / structured outputs, no adaptive thinking, no prompt caching, no voice / Realtime. Per-course overrides still work for picking between coreai and a direct provider but do not steer `\core_ai` to a specific site-level provider.
+- New files: `classes/provider/coreai_provider.php`. Factory wiring in `classes/provider/base_provider.php`. New lang string `settings:provider_coreai` and an updated `settings:provider_desc` that documents when to choose coreai.
+
+### First-Run Ergonomics for Single-Course Enablement
+
+Previously, flipping the global Enabled switch turned the widget on for every course on the site, and the only per-course disable control lived on the Analytics page. New admins spent their first session turning SOLA on site-wide, then immediately turning it off everywhere, then enabling it for one pilot course.
+
+### New Setting: Default for New Courses
+- **Added `default_course_mode` under General settings.** Two values: `per_course` (disabled by default, admin enables course by course) and `all` (legacy behaviour, enabled on every course unless explicitly disabled). Fresh installs default to `per_course`. Upgrades from v3.4.x are set to `all` by the upgrade step so existing sites keep their current behaviour.
+- Per-course reads now go through a single helper, `course_config_manager::is_enabled_for_course()`, which respects the new setting. Callers updated: `classes/hook_callbacks.php`, `classes/output/mobile.php` (mobile app gate), `analytics.php` (display state for the toggle table).
+
+### Bug Fixes
+- **Flash of round-badge widget on page load before transitioning to the side drawer.** In drawer display mode the `local-ai-course-assistant--drawer-mode` CSS class was only added after the AMD bundle booted (`ui.js` init), so first-paint used the default toggle styles — a 62x62 round floating badge — before JavaScript swapped it for the side-drawer tab. Users saw the badge flash briefly every page load. The drawer-mode class is now applied server-side in `templates/chat_widget.mustache` via a new `drawermode` template flag set by `classes/hook_callbacks.php`, so the browser paints the correct layout on first frame. `ui.js` still adds the class defensively at init (idempotent) and keeps the resize listener wiring.
+
+### Per-Course Enable Toggle in Course AI Settings
+- **Added an "SOLA on this course" card at the top of the Course AI Settings page** (`course_settings.php`), for site admins and editing teachers with the `local/ai_course_assistant:manage` capability. Writes to the same `sola_enabled_course_{id}` key that the Analytics page toggle list uses, so the two surfaces stay in sync. Enables course-scoped admins to turn SOLA on for their course without needing access to the site-wide Analytics dashboard.
+
+### Packaging
+- Version bumped to `2026041600`, release `3.5.0`.
+- New English lang strings: `settings:default_course_mode`, `settings:default_course_mode_desc`, `settings:default_course_mode_per_course`, `settings:default_course_mode_all`, `coursesettings:sola_enabled`, `coursesettings:sola_enabled_toggle`, `coursesettings:sola_enabled_desc`, `settings:provider_coreai`, and an updated `settings:provider_desc`. Other 45 language files still need translation.
+
 ## v3.4.7 (2026-04-15)
 
 Hotfix release. Deployed to production by Catalyst on 2026-04-15. Supersedes v3.4.6 (which was tagged but never promoted to prod).
