@@ -1,5 +1,9 @@
 # Changelog
 
+## v3.6.5 (2026-04-17)
+
+Removed Groq as a provider option (inference platform, not an LLM provider). Provider count 12 to 11. Version `2026041707`, release `3.6.5`.
+
 ## v3.6.4 (2026-04-17)
 
 CI fix. Added missing example context fields to analytics_dashboard.mustache for Mustache linter. No runtime change. Version `2026041706`, release `3.6.4`.
