@@ -1,5 +1,13 @@
 # Changelog
 
+## v3.7.0 (2026-04-17)
+
+Renamed Meta-AI to AI Analysis across all surfaces (settings, analytics, cron, all 46 languages). Added CSV export button on analytics dashboard. Added report format setting (text vs CSV attachment) for scheduled reports. System prompt Reset to default button. Course AI Settings navigation buttons. Version `2026041800`, release `3.7.0`.
+
+## v3.6.9 (2026-04-17)
+
+Removed CDN auto-open legacy shim for v3.4.7. Version `2026041711`, release `3.6.9`.
+
 ## v3.6.8 (2026-04-17)
 
 Complete i18n synchronization. Adds 222 previously missing string keys to all 45 non-English lang files (10,180 total key additions). Covers strings accumulated from v3.4.x through v3.6.7. Student-facing strings (52 keys) translated natively per language; admin-only strings use English values as standard Moodle fallback. All files pass PHP lint with zero missing keys vs English. Version `2026041710`, release `3.6.8`.
