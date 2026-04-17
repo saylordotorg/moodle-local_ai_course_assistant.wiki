@@ -1,5 +1,13 @@
 # Changelog
 
+## v3.6.7 (2026-04-17)
+
+Structured provider editor with masked API keys replaces the raw textarea for comparison providers. Each provider is a table row with a dropdown, password-masked API key (shows last 4 chars), models input, and remove button. Version `2026041709`, release `3.6.7`.
+
+## v3.6.6 (2026-04-17)
+
+Fix 20+ corrupted UTF-8 em dashes in chat.js rendering as garbage characters in student-facing messages. Version `2026041708`, release `3.6.6`.
+
 ## v3.6.5 (2026-04-17)
 
 Removed Groq as a provider option (inference platform, not an LLM provider). Provider count 12 to 11. Version `2026041707`, release `3.6.5`.
