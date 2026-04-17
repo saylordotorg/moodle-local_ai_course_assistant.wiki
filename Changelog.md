@@ -1,5 +1,17 @@
 # Changelog
 
+## v3.8.1 (2026-04-17)
+
+Hide in edit mode, category exclusions, glow removed. Version `2026041803`.
+
+## v3.8.0 (2026-04-17)
+
+Student learning profiles for personalised tutoring. After every N messages, SOLA generates a profile of strengths, weaknesses, learning style, and interests. Injected into the system prompt. New DB table and admin setting. Version `2026041802`.
+
+## v3.7.1 (2026-04-17)
+
+Help guide button, persistent welcome message, Ollama auth fix. Version `2026041801`.
+
 ## v3.7.0 (2026-04-17)
 
 Renamed Meta-AI to AI Analysis across all surfaces (settings, analytics, cron, all 46 languages). Added CSV export button on analytics dashboard. Added report format setting (text vs CSV attachment) for scheduled reports. System prompt Reset to default button. Course AI Settings navigation buttons. Version `2026041800`, release `3.7.0`.
