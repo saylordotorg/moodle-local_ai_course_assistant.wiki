@@ -1,5 +1,9 @@
 # Changelog
 
+## v3.6.2 (2026-04-16)
+
+Bug fix. Widget no longer appears on admin layout pages (Course AI Settings, Analytics, RAG Admin, etc.). Version `2026041704`, release `3.6.2`.
+
 ## v3.6.1 (2026-04-16)
 
 i18n patch. Translates 3 new v3.6.0 strings into 45 languages. No runtime change. Version `2026041703`, release `3.6.1`.
