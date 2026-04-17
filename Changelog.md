@@ -1,5 +1,16 @@
 # Changelog
 
+## v3.6.3 (2026-04-16)
+
+### Redash Meta-AI Export
+- Anonymized summary stats and transcript excerpt added to redash_export.php. Student names in student_usage anonymized by default (?anonymize=0 to reveal).
+
+### Student Mode
+- Session-scoped admin toggle for viewing the exact student experience. Enter via analytics page button or ?sola_student_mode=1. Exit discretely via Ctrl+Shift+A or ?sola_student_mode=0. Subtle 2px gradient indicator bar in the drawer.
+
+### Packaging
+- Version `2026041705`, release `3.6.3`.
+
 ## v3.6.2 (2026-04-16)
 
 Bug fix. Widget no longer appears on admin layout pages (Course AI Settings, Analytics, RAG Admin, etc.). Version `2026041704`, release `3.6.2`.
