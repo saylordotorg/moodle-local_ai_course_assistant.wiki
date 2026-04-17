@@ -1,5 +1,9 @@
 # Changelog
 
+## v3.6.8 (2026-04-17)
+
+Complete i18n synchronization. Adds 222 previously missing string keys to all 45 non-English lang files (10,180 total key additions). Covers strings accumulated from v3.4.x through v3.6.7. Student-facing strings (52 keys) translated natively per language; admin-only strings use English values as standard Moodle fallback. All files pass PHP lint with zero missing keys vs English. Version `2026041710`, release `3.6.8`.
+
 ## v3.6.7 (2026-04-17)
 
 Structured provider editor with masked API keys replaces the raw textarea for comparison providers. Each provider is a table row with a dropdown, password-masked API key (shows last 4 chars), models input, and remove button. Version `2026041709`, release `3.6.7`.
