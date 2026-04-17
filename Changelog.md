@@ -1,5 +1,9 @@
 # Changelog
 
+## v3.6.4 (2026-04-17)
+
+CI fix. Added missing example context fields to analytics_dashboard.mustache for Mustache linter. No runtime change. Version `2026041706`, release `3.6.4`.
+
 ## v3.6.3 (2026-04-16)
 
 ### Redash Meta-AI Export
