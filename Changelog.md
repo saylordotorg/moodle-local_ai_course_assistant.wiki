@@ -1,5 +1,13 @@
 # Changelog
 
+## v3.8.3 (2026-04-18)
+
+Automated jailbreak test suite. 25 tests across 9 attack categories. CLI script at admin/cli/jailbreak_test.php. Tested on dev: 25/25 PASS, 100% pass rate. Version `2026041805`.
+
+## v3.8.2 (2026-04-18)
+
+Prompt injection hardening. Anti-injection instructions in system prompt. Output safety filter scrubs leaked prompt fragments and API keys. Version `2026041804`.
+
 ## v3.8.1 (2026-04-17)
 
 Hide in edit mode, category exclusions, glow removed. Version `2026041803`.
