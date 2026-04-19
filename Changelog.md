@@ -1,5 +1,9 @@
 # Changelog
 
+## v3.9.0 (2026-04-19)
+
+Enriched AI Analysis Chat with full SOLA data (transcripts + provider metadata, aggregate stats, feedback, token costs, student profiles). Scope filters: all courses, specific courses, by LLM provider. CSV download. Cron scope and provider filter settings. All exports anonymized. Jailbreak: 25/25 PASS. Version `2026041900`.
+
 ## v3.8.3 (2026-04-18)
 
 Automated jailbreak test suite. 25 tests across 9 attack categories. CLI script at admin/cli/jailbreak_test.php. Tested on dev: 25/25 PASS, 100% pass rate. Version `2026041805`.
