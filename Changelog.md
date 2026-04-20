@@ -1,5 +1,9 @@
 # Changelog
 
+## v3.9.1 (2026-04-19)
+
+CI hotfix. Restores green Moodle Plugin CI by completing phpdoc parameter lists on seven `meta_ai_data_builder` methods added in v3.9.0 (`build_aggregate_stats`, `build_provider_stats`, `build_feedback_stats`, `build_student_profiles`, `build_transcript`, `build_stats_summary`, `build_where`). No behavior change. Version `2026041901`.
+
 ## v3.9.0 (2026-04-19)
 
 Enriched AI Analysis Chat with full SOLA data (transcripts + provider metadata, aggregate stats, feedback, token costs, student profiles). Scope filters: all courses, specific courses, by LLM provider. CSV download. Cron scope and provider filter settings. All exports anonymized. Jailbreak: 25/25 PASS. Version `2026041900`.
