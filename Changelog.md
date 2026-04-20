@@ -1,5 +1,18 @@
 # Changelog
 
+## v3.9.5 (2026-04-20)
+
+xAI Grok voice support, multi-provider voice registry, clear-screen fix, adjustable drawer, custom avatars.
+
+- **Voice providers registry (multi-row).** New admin table stores one or more voice API providers (OpenAI, xAI Grok) with per-row API key, label, and default voice. Three active-provider selects pick which registered provider drives Realtime, TTS, and STT independently. Legacy single-key config keeps working when no rows are defined.
+- **Grok Realtime Voice Agent.** `get_realtime_token.php` and `realtime.js` now route the WebSocket to `wss://api.x.ai/v1/realtime` when the active Realtime provider is xAI. OpenAI mints an ephemeral client secret as before; xAI uses the stored bearer key directly. Five xAI voices added to the legacy dropdown (Eve, Ara, Leo, Rex, Sal).
+- **Grok TTS.** `tts.php` routes to `https://api.x.ai/v1/tts` with the `{text, voice_id, language}` body schema when xAI is the active TTS provider.
+- **Grok STT.** `transcribe.php` routes to `https://api.x.ai/v1/stt` when xAI is the active STT provider.
+- **Clear screen replaces "Clear history".** The eraser button now just wipes the visible drawer messages; the full DB transcript is preserved for analytics and student learning profiles. Rename + non-destructive behavior across all surfaces.
+- **Adjustable drawer with sane minimums.** Resize handles enforce a 320×400 minimum so the drawer stays readable; max now 95% of viewport (up from 90%) to allow wider working areas.
+- **Custom avatars.** Admins can upload PNG/SVG avatars via a new `customavatars` filearea setting. Uploaded files appear in the avatar dropdown with a "Custom:" prefix and can be set as the site default. Removing a file from the filearea removes it from the dropdown. A new `local_ai_course_assistant_pluginfile` callback serves the images.
+- Jailbreak: 25/25 PASS. Version `2026042004`.
+
 ## v3.9.4 (2026-04-20)
 
 i18n coverage for the v3.9.3 UI additions.
