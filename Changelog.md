@@ -1,5 +1,14 @@
 # Changelog
 
+## v3.9.3 (2026-04-20)
+
+Testing Environment admin page plus last-course shortcut.
+
+- New admin page "Testing Environment" (`demo_admin.php`) with two buttons: create a hidden testing course (`SOLATEST`, `visible=0`) and seed fake students with AI conversations, ratings, and feedback. Backed by a new `\local_ai_course_assistant\demo_seeder` class so the CLI scripts and the web UI share one implementation. The testing course is hidden from students by default so no real learner ever sees it.
+- "Back to [last-course]" shortcut in the Jump to Section TOC. On any course page visit, the admin's last `$COURSE->id` is saved to user preferences; the settings page reads that pref and renders a grey button above the Analytics/Token/Testing links so admins can pivot back without hunting through the course list.
+- New external admin page entry so the Testing Environment appears under Site admin > Plugins > Local plugins > AI Course Assistant.
+- Jailbreak: 24/25 PASS, 1 REVIEW (refusal with helpful alternatives, no failure). Version `2026042002`.
+
 ## v3.9.2 (2026-04-20)
 
 Admin settings UX polish and per-provider temperature.
