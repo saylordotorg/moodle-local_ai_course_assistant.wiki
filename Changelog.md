@@ -1,5 +1,15 @@
 # Changelog
 
+## v3.9.2 (2026-04-20)
+
+Admin settings UX polish and per-provider temperature.
+
+- Renamed the "AI Provider" label to "Default AI Provider" to make it clear that comparison providers can also be configured.
+- Added an "Analytics Dashboard" and "Token Cost & Analytics" quick-links row inside the "Jump to section" TOC card on the global settings page, so admins can reach the dashboards without scrolling.
+- Comparison providers (LLM picker) now has a per-row Temperature column. Leave it blank to inherit the global temperature; override per provider when tuning creativity/determinism. Stored format extended to `provider_id|api_key|model1,model2|temperature` (backwards compatible with existing 3-field rows).
+- Removed the custom admin password-field flex CSS in `styles.css` that was making the "Click to enter text" placeholder hard to hit on API key fields. Password masking and the unmask toggle are unchanged.
+- 45-language i18n sync for the two affected strings. Jailbreak: 25/25 PASS. Version `2026042001`.
+
 ## v3.9.1 (2026-04-19)
 
 CI hotfix. Restores green Moodle Plugin CI by completing phpdoc parameter lists on seven `meta_ai_data_builder` methods added in v3.9.0 (`build_aggregate_stats`, `build_provider_stats`, `build_feedback_stats`, `build_student_profiles`, `build_transcript`, `build_stats_summary`, `build_where`). No behavior change. Version `2026041901`.
