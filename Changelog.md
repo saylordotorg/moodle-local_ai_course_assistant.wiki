@@ -1,5 +1,12 @@
 # Changelog
 
+## v3.9.4 (2026-04-20)
+
+i18n coverage for the v3.9.3 UI additions.
+
+- 27 new translatable strings covering the Testing Environment admin page labels/messages and the TOC quick-link button labels (Analytics, Token Cost, Testing, Back to [course]).
+- Propagated to all 45 non-English lang files. No behavioural change. Version `2026042003`.
+
 ## v3.9.3 (2026-04-20)
 
 Testing Environment admin page plus last-course shortcut.
