@@ -1,5 +1,18 @@
 # Changelog
 
+## v3.9.6 (2026-04-21)
+
+RAG extractor expansion and v3.9.5 stability fixes.
+
+- **New RAG extractors.** Uploaded files (`mod_resource`, PDF + DOCX + TXT), H5P content, SCORM packages (opt-in). Each gated by its own admin toggle; SCORM is off by default.
+- **Embedded iframe transcripts.** Page/Book HTML is scanned for Synthesia, YouTube, Articulate, and Genially iframes. For each matched iframe, SOLA finds the nearest transcript link (above or below, by DOM proximity) and pairs them. When `rag_fetch_transcripts` is on, the transcript is fetched and appended to the page text under a section marker. Cloudflare challenge pages are detected and skipped.
+- **Configurable iframe + transcript patterns.** Two new regex settings let admins add more embed hosts and more transcript URL shapes without a code release.
+- **RAG Admin Content sources status card.** Each extractor shows Ready or Off with a one-line reason so admins can see why content isn't being indexed.
+- **Deploy hardening.** `deploy_dev.py` now excludes macOS `._*` AppleDouble files from its tarball so Dropbox-synced plugin source no longer corrupts the Moodle AMD aggregate.
+- **Hook fix.** `hook_callbacks.php` uses `__DIR__` instead of `$CFG->dirroot`, resolving a v3.9.5 regression that suppressed the widget on course pages.
+- **Release helper.** New `scripts/new_release_notes.py` seeds templated release docs in `.drafts/`; `CLAUDE.md` documents the updated release checklist.
+- Jailbreak: 25/25 PASS. Version `2026042101`.
+
 ## v3.9.5 (2026-04-20)
 
 xAI Grok voice support, multi-provider voice registry, clear-screen fix, adjustable drawer, custom avatars.
