@@ -1,5 +1,14 @@
 # Changelog
 
+## v3.9.9 (2026-04-21)
+
+Spend guard and LLM optimizer.
+
+- **Spend guard.** New `classes/spend_guard.php` consulted by `base_provider::create_from_config` and `voice_registry::resolve` on every LLM call. Sub-ms overhead via a 60s MUC cache. Caps configurable site-wide, per-course, and per-capability (Chat / Voice / RAG / Analytics) with daily/weekly/monthly reset periods. Failover chain (one `capability:label` per line) swaps in a cheaper or free backup provider when the cap is hit; labels resolve against Comparison providers (chat/analytics) or Voice providers (voice). Email alerts at 80/95/100% to site admins or a configured list, once per threshold per period. New Spend status card on the Token Cost page with colour-coded progress bars.
+- **LLM Optimizer.** New `classes/llm_optimizer.php` ranks providers per capability by cost (mean $/request from rate card) + quality (thumbs-up rate from `msg_ratings`) with a tunable composite weight (default 0.7 cost / 0.3 quality). Monthly spend projection extrapolates trailing 30-day cost with low/medium/high confidence tiers based on data density. New Optimizer card on the Token Cost page surfaces top-3 ranked providers per capability alongside the currently active pick.
+- **Navigation.** Global settings TOC gets a "Course AI Settings" button next to "Back to course", one-click pivot site ↔ course ↔ site using the `last_courseid` user preference.
+- Jailbreak: 25/25 PASS. Version `2026042104`.
+
 ## v3.9.8 (2026-04-21)
 
 White-label cleanup + cost-visibility breakout + Learning Radar.
