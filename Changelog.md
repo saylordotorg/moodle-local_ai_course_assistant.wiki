@@ -1,5 +1,11 @@
 # Changelog
 
+## v3.9.7 (2026-04-21)
+
+Transcript fetcher hardening.
+
+- Indexer now sends a full Chrome-desktop request header set (Accept, Accept-Language, Accept-Encoding, Sec-Fetch-\*, Sec-Ch-Ua-\*, Upgrade-Insecure-Requests, DNT, Priority) and auto-decodes gzip/br. UA string updated to Chrome 124 without the `SOLA-Indexer/1.0` token. Defence in depth against naive bot-fight rules; the transcript host IP allowlist is still the real bypass. Jailbreak: 25/25 PASS. Version `2026042102`.
+
 ## v3.9.6 (2026-04-21)
 
 RAG extractor expansion and v3.9.5 stability fixes.
