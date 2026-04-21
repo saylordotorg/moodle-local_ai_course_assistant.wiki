@@ -1,5 +1,14 @@
 # Changelog
 
+## v3.9.8 (2026-04-21)
+
+White-label cleanup + cost-visibility breakout + Learning Radar.
+
+- **White-label.** CREDITS.md at repo root credits original authors (Tom Caswell + David Ta, Saylor University). Runtime defaults (`institution_name`, `institution_short_name`, `display_name`, `short_name`, `rag_transcript_url_pattern`) switched from Saylor-specific to generic placeholders. 81 PHP file docblocks updated with proper author attribution. Wiki reorg: new `Saylor-Deployment-Notes.md` isolates Saylor-specific infra; other pages degreened for generic institutions. lang/en Saylor/SOLA hits reduced from 37 to 8 (all defensible defaults). Existing deployments unaffected; only fresh installs see the generic defaults.
+- **Cost by Category.** Token Cost page gains a table grouping spend by workload: Chat, Voice (Realtime/TTS/STT), RAG embedding, Analytics (Learning Radar). Backed by `interaction_type`-based SQL. Learning Radar queries now log `interaction_type='meta'` so admin analytics spend is visible and separable.
+- **Learning Radar.** "AI Analysis Chat" renamed to "Learning Radar" across 9 source files and all 46 lang files (config keys + class names + DB columns untouched for backwards-compat). 6 metric chips at the top of the Analytics Dashboard (Tokens 30d, Top-cost course, Active students 7d, Voice minutes 30d, Negative ratings 7d, Integrity flags) submit templated queries when clicked. SOLA_NEXT follow-up suggestions now rendered under every Learning Radar response as clickable chips.
+- Jailbreak: 25/25 PASS. Version `2026042103`.
+
 ## v3.9.7 (2026-04-21)
 
 Transcript fetcher hardening.
