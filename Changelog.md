@@ -1,5 +1,17 @@
 # Changelog
 
+## v3.9.15 (2026-04-23)
+
+White-label audit on v3.9.10 to v3.9.14 surfaces.
+
+- **Centralized branding helper.** New `classes/branding.php` exposes `display_name()`, `short_name()`, `institution_name()`, `institution_short_name()`, `dpo_email()`, `privacy_external_url()`, and a `filename_slug()`. Every user facing surface added in v3.9.10 through v3.9.14 now routes institution and product names through this helper. Defaults preserve the existing Saylor branding, so no config flip is required on upgrade.
+- **Download filenames no longer hard-coded.** `settings_user.php` and `admin_user_data.php` now derive the JSON download filename from `branding::filename_slug()` (e.g. `sola-data-...`, or `your-brand-data-...` after rebrand). Previously hard-coded `sola-data-`.
+- **Privacy notice is fully white-labelable.** `privacy.php` rewritten so every reference to the product name, institution name, DPO email, and institution privacy URL is pulled from the branding helper. Operators rebrand the notice end to end by setting the seven existing config keys.
+- **Lang strings use `{$a}` placeholders.** The strings added in v3.9.11 through v3.9.14 (admin user data page title, privacy notice title, consent banner heading/body/accept, usersettings download labels, vendor DPA page title) now use `{$a}` substitution; callers pass `branding::short_name()` or an object with product + institution. The consent banner mustache consumes pre-substituted strings via template data since `{{#str}}` cannot pass object context.
+- **Two new admin settings.** `dpo_email` and `privacy_external_url` surfaced in the SOLA admin settings page so operators can rebrand the Contact block of the privacy notice without touching code.
+- **Scheduled task names de-branded.** `task:audit_cleanup` and `task:conversation_retention` labels no longer prefix "SOLA"; mtrace output dropped the prefix too.
+- Jailbreak: 25/25 PASS on local Moodle. PHP lint clean. Version `2026042306`.
+
 ## v3.9.14 (2026-04-23)
 
 Deferred item cleanup: Cloudflare Worker replaces Node daemon, SSRF enforced everywhere, vendor DPA view, RAG ingest sanitization, i18n sync.
