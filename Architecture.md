@@ -53,7 +53,7 @@ Browser → chat.js → sse_client.js → sse.php → AI Provider API
 | `amd/src/chat.js` | Main chat controller; event binding; quiz/STT/voice routing; SOLA_NEXT parsing |
 | `amd/src/ui.js` | DOM manipulation; widget state; drag; expand; SVG avatar; settings panel; suggestions |
 | `amd/src/quiz.js` | Quiz setup panel + interactive question cards + summary |
-| `amd/src/speech.js` | STT/TTS; voice quality scoring; language detection; 43 language starter labels |
+| `amd/src/speech.js` | STT/TTS; voice quality scoring; language detection; 46 language starter labels |
 | `amd/src/realtime.js` | OpenAI Realtime WebSocket; mic capture; PCM16 playback; ELL mode |
 | `amd/src/repository.js` | Moodle web service calls |
 | `amd/src/sse_client.js` | SSE streaming client |

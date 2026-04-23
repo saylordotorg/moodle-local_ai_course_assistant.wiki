@@ -1,5 +1,14 @@
 # Changelog
 
+## v3.9.16 (2026-04-23)
+
+Default starter cleanup, admin editable privacy notice, explicit English in `SUPPORTED_LANGS`.
+
+- **Default conversation starters trimmed to four.** The built in starter fallback now renders only Help with this page, Take a practice quiz, Build a study plan, and AI project coach. Ask anything, Review what I've practiced, ELL practice, and ELL pronunciation were removed from the default template. Admins who want any of them back on a specific course can add them via the Starter Editor.
+- **Admin editable privacy notice.** New `privacy_notice_override` admin config key (HTML editor). When populated, `privacy.php` renders the admin's HTML through `format_text()` with `FORMAT_HTML` sanitization in place of the default branded notice. Lets operators drop in a Legal reviewed notice without touching code.
+- **Languages: English now explicit in `SUPPORTED_LANGS`.** Counted 45 previously, 46 now. Matches the 46 language file count on the UI side end to end. Docs updated (`CLAUDE.md`, wiki `Architecture.md`, speech.js comment).
+- Jailbreak: 25/25 PASS on local Moodle. PHP lint clean. Version `2026042307`.
+
 ## v3.9.15 (2026-04-23)
 
 White-label audit on v3.9.10 to v3.9.14 surfaces.
