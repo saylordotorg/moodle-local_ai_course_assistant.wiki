@@ -1,6 +1,6 @@
 # Internationalization
 
-SOLA supports 46 languages for both the UI and speech (STT/TTS).
+The plugin supports 46 languages for both the UI and speech (STT/TTS).
 
 ## UI Languages (46)
 

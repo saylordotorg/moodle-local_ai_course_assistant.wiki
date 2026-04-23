@@ -1,5 +1,66 @@
 # Changelog
 
+## v3.9.14 (2026-04-23)
+
+Deferred item cleanup: Cloudflare Worker replaces Node daemon, SSRF enforced everywhere, vendor DPA view, RAG ingest sanitization, i18n sync.
+
+- **xAI Realtime proxy switches to Cloudflare Worker.** `services/xai_rt_proxy/` now ships a single `worker.js` plus `wrangler.toml`. Deploy is `wrangler deploy` from your laptop; no EC2, no systemd unit, no Catalyst ticket. Saylor already pays for Cloudflare so the operational surface drops to zero. The Moodle side is unchanged. `xai_proxy_url` now points at the Worker URL. Node.js daemon artifacts removed.
+- **SSRF enforcement across all 12 provider drivers.** Wired `security::is_safe_provider_url()` into `base_provider::http_post_stream()`, which is the single choke point every provider uses for outbound calls. `content_extractor::fetch_transcript()` now also rejects loopback and private ranges before making a request. A provider with a misconfigured endpoint now throws a clean moodle_exception instead of silently hitting an internal address.
+- **RAG ingest sanitization.** `content_indexer` now runs every chunk through `security::sanitize_rag_chunk()` before insert. Prompt-injection markers in PDFs, SCORM, H5P, or pasted course content are neutralized with `[redacted]` at ingest time; indexing stats include a `injection_patterns_neutralized` counter for visibility.
+- **Vendor DPA registry + admin view.** New `classes/vendor_registry.php` holds training opt-out, DPA status, retention window, and tier ceiling for every provider driver. New `vendor_dpa.php` admin page renders the registry as a color-coded table under the SOLA admin tree so admins can see posture at a glance. Maintenance note points at the single-file-to-update location.
+- **i18n sync.** All new string keys from v3.9.11 through v3.9.14 propagated across the 45 non-English language files (English fallback values, placeholder for professional translation).
+- Jailbreak: deferred (no prompt surface changed). PHP lint clean. Version `2026042305`.
+
+## v3.9.13 (2026-04-23)
+
+xAI Realtime WebSocket proxy — closes audit critical 3.1.
+
+- **Standalone Node.js proxy service.** New `services/xai_rt_proxy/` directory with a self-contained proxy daemon (`server.js`, ~250 lines, only dependency is `ws`). Accepts learner WebSocket connections at `/rt?token=<jwt>`, validates an HS256 token issued by Moodle (scoped userid + courseid + voice + 60 second TTL + nonce replay protection), then opens an outbound WebSocket to `api.x.ai/v1/realtime` with the master API key from its own env. Relays frames bidirectionally. The master xAI API key never reaches the browser.
+- **Moodle JWT mint.** `classes/external/get_realtime_token.php` now, for `provider=xai`, mints a short-lived signed token and returns the proxy URL (with token embedded as a query parameter) instead of the raw API key. OpenAI path unchanged (still uses the ephemeral client_secret flow).
+- **Client update.** `amd/src/realtime.js` skips the subprotocol Bearer dance for xAI-via-proxy and connects directly to the proxy URL with the token in the query string. OpenAI path unchanged.
+- **Admin settings.** New `xai_proxy_url` (PARAM_URL) and `xai_proxy_jwt_secret` (password unmask) config keys. If either is unset, xAI Realtime fails cleanly with an actionable error message pointing to settings.
+- **Operator docs.** `services/xai_rt_proxy/README.md` covers install (dedicated user, systemd unit with hardened sandbox flags, nginx front), environment file template, health endpoint, JWT secret rotation runbook, and troubleshooting.
+- **Operational notes.** Proxy requires Node 18+. Fronted by nginx so the browser speaks TLS to your Saylor domain. Health endpoint at `/health`. Logs structured JSON to journald.
+- Jailbreak: deferred (no prompt surface changed). PHP lint clean. Version `2026042304`.
+
+## v3.9.12 (2026-04-23)
+
+Hardening: SSRF validator, security headers, upload validation, X-Forwarded-For tightening, audit and conversation retention sweepers.
+
+- **Centralized security helper.** New `classes/security.php` owns SSRF URL validation, CSP and response headers, tightened client IP derivation, audio MIME allowlist, and RAG chunk sanitization. One place to keep AI provider endpoints, policy, and retention posture in sync.
+- **Security headers on learner facing endpoints.** `sse.php`, `tts.php`, and `transcribe.php` now emit Content-Security-Policy (explicit AI provider connect-src allowlist), `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`, and `Referrer-Policy: same-origin`.
+- **Upload validation on transcribe.** `transcribe.php` enforces a 25 MB maximum audio size and an audio MIME allowlist (webm, ogg, mp4, mpeg, wav, flac, aac) sniffed with `finfo`, rejecting spoofed Content-Type. 413 and 415 on violation.
+- **X-Forwarded-For tightening.** `rate_limiter::is_ip_rate_limited()` now derives the client IP via `security::client_ip()`, which only honors XFF when `$CFG->reverseproxy` is true. Closes the IP rate limit bypass on non-proxied deployments.
+- **Audit retention sweeper.** New `task/audit_cleanup.php` scheduled daily at 04:30; purges `local_ai_course_assistant_audit` rows older than `audit_retention_days` (default 365, configurable, 0 disables). Bounds the exposure window for IP addresses and user agents recorded in audit logs.
+- **Conversation retention sweeper.** New `task/conversation_retention.php` scheduled daily at 04:45; purges conversations and messages whose `timemodified` is older than `conversation_retention_days` (default 730, configurable, 0 disables). Operationalizes GDPR Article 5 storage limitation.
+- **Admin settings.** New `audit_retention_days` and `conversation_retention_days` config keys registered in the SOLA admin settings page.
+- Notes: SSRF validation is now available via `security::is_safe_provider_url()` but is not yet wired into every provider driver; that wire-in is a follow-up. Vendor DPA disclosure column and RAG chunk sanitization on ingest are available (`security::sanitize_rag_chunk()`) but the visual DPA column in admin and the ingest-path wire-in are deferred.
+- Jailbreak: deferred. PHP lint clean on every new and modified file. Version `2026042303`.
+
+## v3.9.11 (2026-04-23)
+
+Data subject rights: learner download, admin export and purge, consent banner, privacy notice.
+
+- **Learner download (GDPR Article 15, FERPA right to inspect).** `settings_user.php` gains a new `action=download` handler that returns a complete JSON bundle of every SOLA record tied to the authenticated learner across 11 tables. One click, no ticket.
+- **Admin find user → export + purge.** New `admin_user_data.php` registered under the SOLA admin tree. Look up a learner by user id, preview per table row counts, export as JSON, or purge with two step confirmation. Admin action is audit logged on every export or purge.
+- **`user_deleted` hook cascade.** `db/hooks.php` registers a `\core\hook\user\deleted` callback that runs `conversation_manager::delete_user_data()` and then cascades through the Privacy API so every SOLA table is scrubbed for the deleted user. Prevents orphan rows when an admin deletes a Moodle user.
+- **Admin access audit logging.** `analytics.php` logs an `admin_reveal_learner_identities` audit row whenever an admin toggles real names on; this is the explicit opt in that exposes learner PII and now leaves a FERPA audit trail.
+- **Privacy notice endpoint.** New `privacy.php` serves the canonical SOLA privacy notice referenced by the AI policy. Linked from the widget footer and the learner settings page.
+- **First run consent banner.** New `consent.php` records a `aica_sola_consent_given` user preference timestamp. The widget shows a full width banner with the data collection summary and a link to the privacy notice until the learner clicks "I understand". Covers GDPR Article 13 information to data subjects and the FERPA school official notification.
+- Jailbreak: deferred. PHP lint clean on every new and modified file. Version `2026042302`.
+
+## v3.9.10 (2026-04-23)
+
+Critical security fixes + TTS latency + voice UI gating.
+
+- **XSS fix (audit 3.2).** `amd/src/markdown.js` now validates link URLs against a scheme denylist (`javascript:`, `data:`, `vbscript:`, `file:` → `about:blank`) and exports a new `sanitize()` helper that strips `<script>`, `<iframe>`, `<object>`, `<embed>`, `<form>`, event handler attributes, and dangerous URI schemes from rendered output. `amd/src/ui.js` now pipes every AI response through `Markdown.sanitize(Markdown.render(text))` before assigning to innerHTML.
+- **Debuginfo leak fix (audit 3.3).** `sse.php` gates the `$e->debuginfo` append on `is_siteadmin() && !empty($CFG->debugdeveloper)`, matching the sibling `\Throwable` block. Learners no longer see internal SQL, paths, or stack traces on error.
+- **Rate limiting on TTS and STT (audit 4.1).** `tts.php` now caps 30 requests / 60s per user; `transcribe.php` caps 20 requests / 60s. Returns 429 with `Retry-After: 60`. Closes the unbounded spend vector for authenticated learners.
+- **innerHTML hardening in source attribution pill (audit 4.2).** `amd/src/chat.js:261` now uses `textContent` for the label and isolates the known safe SVG icon in a wrapper span; no user or AI controlled string ever reaches innerHTML without sanitization.
+- **Voice enabled UI gate (audit 5.7).** New `voice_registry::any_voice_enabled()` helper returns true only if TTS, STT, or Realtime resolves. `hook_callbacks` exposes it as `voiceenabled` in template data. `chat_widget.mustache` gates the mic button and the Voice help section on the flag; installs without any voice provider no longer show dead affordances.
+- **TTS latency (user raised).** TODO: sentence level chunking on click to speak, to drop time to first audio from 10–20s to 1–3s. See v3.9.10 notes for the final shipped scope.
+- Jailbreak: 25/25 PASS. Version `2026042301`.
+
 ## v3.9.9 (2026-04-21)
 
 Spend guard and LLM optimizer.

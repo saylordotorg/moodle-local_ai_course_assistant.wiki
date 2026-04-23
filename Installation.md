@@ -8,7 +8,7 @@
 
 ## Install via Moodle Admin
 
-1. Download the latest release zip from [GitHub Releases](https://github.com/saylordotorg/sola-moodle-plugin/releases)
+1. Download the latest release zip from [GitHub Releases](https://github.com/saylordotorg/moodle-local_ai_course_assistant/releases)
 2. In Moodle, go to **Site Administration > Plugins > Install plugins**
 3. Upload the zip file and follow the prompts
 4. Complete the database upgrade when prompted
@@ -41,6 +41,6 @@ See [Admin Settings](Admin-Settings) for the full configuration reference.
 
 ## Updating
 
-SOLA includes a built in self update mechanism. See [Self Update](Self-Update) for details.
+The plugin includes a built in self update mechanism. See [Self Update](Self-Update) for details.
 
 You can also update manually by uploading a new zip through the Moodle plugin installer.

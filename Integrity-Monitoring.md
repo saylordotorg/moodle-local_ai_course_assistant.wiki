@@ -1,6 +1,6 @@
 # Integrity Monitoring
 
-SOLA runs 10 automated health checks daily to verify plugin integrity. Failed checks trigger email notifications to a configured address.
+The plugin runs 10 automated health checks daily to verify plugin integrity. Failed checks trigger email notifications to a configured address.
 
 ## Health Checks
 

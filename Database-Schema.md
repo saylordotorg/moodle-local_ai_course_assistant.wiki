@@ -1,6 +1,6 @@
 # Database Schema
 
-SOLA uses 16 database tables, all prefixed with `local_ai_course_assistant_`.
+The plugin uses 16 database tables, all prefixed with `local_ai_course_assistant_`.
 
 ## Tables
 

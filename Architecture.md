@@ -2,11 +2,11 @@
 
 ## Overview
 
-SOLA is a Moodle local plugin (`local_ai_course_assistant`) that injects a chat widget into course pages via Moodle's hook system. The frontend is built with Moodle's AMD module system (RequireJS), and the backend uses Moodle's web services framework plus a custom SSE endpoint.
+The AI Course Assistant is a Moodle local plugin (`local_ai_course_assistant`) that injects a chat widget into course pages via Moodle's hook system. The frontend is built with Moodle's AMD module system (RequireJS), and the backend uses Moodle's web services framework plus a custom SSE endpoint.
 
 ### CDN Mode (Optional)
 
-When a CDN URL is configured, SOLA serves its frontend from an external CDN instead of Moodle's filesystem. This splits the plugin into:
+When a CDN URL is configured, the plugin serves its frontend from an external CDN instead of Moodle's filesystem. This splits the plugin into:
 
 - **Shell** (in Moodle, changes rarely): PHP backend, DB schema, settings, templates, lang files
 - **Frontend** (on CDN, updates instantly): bundled JS (`sola.min.js`) + CSS (`sola.min.css`)

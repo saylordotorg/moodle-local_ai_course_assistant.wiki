@@ -17,7 +17,7 @@ The 7 settings pages are:
 
 Plus 7 editor and tool pages (Starter Editor, Survey Editor, Usability Testing Editor, Rubric Editor, RAG Index, Plugin Updates, Integrity Checks) all listed under the same **AI Course Assistant** category.
 
-Admin display names dropped the "SOLA:" prefix in v3.4.5 so the plugin reads cleanly for institutions that rebrand via the Branding & UI page. The student facing widget header still respects the `Short Name` admin setting, which defaults to "SOLA" for Saylor installs and can be overridden per course.
+Admin display names carry no institution specific prefix so the plugin reads cleanly for institutions that rebrand via the Branding & UI page. The student facing widget header respects the `Short Name` admin setting, which defaults to a generic placeholder and can be overridden per install or per course.
 
 ## Global Settings
 
@@ -29,7 +29,7 @@ Admin display names dropped the "SOLA:" prefix in v3.4.5 so the plugin reads cle
 |---------|-------------|
 | Provider | One of 11 providers (see table below) |
 | API Key | Provider API key |
-| Model | Leave blank to use the provider's default (see table below). Override only when needed. If a model is misspelled or deprecated, SOLA automatically falls back to the default. |
+| Model | Leave blank to use the provider's default (see table below). Override only when needed. If a model is misspelled or deprecated, the plugin automatically falls back to the default. |
 
 #### Provider Defaults & Costs
 
@@ -99,7 +99,7 @@ Link to the dedicated starter configuration page where you define:
 ### Branding
 | Setting | Description |
 |---------|-------------|
-| Institution Name | Name of your institution (default: "Saylor University"); used in system prompt, avatar labels, and AI insights |
+| Institution Name | Name of your institution (default: "Your Institution"); used in system prompt, avatar labels, and AI insights |
 | Display Name | Full name shown in widget header |
 | Short Name | Abbreviated name |
 | Welcome Message | Message on first visit |
@@ -128,7 +128,7 @@ Link to the dedicated starter configuration page where you define:
 | CDN Base URL | Base URL where `sola.min.js` and `sola.min.css` are hosted (e.g. `https://your-org.github.io/sola-cdn`). Leave empty to use local plugin files. |
 | CDN Asset Version | Version string appended to CDN URLs for cache busting. Update after each CDN deploy (e.g. `3.3.0` or a commit hash). |
 
-When a CDN URL is configured, SOLA loads its frontend JS and CSS from the CDN instead of Moodle's AMD loader. This allows frontend updates to ship without a Moodle plugin upgrade. The PHP backend, database schema, and settings remain in the Moodle plugin. Clear the CDN URL to revert to local files at any time.
+When a CDN URL is configured, the plugin loads its frontend JS and CSS from the CDN instead of Moodle's AMD loader. This allows frontend updates to ship without a Moodle plugin upgrade. The PHP backend, database schema, and settings remain in the Moodle plugin. Clear the CDN URL to revert to local files at any time.
 
 ### Integrity Monitoring
 | Setting | Description |
@@ -155,6 +155,30 @@ When a CDN URL is configured, SOLA loads its frontend JS and CSS from the CDN in
 | Setting | Description |
 |---------|-------------|
 | Redash API Key | API key for external analytics platforms. Provides read only access to usage data, feedback, and cost analytics via `/redash_export.php`. Leave blank to disable. |
+
+## Data Retention (v3.9.12)
+
+| Setting | Description |
+|---------|-------------|
+| Audit log retention (days) | Daily scheduled task at 04:30 purges `local_ai_course_assistant_audit` rows older than this. Default 365. 0 disables the task. |
+| Conversation retention (days) | Daily scheduled task at 04:45 purges conversation and message rows whose `timemodified` is older than this. Default 730. 0 disables the task. |
+
+## xAI Realtime Proxy (v3.9.13, Worker edition v3.9.14)
+
+| Setting | Description |
+|---------|-------------|
+| xAI Realtime proxy URL | Public `wss://` URL of the Cloudflare Worker deployed from `services/xai_rt_proxy/`. When set together with the JWT secret, xAI voice routes through the Worker and the master xAI API key never reaches the browser. Leave empty to disable xAI Realtime; OpenAI Realtime is unaffected. |
+| xAI Realtime proxy JWT secret | HS256 shared secret used to sign short lived session tokens. Must match the `MOODLE_JWT_SECRET` secret set on the Cloudflare Worker via `wrangler secret put MOODLE_JWT_SECRET`. Rotate periodically. |
+
+## New Admin Pages (v3.9.11 to v3.9.14)
+
+Three standalone admin pages were added under the SOLA admin tree. All three require `moodle/site:config`.
+
+| Page | URL | Purpose |
+|------|-----|---------|
+| Learner data export and purge | `/local/ai_course_assistant/admin_user_data.php` | Look up a learner by user id, preview row counts across 11 SOLA tables, export as JSON, or purge with two step confirmation. Operational path for a GDPR Article 15 or Article 17 request. Audit logged. |
+| Vendor DPA status | `/local/ai_course_assistant/vendor_dpa.php` | Color coded table showing training opt out posture, DPA status, retention window, and tier ceiling for every provider driver. Read only; data lives in `classes/vendor_registry.php`. |
+| SOLA Privacy Notice | `/local/ai_course_assistant/privacy.php` | Learner facing canonical privacy notice referenced by the Saylor AI use policy. Accessible without `moodle/site:config` — any logged in user can view. |
 
 ## Per Course Settings
 

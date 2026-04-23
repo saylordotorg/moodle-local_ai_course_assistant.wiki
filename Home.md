@@ -1,9 +1,10 @@
-# SOLA: Saylor Online Learning Assistant
+# AI Course Assistant
 
 **Moodle Plugin: `local_ai_course_assistant`**
-**Current Release: v3.4.5**
 
-SOLA is an AI powered learning coach that lives inside Moodle course pages. Students interact through a floating chat widget that provides personalized tutoring, practice quizzes, study planning, and voice conversation, all grounded in course content.
+The AI Course Assistant is an AI powered learning coach that lives inside Moodle course pages. Students interact through a floating chat widget that provides personalized tutoring, practice quizzes, study planning, and voice conversation, all grounded in course content.
+
+Originally built by Tom Caswell and David Ta at Saylor University and released under GPLv3 for any institution to deploy and brand. See [CREDITS](https://github.com/saylordotorg/moodle-local_ai_course_assistant/blob/main/CREDITS.md). Saylor-specific deployment notes live on the [Saylor Deployment Notes](Saylor-Deployment-Notes) page.
 
 ## Quick Links
 
@@ -24,7 +25,7 @@ SOLA is an AI powered learning coach that lives inside Moodle course pages. Stud
 
 ## Overview
 
-SOLA connects to multiple AI providers (Claude, OpenAI, DeepSeek, Ollama, Minimax, or any custom endpoint) and streams responses via SSE. It supports:
+The plugin connects to multiple AI providers (Claude, OpenAI, DeepSeek, Ollama, Minimax, or any custom endpoint) and streams responses via SSE. It supports:
 
 - **Text chat** with conversation history and smart suggestion chips
 - **Practice quizzes** with AI generated questions, scoring, and adaptive follow up

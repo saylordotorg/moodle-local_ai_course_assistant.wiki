@@ -1,6 +1,6 @@
 # Web Services API
 
-SOLA exposes 30 external web service functions through Moodle's web services framework. All are defined in `classes/external/` and registered in `db/services.php`.
+The plugin exposes 30 external web service functions through Moodle's web services framework. All are defined in `classes/external/` and registered in `db/services.php`.
 
 ## Endpoints
 

@@ -1,6 +1,6 @@
 # Self Update
 
-SOLA includes a built in mechanism for checking and installing updates directly from the Moodle admin interface.
+The plugin includes a built in mechanism for checking and installing updates directly from the Moodle admin interface.
 
 ## How It Works
 
