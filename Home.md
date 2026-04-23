@@ -2,7 +2,7 @@
 
 **Moodle Plugin: `local_ai_course_assistant`**
 
-The AI Course Assistant is an AI powered learning coach that lives inside Moodle course pages. Students interact through a floating chat widget that provides personalized tutoring, practice quizzes, study planning, and voice conversation, all grounded in course content.
+The AI Course Assistant is an AI powered learning coach that lives inside Moodle course pages. Students interact through a side tab that opens a chat drawer providing personalized tutoring, practice quizzes, study planning, and voice conversation, all grounded in course content. The default placement is a tab on the right edge, halfway down the page; an alternative floating avatar button at the bottom corner is available via the Display Mode admin setting.
 
 Originally built by Tom Caswell and David Ta at Saylor University and released under GPLv3 for any institution to deploy and brand. See [CREDITS](https://github.com/saylordotorg/moodle-local_ai_course_assistant/blob/main/CREDITS.md). Saylor-specific deployment notes live on the [Saylor Deployment Notes](Saylor-Deployment-Notes) page.
 
