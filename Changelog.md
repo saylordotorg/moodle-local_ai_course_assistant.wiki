@@ -1,5 +1,17 @@
 # Changelog
 
+## v3.9.18 (2026-04-24)
+
+Optional learner-facing mastery dashboard.
+
+- **New "Progress" tab** in the widget bottom nav, alongside Chat / Voice / History. Off by default per course; course owner enables it on the per-course Objectives admin page via a new toggle.
+- **Dashboard contents.** A donut ring shows X of Y objectives mastered. Three sectioned lists (Mastered / In progress / Not yet started) list each objective with a status dot. Each not-yet-mastered row includes an "Ask about this" button that switches to chat mode and prefills the composer with a templated study prompt.
+- **Celebrate banner.** Renders only when total > 0 and every objective is mastered.
+- **Per-course toggle:** `mastery_dashboard_enabled_course_<id>`. Gated on the master mastery switch — the dashboard tab cannot render when mastery tracking is off for the course.
+- New helpers: `objective_manager::is_dashboard_enabled_for_course()` / `set_dashboard_enabled_for_course()`. New template flag `masterydashboardenabled` exposed by `hook_callbacks`. New `UI.renderMasteryDashboard()`, `UI.setInputValue()`, `UI.focusInput()`. New `chat.js::hydrateMasteryDashboard()`.
+- Lang: 13 new keys (`chat:mode_progress`, `objectives:toggle_dashboard*`, `mastery:dashboard_*`, `mastery:section_*`, `mastery:summary_label`, `mastery:ask_about`, `mastery:ask_template`, `mastery:celebrate`). Mechanically synced across 45 non-English files; full translation pass deferred.
+- Jailbreak: 25 of 25 PASS. PHP lint clean. AMD bundles rebuilt. Version `2026042402`.
+
 ## v3.9.17 (2026-04-24)
 
 Mastery tracking — feature #3 on the SOLA roadmap. Subtle by default.
