@@ -12,6 +12,7 @@ Originally built by Tom Caswell and David Ta at Saylor University and released u
 |------|-------------|
 | [Features](Features) | Complete feature list |
 | [Installation](Installation) | How to install and configure |
+| [Admin Walkthrough](Admin-Walkthrough) | Step-by-step reference for a site admin |
 | [Admin Settings](Admin-Settings) | Global and per course configuration |
 | [Architecture](Architecture) | Technical architecture and key files |
 | [Database Schema](Database-Schema) | All tables and their purpose |
