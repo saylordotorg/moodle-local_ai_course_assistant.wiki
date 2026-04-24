@@ -1,5 +1,21 @@
 # Changelog
 
+## v3.9.17 (2026-04-24)
+
+Mastery tracking — feature #3 on the SOLA roadmap. Subtle by default.
+
+- **New per-course feature.** Course owner opts in via the new "Learning objectives & mastery" page linked from course settings. Off by default everywhere; no change to courses that don't turn it on.
+- **Design philosophy: subtle.** No dashboard, no percentages shown to learners, no "Practice this" nags. When enabled, mastery state flows into SOLA's system prompt so it quietly steers conversation toward weak objectives in natural language ("want to try some questions on market equilibrium?"). The only visible learner surface is an optional compact Learning Mastery chip gated on a separate per-course chip toggle, off by default.
+- **Objective detection.** Look first, create last. `objective_manager::detect_best_source()` walks Moodle core competencies → course summary → section or first-page content, returning the first list with at least 3 items. AI extraction is a last-resort manual fallback.
+- **Mastery math.** Exponentially-weighted rolling accuracy over the last N attempts (default 8) with a Beta(2,2) prior; an objective is "mastered" when rolling accuracy crosses the threshold (default 0.85) with at least 3 attempts.
+- **Two input streams, different weights.** Quiz answers count as weight 1.0 per answer (new `classes/external/record_objective_attempt`). Assistant conversation turns are classified asynchronously by a small model via a new adhoc task (`classes/task/classify_conversation_turn`) and count as weight 0.3 only when classifier confidence meets the threshold (default 0.7).
+- **Tables.** `local_ai_course_assistant_objs` (objective catalog) and `local_ai_course_assistant_obj_att` (attempt ledger). `db/upgrade.php` savepoint `2026042400`.
+- **Admin settings.** Mastered threshold, attempt window, classifier model (default `gpt-4o-mini`), classifier weight, classifier confidence threshold.
+- **Per-course toggles.** `mastery_enabled_course_<id>` (master switch) and `mastery_chip_enabled_course_<id>` (visible chip). Both default off, both live on the Objectives admin page.
+- **Web services.** Two new externals: `get_mastery_summary` (populates the chip) and `record_objective_attempt` (called from the quiz client). Both no-op silently when mastery is off, so clients call unconditionally.
+- **i18n.** 50 new string keys added to `lang/en` covering the admin page, the chip, and the admin settings block. Mechanically synced across all 45 non-English lang files (English fallback for now; professional translation deferred).
+- Jailbreak: 25 of 25 pass. PHP lint clean across every changed file. Version `2026042401`.
+
 ## v3.9.16 (2026-04-23)
 
 Default starter cleanup, admin editable privacy notice, explicit English in `SUPPORTED_LANGS`.
