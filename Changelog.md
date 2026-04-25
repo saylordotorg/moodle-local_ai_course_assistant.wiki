@@ -1,5 +1,15 @@
 # Changelog
 
+## v3.9.20 (2026-04-24)
+
+Three high-leverage adds: Socratic mode, weekly digest emails, math rendering.
+
+- **Socratic mode (per-course toggle).** New `socratic_mode_course_<id>` config flag and matching toggle on the per-course settings page. When on, `context_builder::build_system_prompt()` appends a Socratic Mode directive that tells the assistant to lead with guiding questions instead of giving direct answers, only stating the final answer when the learner has worked through the reasoning or explicitly asks for it. No UI change for learners; pedagogical lift for the asking.
+- **Weekly digest emails.** New `classes/task/instructor_weekly_digest.php` scheduled task (Mondays 09:00 server time) that, for each course with the new `digest_email_enabled_course_<id>` toggle on, computes the trailing-7-day numbers from `instructor_analytics` and emails everyone with the `viewanalytics` capability on that course. HTML + plain-text alternative bodies. Aggregate-only — no learner names in the body. Per-course toggle on the settings page.
+- **Math rendering.** New `tryRenderMath(node)` helper in `amd/src/ui.js` called after every assistant response render. Supports MathJax v3 (typesetPromise), MathJax v2 (Hub.Queue), and the KaTeX auto-render extension; no-ops gracefully when no math filter is loaded so existing sites without math support are unaffected. Sites running Moodle's bundled `filter_mathjaxloader` get LaTeX rendering "for free" the moment they upgrade.
+- New lang strings for all three features (`socratic:*`, `digest:*`, `task:instructor_weekly_digest`, `settings:math_render_*`); mechanically synced across all 45 non-English files.
+- Jailbreak: 25 of 25 PASS. PHP lint clean. AMD `ui.min.js` rebuilt. Version `2026042404`.
+
 ## v3.9.19 (2026-04-24)
 
 Instructor & Instructional Designer Dashboard — feature #4 of the SOLA roadmap.
