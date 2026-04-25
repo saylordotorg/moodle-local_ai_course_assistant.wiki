@@ -1,5 +1,15 @@
 # Changelog
 
+## v3.9.25 (2026-04-24)
+
+Second pedagogy batch: prerequisite gap detection + essay feedback.
+
+- **Prerequisite gap detection (v3.9.24 contents).** Each objective can now declare upstream prerequisites via a multi-select on the per-course Objectives admin page. Stored as a comma-separated list in a new `prereq_ids` column on `local_ai_course_assistant_objs` (savepoint `2026042408`). When the learner's mastery on a downstream objective is weak and that objective has at least one upstream prereq that is also weak, `objective_manager::build_prompt_injection()` appends a "Prerequisite gaps detected" block to the system prompt, instructing the assistant to offer to shore up the upstream before pushing deeper. Natural phrasing only — no jargon surfaces to the learner.
+- **Essay feedback (v3.9.25 contents).** New per-course toggle. When on, learners get a standalone page at `/local/ai_course_assistant/essay_feedback.php?courseid=X` with two textareas (essay + optional rubric) and a "Get feedback" button. Server calls the configured AI provider via the new `score_essay` external and returns JSON-schema output: per-criterion 0-4 scores with one-to-two-sentence feedback, an overall comment, and three concrete revision suggestions ordered by impact. Default rubric covers thesis / evidence / organisation / mechanics when the learner pastes no rubric of their own. Essay text is not saved.
+- Both land in v3.9.25 (skipping a separate v3.9.24 tag) to keep the rollback unit small. Per-course toggles default off.
+- Lang: ~20 new keys mechanically synced across 45 non-English files.
+- Jailbreak: 25 of 25 PASS. PHP lint clean. Version `2026042409`.
+
 ## v3.9.23 (2026-04-24)
 
 Pedagogy batch: spaced-repetition flashcards + worked examples with fading.
