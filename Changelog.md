@@ -1,5 +1,18 @@
 # Changelog
 
+## v3.9.19 (2026-04-24)
+
+Instructor & Instructional Designer Dashboard — feature #4 of the SOLA roadmap.
+
+- **New per-course page** at `/local/ai_course_assistant/instructor_dashboard.php?courseid=X`. Linked from the per-course AI Course Assistant settings page when the user has the `local/ai_course_assistant:viewanalytics` capability (default-granted to editing teacher, teacher, manager, site admin).
+- **Aggregate-only by default.** A "Show real names" toggle binds the engagement-gap sample list to specific learner identities and writes a `instructor_reveal_learner_identities` audit row each time it is enabled (FERPA trail).
+- **Sections.** Period selector (7d / 30d / 90d / all, default 30d). Header tiles: active learners, total messages, avg messages per learner, last activity. Mastery aggregate per objective (% mastered / in progress / not started) sorted weakest first. Most-asked topics (top 10 from the keywords table for the period). Confusion heatmap (modules ranked by question volume, links to the module). Helpful / unhelpful rates with per-module low-rated breakdown. Engagement gap (count of enrolled learners not seen in N days; N configurable per page load).
+- **New aggregation class** `classes/instructor_analytics.php` with `summary()`, `mastery_aggregate()`, `top_topics()`, `confusion_heatmap()`, `ratings_summary()`, `engagement_gap()`. All queries scoped to a single courseid + period window.
+- **No new capability** required: reuses the existing `local/ai_course_assistant:viewanalytics` (course-context) capability so editing teachers and instructional designers already have access wherever the role gives them analytics.
+- Lang: ~30 new keys under `instructor_dashboard:*`. Mechanically synced across 45 non-English files.
+- Mastery doc/memory cleanup landed in the same release: memory file updated to reflect v3.9.18 Progress dashboard pivot; release notes drafts for v3.9.17, v3.9.18, v3.9.19 written.
+- Jailbreak: 25 of 25 PASS. PHP lint clean. Version `2026042403`.
+
 ## v3.9.18 (2026-04-24)
 
 Optional learner-facing mastery dashboard.
