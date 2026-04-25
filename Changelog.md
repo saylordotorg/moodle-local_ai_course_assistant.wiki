@@ -1,5 +1,17 @@
 # Changelog
 
+## v3.9.26 (2026-04-24)
+
+In-browser Python sandbox.
+
+- **Per-course toggle** `code_sandbox_enabled_course_<id>`. Default off; intended for CS, math, and data-science courses where learners write code as part of the work.
+- **New page** `/local/ai_course_assistant/sandbox.php?courseid=X` with a code editor, Run button, and split stdout/stderr panes. Code editor is a textarea with tab-key handling; output panes are dark-themed monospace.
+- **Pyodide runtime.** Python compiles to WebAssembly and runs in the learner's browser. First load downloads ~10MB of WASM from `cdn.jsdelivr.net/pyodide/v0.27.0/full/`; subsequent loads hit the browser cache. No server-side execution. Code never leaves the device.
+- **CSP note.** The sandbox page intentionally does *not* call `security::send_security_headers()` because the bundled CSP restricts script-src to `'self'` and Pyodide must load WASM + scripts from jsdelivr. Every other SOLA page keeps the strict CSP. Operators worried about the supply-chain trust on jsdelivr can self-host Pyodide and override the loader URL inline; the page is small and the change is documented in `sandbox.php`.
+- **Future scope.** JavaScript-native runtime (no WASM download), saved snippets per learner, "Ask SOLA about my code" widget integration. Deferred to v3.9.27+.
+- Lang: 16 new keys mechanically synced across 45 non-English files.
+- Jailbreak: 25 of 25 PASS. PHP lint clean. Version `2026042410`.
+
 ## v3.9.25 (2026-04-24)
 
 Second pedagogy batch: prerequisite gap detection + essay feedback.
