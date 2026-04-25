@@ -1,5 +1,14 @@
 # Changelog
 
+## v3.9.21 (2026-04-24)
+
+Accessibility settings + Bengali translation pass.
+
+- **Three new accessibility controls** in the in-widget Settings panel: dyslexia-friendly font (stacks Lexend → Comic Sans MS → Verdana, with bumped letter-spacing and line-height), high-contrast theme (stark black/white with yellow focus rings), and a reading-level select (Default / Plain language ~6th grade / Plain language ~high school).
+- All three persist in localStorage; dyslexia and high-contrast apply CSS classes on the widget root and survive page navigation. The reading-level select flows into the SSE request as `readinglevel` and gets injected into the system prompt as a directive — the assistant produces simpler-but-still-accurate replies on the next turn.
+- **Bengali (bn) translation completed.** Single-language follow-up pass closed the gap from the prior batched run; all 45 non-English files now carry real translations of the v3.9.10–v3.9.20 keys.
+- Jailbreak: 25 of 25 PASS. PHP lint clean. AMD `ui.min.js` and `chat.min.js` rebuilt. Version `2026042405`.
+
 ## v3.9.20 (2026-04-24)
 
 Three high-leverage adds: Socratic mode, weekly digest emails, math rendering.
