@@ -1,5 +1,15 @@
 # Changelog
 
+## v3.9.23 (2026-04-24)
+
+Pedagogy batch: spaced-repetition flashcards + worked examples with fading.
+
+- **Spaced-repetition flashcards (v3.9.22 contents).** New per-course toggle. When on, a "Generate flashcards from this page" starter appears in the widget; the server extracts five Q&A pairs from the current page via the configured AI provider and persists them. A learner-facing review page at `/local/ai_course_assistant/flashcards.php?courseid=X` shows due cards with three-button self-grading (Again / Hard / Easy) backed by SM-2 lite (ease + interval per card, repetitions counter, next review timestamp). New table `local_ai_course_assistant_flashcards` (savepoint `2026042406`). New manager class `flashcard_manager` and three externals: `generate_flashcards`, `review_flashcard`, plus a future-extension hook for direct save batches.
+- **Worked examples with fading (v3.9.23 contents).** New per-course toggle. When on, a "Show me a worked example" starter appears in the widget. The starter sends a templated prompt that asks the assistant to walk through a fully solved example, then guide the learner through similar problems with progressively less scaffolding (worked → partial → blank). State is the conversation itself; no new tables.
+- Both releases ship together as v3.9.23 to keep the rollback unit small. Per-course toggles `flashcards_enabled_course_<id>` and `worked_examples_enabled_course_<id>` are independent and default off.
+- Lang: ~20 new keys, mechanically synced across 45 non-English files.
+- Jailbreak: 25 of 25 PASS. PHP lint clean. AMD `chat.min.js` and `repository.min.js` rebuilt. Version `2026042407`.
+
 ## v3.9.21 (2026-04-24)
 
 Accessibility settings + Bengali translation pass.
