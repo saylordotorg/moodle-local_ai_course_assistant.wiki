@@ -1,5 +1,16 @@
 # Changelog
 
+## v4.1.9 (2026-04-27)
+
+Default privacy notice rewritten in plain English, with three structural changes to the branding system to support it.
+
+- **`privacy.php` default notice rewritten.** The "Who Receives Your Information" section becomes "Who Sees Your Information" and now opens with "your message is sent to the AI service that generates the answer (similar to ChatGPT or Claude)" instead of the previous "AI model provider configured for the course" jargon. The single dense paragraph is split into a "what gets sent" bullet list and a "what is never shared" bullet list so the contrast is visual. Added an explicit no-training contractual statement near the top of that section. Security section rewritten from one technical paragraph into three labelled bullets ("In transit", "At rest", "If something goes wrong") with everyday analogies. "How Your Information Is Used" item 1 updated from "in the moment" to "at the moment" and item 4 reworded. "Course owner" updated to "course developer". "Download my SOLA data" rights item updated to "structured file" rather than "JSON file". "Complaint" rights item updated to point at the institution generally rather than a DPO specifically. Other small wording polish throughout.
+- **New `contact_email` branding token.** New admin setting `local_ai_course_assistant/contact_email` (PARAM_EMAIL), default `contact@saylor.org`. The bundled privacy notice now surfaces this on the Contact line in place of the previous Data Protection Officer email. The `dpo_email` setting is retained — it stays available for installs that want a separate DPO line in addition to the general contact, but is no longer referenced by the default notice.
+- **`privacy_external_url` default updated.** From `https://www.saylor.org/privacy` to `https://www.saylor.org/privacy-policy/` to match Saylor's actual privacy page URL. Existing installs with a non-empty value override are unaffected.
+- **i18n parity.** Two new lang keys (`settings:contact_email`, `settings:contact_email_desc`) added across all 46 lang files (en + 45 non-en). Non-English files use the English text as a placeholder pending the next translation pass — admin-side strings, not learner-facing.
+- 25/25 validator suite green. PHP lint clean across all 5 modified plugin PHP files and all 46 lang files. Local render-check confirms section structure and contact details surface correctly.
+- Plugin version `2026042711`, release `4.1.9`. No DB migration. One new admin setting; existing settings unchanged.
+
 ## v4.1.8 (2026-04-27)
 
 Learning Radar queries are now persistent and exportable through the Redash API. Closes a documentation/persistence gap that surfaced while we were verifying the Redash endpoint for prod cut.
