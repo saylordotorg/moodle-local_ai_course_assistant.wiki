@@ -154,3 +154,43 @@
 - **Sentence level TTS chunking**: Long responses are split on punctuation into ~220 character groups, fetched in parallel, and played sequentially. Time to first audio drops from 10 to 20 seconds to 1 to 3 seconds.
 - **Bounded TTS cache**: Last 50 decoded AudioBuffers keyed on voice plus text, making replays instant.
 - **Voice UI gate**: Mic button and Voice section of the help panel are hidden on installs where no voice provider is configured. Clean UX on voice disabled sites.
+
+## Cost controls and provider economics (v3.9.5 to v3.9.9)
+
+- **Spend Guard**: Period-aligned site, course, and per-capability caps; 60s MUC cache; 80/95/100% email alerts; failover chain when the active provider hits its cap. Status surface on the Token Cost page.
+- **LLM Optimizer**: Ranks providers by composite cost-and-quality score (thumbs-up rate as the quality signal). Configurable weights. Monthly spend projection card on the Token Cost page.
+- **Cost-by-Category**: Token Cost table breaks out chat, voice realtime + TTS + STT, RAG, and analytics spend separately via `interaction_type` CASE.
+- **Multi-provider voice registry**: Active provider chosen separately for Realtime, TTS, and STT. Adds Grok voice via Cloudflare Worker proxy.
+- **Per-provider temperature**: Comparison providers list lets each driver carry its own temperature override for the LLM picker.
+- **Course AI Settings shortcut**: Global settings TOC links straight back to a chosen course's per-course settings page for one-click pivot.
+
+## Mastery tracking (v3.9.17 to v3.9.19)
+
+- **Per-course objectives**: `local_ai_course_assistant_objs` table; admin/teacher editor at `/local/ai_course_assistant/objectives_admin.php`. Objectives carry an optional title, description, and (since v3.9.25) a multi-select of upstream prerequisites.
+- **Mastery attempts**: `local_ai_course_assistant_obj_att` records every quiz answer and practice score against the objective the AI tagged it with. Per-objective rolling mastery percentages.
+- **Subtle by default**: nothing learner-visible unless `mastery_chip_course_<id>` (chip in chat) or `mastery_dashboard_course_<id>` (Progress tab) is enabled per course. Server-side tracking is gated by `mastery_enabled_course_<id>`. All three default off.
+- **Instructor & Instructional Designer Dashboard** (v3.9.19): per-course page at `/local/ai_course_assistant/instructor_dashboard.php?courseid=<id>`. Aggregate-only by default; a "Show real names" toggle binds the engagement-gap sample list to learners and writes a FERPA audit row each time it is enabled. Sections: header tiles, mastery aggregate, most-asked topics, confusion heatmap (modules ranked by question volume), helpful/unhelpful rates, engagement gap.
+- **Prerequisite-aware coaching** (v3.9.25): `build_prompt_injection` adds a "Prerequisite gaps detected" block when a weak objective has a weak upstream prereq, steering the assistant back to the prereq instead of pushing deeper.
+
+## Pedagogy features (v3.9.20 to v3.9.26)
+
+- **Socratic mode** (v3.9.20, per-course): when on, the assistant leads with guiding questions instead of direct answers.
+- **Weekly instructor digest emails** (v3.9.20, per-course): scheduled task `instructor_weekly_digest` runs Mondays 09:00 server time; HTML + plain-text summary of 7-day cohort numbers to anyone with `viewanalytics`. Aggregate-only.
+- **Math rendering** (v3.9.20): `tryRenderMath` post-render hook supports MathJax v3, v2, and KaTeX auto-render. No-op when no math filter is loaded; sites with `filter_mathjaxloader` get LaTeX rendering for free.
+- **Accessibility settings** (v3.9.21): Settings panel adds a dyslexia-friendly font (Lexend stack with bumped letter-spacing and line-height), a high-contrast theme (stark black/white with yellow focus rings), and a reading-level select (Default / plain language ~6th grade / plain language ~high school) that flows through SSE into the system prompt.
+- **Spaced-repetition flashcards** (v3.9.23, per-course): `local_ai_course_assistant_flashcards` table; SM-2 lite scheduler (Again=1, Hard=3, Easy=5); "Generate flashcards from this page" starter; standalone review page at `/local/ai_course_assistant/flashcards.php`.
+- **Worked examples with fading** (v3.9.23, per-course): "Show me a worked example" starter; assistant walks through a fully solved example, then progressively withdraws scaffolding.
+- **Essay feedback** (v3.9.25, per-course): `/local/ai_course_assistant/essay_feedback.php` standalone page; structured-output rubric scoring (per-criterion 0–4, overall, three prioritised revisions). Essay text is not persisted.
+- **In-browser Python code sandbox** (v3.9.26, per-course): Pyodide runtime loaded from jsdelivr; no server-side execution. Per-course toggle keeps the sandbox starter off in courses without code work.
+- **PowerPoint (PPTX) RAG ingestion** (v3.9.30, per-course via `rag_extract_pptx`, default on): `file_extractor::extract_pptx()` walks `ppt/slides/slide*.xml` in the OOXML zip via ZipArchive, sorts by slide number, prefixes each block with `Slide N:` to preserve deck structure for the chunker, and picks up speaker notes from `ppt/notesSlides/notesSlide*.xml` when present. Legacy binary `.ppt` is not supported — re-save as `.pptx`.
+- **Strengthened Socratic mode** (v3.9.30): the per-course Socratic directive in `context_builder` is now placed immediately before the security block (most-recent attention zone) and includes explicit do/don't worked examples plus an override clause stating Socratic trumps the brevity instruction. Smaller models now actually behave Socratically instead of defaulting to direct answers. Carve-outs spelled out: learner says "just tell me" / "I give up" → assistant gives the direct answer.
+
+## Adaptive Learning Engine (v3.9.33+, full v4.0 cut pending)
+
+Three milestones of the v4.0 [Adaptive Learning Engine](Adaptive-Learning-Engine), shipped incrementally as 3.9.x point releases.
+
+- **Adaptive quiz mode** (v3.9.33): `Quiz Me → Adaptive — focus on my weak spots`. Server pulls the learner's three weakest objectives via `objective_manager::get_weak_objectives()` and biases every question toward those, weighted by weakness, with at least one beginner-friendly anchor question. Falls back to AI-guided silently when mastery is off or no weak data exists. Visible whenever the course has objectives defined.
+- **"What should I focus on?" starter** (v3.9.33): new builtin `focus-next` starter conditional on mastery being enabled and at least one objective existing. Click it and the assistant answers in natural prose using the per-objective mastery snapshot already in its system prompt. No new external function — leverages the snapshot from v3.9.17.
+- **Learner weekly digest email** (v3.9.34, opt-in only): scheduled task `learner_weekly_digest` (Mondays 09:15) sends opted-in learners a personalized email with their three weakest objectives + a deep link back to the course. Soft in-chat opt-in chip on first visit; per-user data page is the permanent unsubscribe surface. Empty-state silent skip — never spam.
+- **Bootstrap-switch UI consistency** (v3.9.33): the four older switches in `course_settings.php` (`sola_course_enabled`, `enabled`, `rag_course_enabled`, `english_lock`) now use the `aica-toggle` flat-checkbox pattern with the v3.9.31 smartedu-bypass `pointerdown` handler, matching the v3.9.20+ pedagogy toggles.
+- See [Adaptive Learning Engine](Adaptive-Learning-Engine) for the end-to-end story; [Mastery Tracking](Mastery-Tracking) for the underlying schema and scoring math; [Migration to v4.0](Migration-to-v4) for production rollout planning.

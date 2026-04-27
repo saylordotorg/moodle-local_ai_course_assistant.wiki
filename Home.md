@@ -11,6 +11,9 @@ Originally built by Tom Caswell and David Ta at Saylor University and released u
 | Page | Description |
 |------|-------------|
 | [Features](Features) | Complete feature list |
+| [Adaptive Learning Engine](Adaptive-Learning-Engine) | The v4.0 product chapter — what mastery signal does for learners |
+| [Mastery Tracking](Mastery-Tracking) | Schema, scoring math, attempt sources, configuration |
+| [Migration to v4.0](Migration-to-v4) | What changes when sites upgrade from v3.4.x or v3.9.x |
 | [Installation](Installation) | How to install and configure |
 | [Admin Walkthrough](Admin-Walkthrough) | Step-by-step reference for a site admin |
 | [Admin Settings](Admin-Settings) | Global and per course configuration |

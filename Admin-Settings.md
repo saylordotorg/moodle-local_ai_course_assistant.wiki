@@ -163,6 +163,12 @@ When a CDN URL is configured, the plugin loads its frontend JS and CSS from the 
 | Audit log retention (days) | Daily scheduled task at 04:30 purges `local_ai_course_assistant_audit` rows older than this. Default 365. 0 disables the task. |
 | Conversation retention (days) | Daily scheduled task at 04:45 purges conversation and message rows whose `timemodified` is older than this. Default 730. 0 disables the task. |
 
+## SSRF trusted-endpoints allowlist (v3.9.28)
+
+| Setting | Description |
+|---------|-------------|
+| SSRF trusted endpoints | Multi-line textarea, default empty. Each non-empty, non-comment line is parsed as a URL. When a provider URL's scheme + host + port matches an entry, `security::is_safe_provider_url()` bypasses the loopback / private-IP / https-only checks for that endpoint. Used by operators running self-hosted LLMs on the same VPC as Moodle (Ollama on `localhost`, vLLM on a private IP). Every other private and reserved range is still rejected by default, so the cloud-metadata SSRF surface remains closed. Lines beginning with `#` are comments. Match is exact on scheme + host + port; any path on the configured line is ignored. Example: a single line `http://localhost:11434` lets the OpenAI-compatible driver point at a local Ollama server. |
+
 ## xAI Realtime Proxy (v3.9.13, Worker edition v3.9.14)
 
 | Setting | Description |
@@ -180,10 +186,90 @@ Three standalone admin pages were added under the SOLA admin tree. All three req
 | Vendor DPA status | `/local/ai_course_assistant/vendor_dpa.php` | Color coded table showing training opt out posture, DPA status, retention window, and tier ceiling for every provider driver. Read only; data lives in `classes/vendor_registry.php`. |
 | SOLA Privacy Notice | `/local/ai_course_assistant/privacy.php` | Learner facing canonical privacy notice referenced by the Saylor AI use policy. Accessible without `moodle/site:config` — any logged in user can view. |
 
+## Cost controls (v3.9.5 to v3.9.9)
+
+| Setting | Description |
+|---------|-------------|
+| Spend Guard caps | Site, course, and per-capability caps. Period-aligned (daily, weekly, monthly). 60s MUC cache. Hits at 80%, 95%, and 100% email the configured admin address. When the active provider hits its cap, the failover chain promotes the next provider on the list for that capability. |
+| LLM Optimizer weights | Composite cost-and-quality ranking. Default weights bias toward cost; raise the quality weight to favour providers with higher thumbs-up rates. Monthly spend projection visible on the Token Cost page. |
+| Comparison providers list | Per-provider model + temperature override used by the LLM picker and the cost rankings. |
+| Voice provider registry | Active provider chosen separately for Realtime, TTS, and STT (was a single field pre-v3.9.5). |
+
+## Mastery and instructor analytics (v3.9.17 to v3.9.20)
+
+| Setting | Default | Description |
+|---------|--------:|-------------|
+| Per-course `mastery_enabled_course_<id>` | off | Server-side mastery tracking against course objectives. Quizzes and practice scores tag each answer with the objective the AI matched it to. |
+| Per-course `mastery_chip_course_<id>` | off | Mastery progress chip rendered in chat, learner-facing. |
+| Per-course `mastery_dashboard_course_<id>` | off | Learner-facing Progress tab with per-objective mastery. |
+| Per-course `digest_email_enabled_course_<id>` | off | Weekly instructor digest emails (Monday 09:00 server time, HTML + plain text). |
+| Per-course `socratic_mode_course_<id>` | off | Assistant leads with guiding questions instead of direct answers. |
+
+## Pedagogy and accessibility (v3.9.21 to v3.9.26)
+
+| Setting | Default | Description |
+|---------|--------:|-------------|
+| Per-course `flashcards_enabled_course_<id>` | off | Spaced-repetition flashcards starter and standalone review page. |
+| Per-course `worked_examples_enabled_course_<id>` | off | Worked-examples-with-fading starter. |
+| Per-course `essay_feedback_enabled_course_<id>` | off | Essay feedback standalone page (`essay_feedback.php`). |
+| Per-course `code_sandbox_enabled_course_<id>` | off | Pyodide-based in-browser Python sandbox at `sandbox.php`. |
+| Settings panel — dyslexia-friendly font | learner-controlled | Lexend stack with bumped letter-spacing and line-height; persists per learner in localStorage. |
+| Settings panel — high-contrast theme | learner-controlled | Stark black/white with yellow focus rings. |
+| Settings panel — reading level | Default | Plain language ~6th grade or ~high school; flows through SSE into the system prompt. |
+
+## Privacy notice override (v3.9.16)
+
+| Setting | Description |
+|---------|-------------|
+| Privacy notice override (HTML) | Optional HTML editor. When set, the learner-facing privacy notice at `/local/ai_course_assistant/privacy.php` renders this content in place of the default branded text. Lets operators drop in a Legal-reviewed notice without touching code. Leave blank to use the default. |
+
+## New Admin Pages (v3.9.15 to v3.9.26)
+
+Standalone pages added since the v3.9.11–v3.9.14 batch. All admin pages require `moodle/site:config`.
+
+| Page | URL | Purpose |
+|------|-----|---------|
+| Objectives Admin | `/local/ai_course_assistant/objectives_admin.php?courseid=<id>` | Define per-course learning objectives with title, description, and upstream prerequisites (v3.9.25). Required before mastery tracking has anything to attach to. |
+| Instructor Dashboard | `/local/ai_course_assistant/instructor_dashboard.php?courseid=<id>` | Per-course aggregate metrics for instructors and instructional designers. Mastery, most-asked topics, confusion heatmap, engagement gap, helpful/unhelpful rates. Show-real-names toggle is FERPA audit-logged. Requires `local/ai_course_assistant:viewanalytics`. |
+| Flashcards | `/local/ai_course_assistant/flashcards.php?courseid=<id>` | Learner-facing spaced-repetition review. Requires `local/ai_course_assistant:use`. |
+| Essay Feedback | `/local/ai_course_assistant/essay_feedback.php?courseid=<id>` | Learner-facing essay scoring against a four-criterion rubric. Requires `local/ai_course_assistant:use`. |
+| Code Sandbox | `/local/ai_course_assistant/sandbox.php?courseid=<id>` | Learner-facing in-browser Python runtime via Pyodide. Requires `local/ai_course_assistant:use`. CSP intentionally relaxed on this page only. |
+| Testing Environment | Admin tree → Demo Admin | Seeds a hidden course with fake learners and synthetic chat history. One click. |
+| Update Admin | Admin tree → Plugin Updates | Internal release tracking and self-update orchestration. |
+| Survey Editor | Admin tree → Survey Editor | Question editor for the in-chat survey. Drag-reorder, per-course overrides, live preview. |
+| Usability Testing Editor | Admin tree → Usability Testing Editor | Task set editor (action+rate, multiple choice, free response). |
+| Rubric Editor | Admin tree → Rubric Editor | Practice scoring rubric editor. |
+
+## Adaptive Learning Engine surfaces (v3.9.33+, v4.0 cut pending)
+
+| Setting | Default | Effect |
+|---------|--------:|--------|
+| Adaptive quiz mode | (auto) | Quiz Me setup panel exposes "Adaptive — focus on my weak spots" whenever the course has objectives defined. No separate admin toggle; gated on the existing `mastery_enabled_course_<id>` plus the presence of objectives. |
+| Focus-next starter (`focus-next`) | (auto) | Built-in conversation starter "What should I focus on?" appears when mastery is enabled and at least one objective is defined on the course. No separate admin toggle. |
+| Per-learner digest opt-in (`local_ai_course_assistant_digest_optin_<courseid>`) | unset | User preference, not a course-author setting. Set by the soft prompt above the chat starters on first visit, or by the per-user data page. The scheduled task `learner_weekly_digest` (Mondays 09:15 server time) only emails learners with this set to `'1'`. |
+| `learner_weekly_digest` scheduled task | always-on, opt-in driven | Runs Mondays 09:15. Iterates every (learner, course) pair where the digest opt-in pref is `'1'`, mastery is enabled, and the learner is enrolled. No course-author toggle to disable across an institution; admins can disable the task itself via the standard scheduled-task admin if needed. |
+
+See [Adaptive Learning Engine](Adaptive-Learning-Engine) for the end-to-end picture and [Mastery Tracking](Mastery-Tracking) for the underlying schema and scoring constants.
+
 ## Per Course Settings
 
 Per course settings override global defaults. Access via **Course > Settings > AI Course Assistant** (requires `local/ai_course_assistant:manage` capability).
 
 Available overrides: enabled, provider, API key, model, base URL, system prompt, temperature.
 
-Leave a field blank to inherit the global setting.
+Plus 14 per-course feature toggles, all default off:
+
+- `rag_enabled_course_<id>` — RAG semantic retrieval
+- `english_lock_course_<id>` — force English replies
+- `sola_voicetab_course_<id>` — voice tab in widget
+- `sola_autoopen_course_<id>` — auto-open drawer on first visit
+- `socratic_mode_course_<id>` — Socratic prompting style (v3.9.20)
+- `digest_email_enabled_course_<id>` — weekly instructor digest (v3.9.20)
+- `mastery_enabled_course_<id>`, `mastery_chip_course_<id>`, `mastery_dashboard_course_<id>` — mastery tracking surfaces (v3.9.17–v3.9.18)
+- `flashcards_enabled_course_<id>` — spaced-repetition flashcards (v3.9.23)
+- `worked_examples_enabled_course_<id>` — worked-examples starter (v3.9.23)
+- `essay_feedback_enabled_course_<id>` — essay feedback page (v3.9.25)
+- `code_sandbox_enabled_course_<id>` — Pyodide sandbox (v3.9.26)
+- `sola_usertesting_course_<id>` — usability testing tasks
+
+Leave any provider field blank to inherit the global setting.

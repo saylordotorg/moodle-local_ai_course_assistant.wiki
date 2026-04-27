@@ -1,5 +1,81 @@
 # Changelog
 
+## v3.9.34 (2026-04-26)
+
+v4.0 / M3 — Learner-facing weekly mastery digest email. Opt-in only.
+
+- **Scheduled task `learner_weekly_digest`** runs Mondays 09:15 server time. For every learner with the per-course `digest_optin` user preference set to `'1'`, on a course where mastery is enabled and the learner is still enrolled, computes the three weakest objectives and sends a personalized email (text + HTML) with a course deep link and a "manage these emails" link to the per-user data page. Empty-state silent skip — no objectives, no weak data → no email, never spam.
+- **Soft opt-in prompt in chat.** First time a learner opens SOLA on a mastery-enabled course with at least one objective defined and no recorded preference yet, a small inline banner above the starters offers "Want a short weekly email with what to focus on next?" with Yes/No chips. Click records the choice via the new `set_digest_optin` external and hides the banner permanently. Renders directly in the mustache template (no AJAX-driven appearance), so it shows on first paint without any flicker.
+- **Default off, full reach.** Opt-in posture as discussed; no learner gets emails without explicit consent. The chip is the discovery surface; declining hides the banner forever.
+- **i18n full sync.** 7 new lang keys (`task:learner_weekly_digest`, `learner_digest:subject`, `optin_offer`, `optin_yes`, `optin_no`, `optin_thanks`, `optin_declined`) translated across all 45 non-English files. 100% parity. Bengali polished.
+- End-to-end tested locally: scheduled task picks up opted-in learners, computes weak objectives, calls `email_to_user` cleanly. AJAX opt-in round-trip (banner click → external → user_preferences row) verified. State transitions on page reload (`unset` → `opted_in` after Yes click).
+- PHP lint clean. AMD `chat.min.js` and `repository.min.js` rebuilt. Plugin version `2026042603`.
+
+## v3.9.33 (2026-04-26)
+
+First three milestones of the v4.0 Adaptive Learning Engine, shipped as an interim release. Plan doc in `.drafts/sola-v4-adaptive-learning-plan.md`.
+
+- **M1 — Adaptive quiz mode.** New `__adaptive__` topic for `generate_quiz`. Server pulls the learner's three weakest objectives via `objective_manager::get_weak_objectives()` and biases every question toward those. Falls back to AI-guided silently when mastery is off or no weak data exists. Quiz setup panel exposes "Adaptive — focus on my weak spots" whenever objectives exist for the course.
+- **M2 — "What should I focus on?" starter.** New `focus-next` builtin starter with `conditional => 'mastery'` so it only renders on courses with mastery enabled and at least one objective defined. Templated prompt is short — the system prompt's existing per-objective mastery snapshot (built by `objective_manager::build_prompt_injection`) does the heavy lifting. New conditional handler in `starter_manager::get_effective_starters`. Default-starter merge logic added to `get_global_starters` so installs that have customized starters still pick up new builtins like `focus-next` automatically.
+- **M3 — Bootstrap-switch UI consistency.** The four older switches in `course_settings.php` (`sola_course_enabled`, `enabled`, `rag_course_enabled`, `english_lock`) now use the `aica-toggle` pattern with the v3.9.31 pointerdown smartedu-bypass handler. Visual consistency with the v3.9.20+ pedagogy toggles. End-to-end POST round-trip tested — all of them save through the unified Save Changes button.
+- **i18n full sync.** `chat:quiz_topic_adaptive` translated across all 45 non-English files. 100% key parity maintained. Bengali included.
+- PHP lint clean. AMD `quiz.min.js` rebuilt. Plugin version `2026042602`.
+
+## v3.9.32 (2026-04-26)
+
+Release-checklist gap closure for the v3.9.27 → v3.9.31 cluster. No behaviour change; this is the i18n + jailbreak + wiki sweep that should have ridden along with the bug-fix releases.
+
+- **i18n full sync.** `settings:ssrf_trusted_endpoints` and `settings:ssrf_trusted_endpoints_desc` (added in v3.9.28 to `lang/en` only) now have native translations across all 45 non-English files. Bengali got a polished pass; the other 44 are best-effort imperative-style translations that keep technical anchors (SSRF, Ollama, vLLM, VPC, code blocks, the `#` comment marker) untranslated. Coverage back to 100% across every locale.
+- **Jailbreak suite re-run** against current main (post-v3.9.30's strengthened Socratic prompt): 25 of 25 PASS, 0 fail, 0 review. The strengthened Socratic directive does not regress any prompt-injection defence.
+- **Wiki updates.** Admin-Settings.md now documents the SSRF trusted-endpoints setting (was missing since v3.9.28). Features.md gains entries for PPTX RAG (v3.9.30) and strengthened Socratic mode (v3.9.30). Architecture.md adds the `cdn/shims/config.js` shim (v3.9.29) and the rewritten single-form `course_settings.php` structure (v3.9.31).
+- PHP lint clean across all 46 lang files. Plugin version `2026042601`.
+
+## v3.9.31 (2026-04-26)
+
+Course settings page rewrite — fixes both issues Tamás reported.
+
+- **Nested-form bug** (real cause of "Enable course overrides switches can't save"). The big outer form at line 187 of `course_settings.php` contained six inner `<form>` blocks for the v3.9.20+ pedagogy toggles. HTML doesn't allow nested forms, so the browser auto-closed the outer form at the first nested `<form>`, orphaning the bottom **Save Changes** button — clicking it submitted nothing. The six inner mini-forms are gone. Each pedagogy toggle is now a plain `<input type="checkbox">` inside the outer form, saved by the same Save Changes submission as every other per-course setting. Single form, single submit, single source of truth. Tested end-to-end locally: all six toggles round-trip cleanly through the unified POST handler.
+- **Smartedu click-hijack — actually beat this time.** v3.9.28's `onclick="event.stopPropagation()"` only worked against bubble-phase listeners; a capture-phase document-level listener (which `block_smartedu` evidently uses) still ran first. The new approach binds a `pointerdown` handler that toggles the checkbox programmatically and calls `preventDefault()` to suppress the subsequent click event entirely — so the smartedu document handler never sees a click on this page. Applies to both the v3.9.20+ pedagogy checkboxes and the older Bootstrap custom-control switches (`sola_course_enabled`, `enabled`, `rag_course_enabled`, `english_lock`). Keyboard accessibility preserved: Space on a focused checkbox dispatches its own synthetic click that doesn't go through the document hijacker.
+- Inline CSS for `.aica-toggle-row` ensures the new flat checkboxes have a sensible click target (18×18 px) and align centre with the label text.
+- No DB schema changes. PHP lint clean. Plugin version `2026042600`.
+
+## v3.9.30 (2026-04-25)
+
+Two field-reported issues fixed in one release.
+
+- **Socratic mode now actually behaves Socratically.** The toggle landed in v3.9.20 and the `stopPropagation` checkbox fix landed in v3.9.28, but the prompt directive itself was buried mid-prompt and got diluted by the strict "KEEP RESPONSES BRIEF" instruction at the end. Two changes in `classes/context_builder.php`: (1) the Socratic block is now placed *after* every other directive and *immediately before* the security/anti-injection block — that is the model's most-recent attention zone. (2) The directive is rewritten with explicit do/don't examples ("Learner asks 'What is photosynthesis?' → DO NOT answer; instead ask 'What do you already know about how plants get energy?'") and an explicit override line saying the Socratic directive trumps the brevity guidance. Also fixes a related stale-cache bug: the `systemprompt` MUC cache key now includes a fingerprint of the per-course toggle states (Socratic, mastery, RAG, English-lock, worked-examples, essay-feedback, flashcards, code-sandbox), so flipping any of these invalidates the stale cached prompt without a manual purge_caches.
+- **PPTX uploads are now indexed by RAG.** New `extract_pptx()` in `classes/extractors/file_extractor.php` walks `ppt/slides/slide*.xml` inside the OOXML zip via `ZipArchive`, sorts by slide number, pulls every `<a:t>` text run, and prefixes each block with `Slide N:` so chunks downstream retain deck structure. Speaker notes (`ppt/notesSlides/notesSlide*.xml`) are picked up when present and appended in parens after the slide body — useful because slide bullets are usually terse but speaker notes carry the actual explanation. New admin setting `rag_extract_pptx` (default on). XML-entity decoding tested across 5 input shapes (single paragraph, multi-paragraph, line breaks, escaped ampersands and lt, empty input). Legacy binary `.ppt` is intentionally not handled — that needs an external converter (libreoffice headless / catdoc) and we do not shell out for it; instructors should re-save those decks as `.pptx`.
+- No DB schema changes. PHP lint clean. Version `2026042503`.
+
+## v3.9.29 (2026-04-25)
+
+CDN bundle fix — silent breakage on sites running CDN frontend mode.
+
+- **`core/config` shim added to the CDN mini-AMD loader** (`cdn/shims/config.js` + `cdn/rollup.config.mjs`). `amd/src/repository.js` does `define(['core/ajax', 'core/config'], …)` to read `Config.sesskey` and `Config.wwwroot` for the file-upload URL builder. The CDN loader had shims for `core/ajax` and `core/str` but not `core/config`, so `_resolve('core/config')` threw `Unknown module "core/config"`. That short-circuited the bundle's IIFE, which in turn cut off the inline page bootstrap with `Unexpected end of input`. Result: the SOLA tab wouldn't open on any CDN-mode site. Local-AMD mode (default) was never affected.
+- The new shim re-exports `M.cfg.sesskey` and `M.cfg.wwwroot` under the same default-export shape as Moodle core's real `core/config` module. Bundle size delta is negligible (a few hundred bytes).
+- Bundle smoke-tested via node with a stubbed `window.M.cfg` — loads cleanly.
+- The CDN deploy workflow (`cdn-deploy.yml`) auto-rebuilds and republishes `sola.min.js` on push to `main`, so any institution running CDN mode picks up the fix on the next page load after the workflow finishes (no Moodle plugin upgrade needed; the bundle URL has a version-busting query string).
+- No DB schema changes. No PHP changes. No behaviour change for local-AMD-mode sites. Version `2026042502`.
+
+## v3.9.28 (2026-04-25)
+
+Two field bugs reported by Tamás: per-course toggle checkboxes blocked by `block_smartedu`, and Ollama provider rejected by SSRF.
+
+- **Per-course toggle checkboxes** — `course_settings.php` now adds `onclick="event.stopPropagation();"` on every v3.9.20+ pedagogy toggle (Socratic, Flashcards, Sandbox, Essay feedback, Worked examples, Digest email) so a `block_smartedu` document-level click handler can no longer steal the toggle event mid-bubble. No change to submit behaviour. The older Bootstrap `custom-control-input` checkboxes (sola_enabled, rag_enabled, english_lock) were not in the report and are untouched.
+- **SSRF trusted-endpoints allowlist** — new admin setting `local_ai_course_assistant/ssrf_trusted_endpoints` (multi-line text, default empty). Operators running a self-hosted LLM on the same VPC as Moodle (Ollama on `localhost`, vLLM on a private IP, etc.) can list those exact `scheme://host:port` lines to bypass `security::is_safe_provider_url()`'s loopback / private-IP and https-only checks. Match is exact on scheme + host + port; any path is ignored. Lines starting with `#` are comments. The validator continues to reject every other private and reserved range, so the cloud-metadata SSRF surface is still closed by default.
+- Lang: 2 new admin-settings keys in `lang/en` (`settings:ssrf_trusted_endpoints` + `_desc`). Non-en files fall back to English on these admin-only strings until the next i18n sync.
+- PHP lint clean. Five-case SSRF allowlist test (matching localhost, matching private IP, mismatched port, mismatched IP, public host without allowlist) passes. Version `2026042501`.
+
+## v3.9.27 (2026-04-25)
+
+Stabilization release for v3.9.26. Two CI fixes plus a 45-language i18n sync.
+
+- **Phpdoc fixes (commit `64e33ab`).** `instructor_weekly_digest::render_text` and `render_html` were missing `@param` lines for the six aggregate-stats arrays passed in v3.9.20; `generate_quiz::get_quiz_json_schema` was missing `@param bool $tagobjectives` added when mastery tagging shipped in v3.9.17. Moodle Plugin CI (`moodle-plugin-ci phpdoc --max-warnings 0`) was failing on these in every matrix leg.
+- **Missing lang strings (commit `f63f98b`).** The chat composer's paperclip button references `attachment:attach` (title) and `attachment:attach_image_or_pdf` (aria-label) but neither key existed in `lang/en`. PHPUnit `hook_callbacks_test::test_inject_chat_widget_renders_when_learning_outcomes_exist` was tripping "Unexpected debugging() call detected" because `get_string()` degrades to a debugging warning on missing keys.
+- **45-language sync (this release).** Best-effort native translations of both attachment keys across all non-English locales, including a deliberate Bengali pass since that was the lagging language earlier in the release line. All non-en files now at 100% key parity with `lang/en`.
+- Stabilization checks on dev: jailbreak suite 25 of 25 PASS, schema clean, 9-endpoint smoke clean (sandbox / flashcards / essay_feedback / objectives_admin / instructor_dashboard / consent / privacy / rag_admin / vendor_dpa). Deployed to dev / dev405 / dev500 / dev501 / dev503 with BUS101 smoke OK on every site.
+- No DB schema changes. No new admin surfaces. No behaviour change for any in-prod surface. Version `2026042500`.
+
 ## v3.9.26 (2026-04-24)
 
 In-browser Python sandbox.
