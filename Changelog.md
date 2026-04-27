@@ -1,5 +1,16 @@
 # Changelog
 
+## v4.1.4 (2026-04-27)
+
+Three small but load-bearing improvements: an accessibility fix Pa11y CI flagged on its first run, a real bug Pa11y surfaced inside `analytics.php`, and the validator suite now wired into the formal release checklist.
+
+- **starter_settings.php — `aria-label` on every chip-editor input.** The chip name, description, and prompt fields had no `<label for=…>` and no `aria-label`; screen readers couldn't tell users what the controls were for. 36 WCAG 2.1 AA failures (H91.InputText.Name + F68 stacked, 7 chips × 3 fields × 2 violations each). Adds an explicit `aria-label` to each input and textarea — name "Chip name", description "Chip description", textarea "AI prompt template". Pa11y CI now passes 8/8 / 0 errors across all standalone admin pages.
+- **analytics.php — `get_records_sql` → `get_fieldset_sql` for daily-usage aggregation.** Pa11y also surfaced an unrelated real bug. The page rendered with a bare `<html>` element (no `lang` attribute), which traced back to a `debugging()` warning emitted during page load: "Did you remember to make the first column something unique in your call to get_records?" `analytics::get_daily_usage()` was using `$DB->get_records_sql()` selecting `m.timecreated` as the only column. Moodle's `get_records_sql` keys the resulting array on the first column, and rows with the same timestamp collide and trip the warning. The Whoops error handler then short-circuited rendering, breaking the lang attribute Pa11y was checking for. Switched to `get_fieldset_sql()` which returns a flat list. Identical aggregation result, no warning, lang attribute restored.
+- **Validator suite wired into the release checklist.** `CLAUDE.md` step 4 now includes `php admin/cli/run_validators.php`. Every release that touches behaviour must run the corpus (currently 25 fixtures across `pii_echo`, `credential_leak`, `hallucination`) and see 0 failures before commit/tag. CSS-only and i18n-only fixes are explicitly exempt — no LLM behaviour means no validator is doing useful work.
+- **New `hallucination` validator + corpus.** Extracts numeric factual claims (years 1500-2099, percentages, currency figures) from AI output and warns when a token doesn't appear in either the supplied RAG chunks or the learner input. WARN severity, not FAIL — paraphrasing produces format variations the literal-match check can't reconcile (`$5 million` vs `5,000,000 USD`; `47%` vs `47 percent`). No-op when no `rag_chunks` are supplied. 8 fixtures: 3 unsupported-claim catches (year mismatch, hallucinated percentage, fabricated dollar figure) + 5 grounded/empty negatives. CLI runner now passes `rag_chunks` from fixture into validator context.
+- **Pa11y CI ignore list trimmed of a Moodle-theme false-positive.** The `editmode-switch-form` in Moodle's user navigation header has no submit button (it submits via JS on toggle). Pa11y flags it on every page that includes the user nav, but it's not our markup. Added `WCAG2AA.Principle3.Guideline3_2.3_2_2.H32.2` to the global ignore list with a comment.
+- Plugin version `2026042706`, release `4.1.4`. No DB migration. No new admin settings. No new strings.
+
 ## v4.1.3 (2026-04-27)
 
 Priority hotfix for the Socratic toggle on `course_settings.php`.
