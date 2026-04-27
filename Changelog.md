@@ -1,5 +1,14 @@
 # Changelog
 
+## v4.1.1 (2026-04-27)
+
+Two small but high-leverage fixes.
+
+- **Toggle UI rebuilt on Bootstrap 5 `form-check form-switch`.** Moodle 4.x ships Bootstrap 5, which dropped the `custom-control / custom-switch / custom-control-input / custom-control-label` classes. The starter-override row in `course_settings.php` (the one toggle our v3.9.31 / v3.9.33 migration hadn't reached) was rendering as a styled pill that didn't actually toggle on click. The other 11 toggles on the same page had been migrated to a flat-checkbox `aica-toggle` workaround that worked but lost the switch-pill UX. v4.1.1 puts every toggle on the canonical Bootstrap 5 markup: `<div class="form-check form-switch"><input class="form-check-input aica-toggle" type="checkbox" role="switch" id="..." ...><label class="form-check-label" for="...">...</label></div>`. We keep the `aica-toggle` class on every input so the v3.9.31 `pointerdown` smartedu-bypass handler still binds. End-to-end POST round-trip tested on local Moodle 4.5 — all 9 toggles save through the unified form.
+- **Active-learners indicator scope is now an admin setting, defaulting to global.** v4.1.0 shipped per-course only; the count was zero on small courses, so the indicator was almost always suppressed. v4.1.1 adds `active_learners_scope` (`global` | `course`) defaulting to `global` — a global count rarely hits zero, so the indicator actually appears. Per-course is still available for institutions that prefer the more specific signal. Capability gate is unchanged (the calling user must be allowed to use SOLA on the course they're on, even when the count is global), so the count can't be used as a side-channel for cross-course discovery.
+- **i18n full sync.** 5 new lang keys (`active_learners:line_global`, `settings:active_learners_scope` + `_desc` + `_global` + `_course`) translated across all 45 non-English files. 100% parity. Bengali polished.
+- PHP lint clean across `course_settings.php`, `classes/external/get_active_learners.php`, `settings.php`, `lang/en/local_ai_course_assistant.php`. No schema change. Plugin version `2026042703`.
+
 ## v4.1.0 (2026-04-27)
 
 Three things layered on the v4.0 Adaptive Learning Engine.
