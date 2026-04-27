@@ -1,5 +1,13 @@
 # Changelog
 
+## v4.1.10 (2026-04-27)
+
+Two grammar polish fixes on the v4.1.9 privacy notice rewrite. Caught while reading through the rendered page; flagged at v4.1.9 ship time, fixed here.
+
+- **`privacy.php` "How Your Information Is Used" item 4** changed from gerund `Detecting and preventing abuse.` to imperative `Detect and prevent abuse.` so it parses parallel with items 1, 2, 3, and 5 (`Answer`, `Personalize`, `Improve`, `Generate`).
+- **`privacy.php` "Your Rights" item 4** changed from `contact the Saylor University Data Protection Officer` to `contact Saylor University at the address below`. The DPO line was removed from the Contact section in v4.1.9 in favor of a generic contact email; this internal cross-reference was left dangling. Now points at the contact line that actually exists.
+- Plugin version `2026042712`, release `4.1.10`. No DB migration. No new strings. No behaviour change.
+
 ## v4.1.9 (2026-04-27)
 
 Default privacy notice rewritten in plain English, with three structural changes to the branding system to support it.
