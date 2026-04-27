@@ -1,5 +1,14 @@
 # Changelog
 
+## v4.1.2 (2026-04-27)
+
+CSS hotfix for the v4.1.1 Bootstrap 5 form-switch migration.
+
+- **Toggle labels no longer clip their first character.** The v4.1.1 inline style at `course_settings.php:754` set `.form-check-input.aica-toggle` to `width: 2.4em` for a chunkier tap target, but Bootstrap 5's switch geometry pairs `width: 2em` with wrapper `padding-left: 2.5em` and input `margin-left: -2.5em`, leaving exactly 0.5em of breathing room before the label. Bumping the input to 2.4em consumes 0.4em of that gap, so the input's right edge lands at -0.1em relative to the label and clips the first character of every toggle label ("Enable RAG first" rendered as "nable RAG first"; reported by Tamás the same afternoon v4.1.1 shipped). v4.1.2 drops the `width` override entirely, keeping only the vertical `height: 1.2em` and `cursor: pointer` rules. All 12 toggles on the page now render with full label text.
+- **smartedu bypass JS kept.** The `pointerdown` handler that bypasses block_smartedu's click hijacker is no longer strictly required for any installation we still actively support, but the handler is idempotent (replicates the browser's own toggle behaviour) and only fires on pointer events, so keyboard accessibility (Space key) is untouched. Removing it would risk regressing whatever install made us add it. Decision: keep.
+- Validator suite green: 18/18 fixtures across `pii_echo` and `credential_leak` corpora (`admin/cli/run_validators.php` — new in v4.1.2). Jailbreak suite skipped — no system prompt, no LLM behaviour, no provider plumbing changed.
+- Plugin version `2026042704`, release `4.1.2`.
+
 ## v4.1.1 (2026-04-27)
 
 Two small but high-leverage fixes.
