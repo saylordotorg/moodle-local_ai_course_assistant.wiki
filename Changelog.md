@@ -1,5 +1,28 @@
 # Changelog
 
+## v4.1.8 (2026-04-27)
+
+Learning Radar queries are now persistent and exportable through the Redash API. Closes a documentation/persistence gap that surfaced while we were verifying the Redash endpoint for prod cut.
+
+### What changed
+
+- **`classes/conversation_manager.php` — new method `record_meta_query()`.** Persists a Learning Radar query+response pair as two msgs rows (one `role='user'` with the query text + prompt tokens, one `role='assistant'` with the response text + completion tokens). Both tagged `interaction_type='meta'` (ad-hoc) or `'meta_scheduled'` (cron-driven). Bypasses the 100-message conversation cap that `add_message()` enforces — that cap is for student-chat hygiene; admin Learning Radar history is kept indefinitely so it can be exported.
+- **`meta_ai_sse.php` — replaces the placeholder write.** Previously stored only `'[Learning Radar query]'` as a token-cost-accounting stub with the actual query and response thrown away. Now stores the real query text and full response via `record_meta_query()`. Token-cost accounting unchanged (sum of prompt + completion across the two new rows equals what the single placeholder row reported).
+- **`classes/task/run_meta_ai_query.php` — persists scheduled runs.** The scheduled task previously emailed the report and forgot it. Now it also calls `record_meta_query(..., scheduled: true)` after `send_report()`. Persistence is in a try/catch so a DB failure doesn't break the email path.
+- **`redash_export.php` — new `learning_radar_queries[]` top-level array.** Pairs `user`/`assistant` rows by `(conversationid, id)` order. Each record carries query, response, provider, model, prompt/completion tokens, scheduled flag, and asked/answered timestamps. The `since` filter applies. Sort key is `id` (auto-increment) rather than `timecreated` because two persistence calls within the same wall-clock second would otherwise interleave their user/assistant rows and cross-pair them.
+
+### Behaviour notes
+
+- **Privacy posture.** The Redash API key gates the entire endpoint; surfacing admin Learning Radar query content does not change the trust boundary (admin-only data exposed via admin-set API key). Rotate the `redash_api_key` admin setting if you don't want this content exported.
+- **Token-cost continuity.** Pre-v4.1.8 token analytics summed `prompt_tokens` and `completion_tokens` across `interaction_type='meta'` rows. Post-v4.1.8 the same rows still have those columns populated, just split across two rows per query (user row carries prompt tokens, assistant row carries completion tokens). `SUM(prompt_tokens) + SUM(completion_tokens)` continues to equal the same total cost.
+- **No DB migration.** Uses existing schema. The new helper writes directly to `local_ai_course_assistant_msgs`.
+
+### Validation
+
+- Locally seeded one ad-hoc and one scheduled Learning Radar query; the export endpoint surfaced both correctly paired with full text and tokens.
+- 25/25 validator suite green. PHP lint clean across all 4 modified files.
+- Plugin version `2026042710`, release `4.1.8`. No new admin settings. No new strings.
+
 ## v4.1.7 (2026-04-27)
 
 Comprehensive security + accessibility audit pass. Fixes 8 high-priority gaps surfaced by parallel agent audits across DB safety, SSRF coverage, web safety (CSRF / capability / XSS / credential exposure), and an expanded Pa11y CI run across 19 admin pages.
