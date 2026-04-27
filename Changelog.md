@@ -1,5 +1,15 @@
 # Changelog
 
+## v4.1.5 (2026-04-27)
+
+Universal application of Tomi's bare-checkbox toggle markup across `course_settings.php`. v4.1.3 had reverted only the Socratic toggle as a surgical hotfix; v4.1.5 finishes the job for all 12 toggles.
+
+- **All 12 toggles on `course_settings.php` now use bare-checkbox markup.** No more `form-check form-switch` wrapper. No more `form-check-input aica-toggle` classes on inputs. The inline `<style>` block (the `aica-toggle` height/cursor rules) is gone, and the smartedu-bypass `<script>` block (the v3.9.31 / v4.1.1 pointerdown handler) is gone. Each toggle is now a plain `<input type="checkbox" role="switch">` paired with a `<label class="form-check-label" for="…">`. Loses the Bootstrap pill UI on every row but eliminates the form-switch double-toggle bug everywhere, on every install, regardless of whether `block_smartedu` or any other capture-phase click hijacker is present.
+- **Why universal, not surgical.** v4.1.3 had argued for keeping the form-switch markup on the other 11 toggles "if and when reported broken." Tomi sent through `course_settings_G.php` shortly after v4.1.4 with the universal application already applied, and it's the cleaner endpoint: simpler markup, no inline JS, no inline CSS, no latent click-handling bug waiting to surface on a non-smartedu install. The pill UI is recoverable as a v4.2 candidate via a JS handler rewrite that dedupes pointerdown and click events at the document level — not urgent.
+- **`role="switch"` retained** on every input so screen readers still announce the control as a toggle switch rather than a generic checkbox. Accessibility unaffected.
+- **No other behaviour changes.** Same form contract (same `name=` and `value=` on every input), same POST handler at the top of the file, same per-course config keys. Saved values carry forward unchanged.
+- 25/25 validator suite green. PHP lint clean. Plugin version `2026042707`, release `4.1.5`.
+
 ## v4.1.4 (2026-04-27)
 
 Three small but load-bearing improvements: an accessibility fix Pa11y CI flagged on its first run, a real bug Pa11y surfaced inside `analytics.php`, and the validator suite now wired into the formal release checklist.
