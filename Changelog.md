@@ -1,5 +1,12 @@
 # Changelog
 
+## v4.1.6 (2026-04-27)
+
+CI green-fix.
+
+- **`classes/validators/guard.php` — phpdoc parameter lists.** Moodle Plugin CI's PHPDoc Checker (run on v4.1.4 and v4.1.5) flagged `guard::check()` and `guard::check_strict()` with "Phpdocs for function … has incomplete parameters list (error)" because the v4.1.4 commit landed the guard with a `@return` line but no `@param` lines for `$output` and `$context`. Adds the missing `@param string $output` and `@param array $context` to both methods, plus a `@return result|null` on `check_strict()`. CI fix only; no behaviour change. Caught only by CI; local lint and the validator suite both pass without the docs.
+- Plugin version `2026042708`, release `4.1.6`.
+
 ## v4.1.5 (2026-04-27)
 
 Universal application of Tomi's bare-checkbox toggle markup across `course_settings.php`. v4.1.3 had reverted only the Socratic toggle as a surgical hotfix; v4.1.5 finishes the job for all 12 toggles.
