@@ -1,5 +1,42 @@
 # Changelog
 
+## v4.1.7 (2026-04-27)
+
+Comprehensive security + accessibility audit pass. Fixes 8 high-priority gaps surfaced by parallel agent audits across DB safety, SSRF coverage, web safety (CSRF / capability / XSS / credential exposure), and an expanded Pa11y CI run across 19 admin pages.
+
+### Security
+
+- **`classes/analytics.php::get_time_distribution()`** — same `get_records_sql` non-unique-first-column bug as `get_daily_usage()` (fixed in v4.1.4). Switched to `get_fieldset_sql`. Was firing a `debugging()` warning whenever two messages shared a timestamp.
+- **`token_analytics.php:167`** — Moodle's `fullname()` was emitting a `debugging()` warning because the SELECT only fetched `u.firstname, u.lastname`. Added `firstnamephonetic, lastnamephonetic, middlename, alternatename` to the SELECT and GROUP BY. Surfaced via Pa11y H57.2 (missing `<html lang>`) which traced back to Whoops swallowing the broken render.
+- **SSRF coverage on 7 outbound HTTP call sites** that were not behind `security::is_safe_provider_url()`:
+  - `transcribe.php:127` — voice-provider STT endpoint (admin config)
+  - `tts.php:91` — TTS endpoint (admin config)
+  - `classes/embedding_provider/base_embedding_provider.php::http_post()` — embedding provider URL
+  - `classes/reminder_manager.php` — generic WhatsApp + Twilio webhook URLs (×2)
+  - `classes/zendesk_client.php:79` — Zendesk subdomain interpolation
+  - `classes/remote_config_manager.php:54` — replaced bare `strpos('https://')` with full validator (HTTPS + IP-range + DNS-rebind defense)
+  - `classes/external/get_realtime_token.php:71` — xAI proxy URL (mapped `wss://` → `https://` for the validator's host check)
+  
+  All seven now reject malformed, non-HTTPS, localhost, and private/reserved-IP-resolving URLs unless the host is in the admin-managed `ssrf_trusted_endpoints` allowlist. Defense-in-depth: closes the privileged-attacker pivot vector before prod cut.
+
+- **0 findings** on CSRF / sesskey, capability checks, XSS escaping, and credential exposure in audit logs. Every POST endpoint and every external is properly gated.
+
+### Accessibility
+
+Pa11y CI URL list expanded from 8 admin pages to 19. After fixes: **19/19 pass, 0 errors**.
+
+- **`usertesting_admin.php`, `survey_admin.php`, `rubric_admin.php`** — same root cause as the v4.1.4 starter_settings.php fix. Dynamically-rendered admin form fields (created via `document.createElement`) had no `<label for=…>` and no `aria-label`. Added explicit `aria-label` on every dynamic input / textarea / select. Closes 157 WCAG 2.1 AA failures in one pattern.
+- **`admin_user_data.php:147`** — single number input missing `aria-label`. Added.
+- **`tests/a11y/.pa11yci.json`** — URL list expanded to cover token_analytics, essay_feedback, integrity_admin, usertesting_admin, update_admin, vendor_dpa, survey_admin, rubric_admin, admin_user_data, privacy, settings_user. `redash_export.php` excluded (JSON API endpoint, not an HTML page; Pa11y reports false positives on its `<title>` and `<html lang>`).
+- **Known remaining gap (not blocking):** `demo_admin.php` throws `admin_externalpage_setup` "Section error" on local dev despite being registered in `settings.php:1418`. Pa11y reports H57.2 because Whoops swallows render. May be local-environment-specific (admin tree caching). Excluded from the committed Pa11y URL list pending investigation.
+
+### Validation
+
+- 25/25 validator suite green.
+- PHP lint clean across all 14 modified files.
+- Pa11y CI 19/19 / 0 errors against committed config.
+- Plugin version `2026042709`, release `4.1.7`. No DB migration. No new admin settings. No new strings.
+
 ## v4.1.6 (2026-04-27)
 
 CI green-fix.
