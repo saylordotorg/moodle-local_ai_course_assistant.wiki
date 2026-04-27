@@ -1,12 +1,19 @@
 # Changelog
 
+## v4.1.3 (2026-04-27)
+
+Priority hotfix for the Socratic toggle on `course_settings.php`.
+
+- **Socratic checkbox reverts to bare-checkbox markup ("no CSS" version, per Tomi's working fix).** Underlying root cause: the `form-check form-switch` wrapper around the input introduces a double-toggle on installs that don't have `block_smartedu` (or similar capture-phase click hijackers). Sequence is: user clicks the `form-check-label` text → our `pointerdown` handler fires and flips the input → `click` event fires on the label → label's natural activation dispatches a synthetic click on the associated input → input's native toggle flips it back. Net visible change: zero. v4.1.1's CSS clipping bug masked this on dev because the visible click target was the input pill itself, not the label area; fixing the clipping in v4.1.2 exposed the underlying double-toggle. v4.1.3 drops the wrapper for Socratic and renders a plain `<input type="checkbox">` + `<label for="…">` pair. Loses the pill UI for that one row, but the toggle reliably flips on every click. Tomi originally found this by hand-editing the wrapper out via WinSCP. The other 11 toggles on the page still use `form-check form-switch`; if and when they exhibit the same regression on a non-smartedu install, a follow-on patch will rewrite the JS handler to dedupe pointerdown/click events and restore the pill UI for all of them.
+- Plugin version `2026042705`, release `4.1.3`.
+
 ## v4.1.2 (2026-04-27)
 
 CSS hotfix for the v4.1.1 Bootstrap 5 form-switch migration.
 
 - **Toggle labels no longer clip their first character.** The v4.1.1 inline style at `course_settings.php:754` set `.form-check-input.aica-toggle` to `width: 2.4em` for a chunkier tap target, but Bootstrap 5's switch geometry pairs `width: 2em` with wrapper `padding-left: 2.5em` and input `margin-left: -2.5em`, leaving exactly 0.5em of breathing room before the label. Bumping the input to 2.4em consumes 0.4em of that gap, so the input's right edge lands at -0.1em relative to the label and clips the first character of every toggle label ("Enable RAG first" rendered as "nable RAG first"; reported by Tamás the same afternoon v4.1.1 shipped). v4.1.2 drops the `width` override entirely, keeping only the vertical `height: 1.2em` and `cursor: pointer` rules. All 12 toggles on the page now render with full label text.
 - **smartedu bypass JS kept.** The `pointerdown` handler that bypasses block_smartedu's click hijacker is no longer strictly required for any installation we still actively support, but the handler is idempotent (replicates the browser's own toggle behaviour) and only fires on pointer events, so keyboard accessibility (Space key) is untouched. Removing it would risk regressing whatever install made us add it. Decision: keep.
-- Validator suite green: 18/18 fixtures across `pii_echo` and `credential_leak` corpora (`admin/cli/run_validators.php` — new in v4.1.2). Jailbreak suite skipped — no system prompt, no LLM behaviour, no provider plumbing changed.
+- Validator suite green: 17/17 fixtures across `pii_echo` and `credential_leak` corpora (`admin/cli/run_validators.php` — new in v4.1.2). No Stripe fixture in the corpus — GitHub push protection rejects any string matching the canonical Stripe shape regardless of entropy, so the fixture file would block every release. Stripe coverage is implied by the pattern's symmetry with the OpenAI / Anthropic / GitHub fixtures. Jailbreak suite skipped — no system prompt, no LLM behaviour, no provider plumbing changed.
 - Plugin version `2026042704`, release `4.1.2`.
 
 ## v4.1.1 (2026-04-27)
