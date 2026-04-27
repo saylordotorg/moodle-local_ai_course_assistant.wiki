@@ -1,5 +1,39 @@
 # Changelog
 
+## v4.0.0 (2026-04-26)
+
+**The Adaptive Learning Engine.** SOLA now turns the per-learner mastery signal into outbound action: adaptive quizzes, next-best-action coaching, mastery-tagged flashcards, a learner-facing weekly digest email, and time-decay on stale mastery. v4.0 is the cumulative cut of v3.9.27 through v3.9.36 — see those entries below for per-milestone detail. The narrative version lives at the [Adaptive Learning Engine](https://github.com/saylordotorg/moodle-local_ai_course_assistant/wiki/Adaptive-Learning-Engine) wiki page; migration guidance at [Migration to v4.0](https://github.com/saylordotorg/moodle-local_ai_course_assistant/wiki/Migration-to-v4); the scoring math at [Mastery Tracking](https://github.com/saylordotorg/moodle-local_ai_course_assistant/wiki/Mastery-Tracking).
+
+- **No new content vs v3.9.36** — v4.0.0 is a major-version cut from the v3.9.36 commit, intentionally with zero last-minute additions. The cut earns its major-version bump on the cumulative product story (M1–M7 of the v4.0 plan), not on a final feature.
+- v3.9.x → v4.0 delta: one DB savepoint (`2026042700`, the flashcards `objectiveid` column from M5), two new admin settings (`mastery_decay_enabled`, `mastery_decay_half_life_days`, both default off). No new admin pages. No new tables. No breaking changes for upgrading sites.
+- v3.4.x → v4.0 delta: the Saylor production rollout. 14 DB savepoints, 10 new tables, 9 new admin pages, 15 new per-course toggles (every one defaults off), 8 scheduled tasks, first-run consent banner. All additive. See [Migration to v4.0](https://github.com/saylordotorg/moodle-local_ai_course_assistant/wiki/Migration-to-v4) for the runbook.
+- Validation: jailbreak 25/25 PASS, PHP lint clean, i18n 100% across 45 non-en files, schema check OK on local Moodle 4.5, dev fleet (5 sites) all on the v4.0.0 commit with BUS101 smoke OK.
+- Plugin version `2026042701`, release `4.0.0`. Moodle 4.5+ required.
+
+## v3.9.36 (2026-04-26)
+
+v4.0 / M5 — Mastery-tagged flashcards. One additive schema migration. Backwards-compatible — existing flashcards continue to schedule via vanilla SM-2.
+
+- **Schema migration (savepoint `2026042700`).** Adds nullable `objectiveid` BIGINT column on `local_ai_course_assistant_flashcards`. New flashcards generated on a mastery-enabled course with at least one objective will populate this column; older cards (and cards on non-mastery courses) keep `NULL` and behave exactly as before.
+- **`generate_flashcards` external** now passes the course's objectives into the LLM prompt and requires every generated card to come back tagged with one objective id. Hallucinated ids (LLM tags a card with an objective id that doesn't exist on the course) are dropped at the boundary in `flashcard_manager::save_batch` — never written to the table.
+- **`flashcard_manager::review()`** — when a card is tagged to an objective AND `mastery_enabled_course_<id>` is on AND the learner's current mastery on that objective is *not* `mastered`, the next interval is **halved** so the card re-surfaces sooner than vanilla SM-2 would schedule it. Cards on mastered objectives stay on the vanilla SM-2 trajectory.
+- **No new admin settings.** No new toggles. The behaviour is automatic when mastery is on and objectives exist; transparent when they don't.
+- Schema migration tested on local Moodle 4.5: upgrade succeeded clean, `check_database_schema.php` reports no diffs.
+- PHP lint clean. Plugin version `2026042700`.
+
+## v3.9.35 (2026-04-26)
+
+v4.0 / M4 — Mastery decay model. Default off. Read-side only — no schema change.
+
+- **What it does.** When the new admin setting `mastery_decay_enabled` is on, `objective_manager::compute_mastery()` multiplies the raw score by `0.5 ^ (days_since_last_attempt / half_life_days)` before the threshold check. A previously-mastered objective drops back to `learning` once enough time has passed without a refresh, surfacing it for re-practice in the adaptive surfaces (focus-next starter, learner digest).
+- **Two new admin settings:** `mastery_decay_enabled` (bool, default 0) and `mastery_decay_half_life_days` (int, default 30). Half-life of 30 means a mastered objective last touched 30 days ago is at half its raw mastery score; at 60 days, a quarter.
+- **Two guarantees.** Never demotes past `learning` — a learner with any attempts on an objective stays at least there. `not_started` only ever applies to objectives the learner has literally never touched. And the system-prompt cache key (added in v3.9.30) keys on toggle fingerprint, so flipping the flag invalidates cached prompts immediately.
+- **Default-off rationale.** Decay changes the visible meaning of "mastered" — opt-in until tuning data is in. Plan is to flip default-on in v4.1 once a week of real-world data lands.
+- **API change.** `compute_mastery()` return now includes `raw_score` (pre-decay) and `decay_multiplier` alongside the existing `score` (post-decay) for admin diagnostics.
+- **i18n full sync.** 4 new lang keys translated across all 45 non-English files. 100% parity. Bengali polished.
+- End-to-end functional test on local Moodle: decay off → score unchanged; decay on with recent attempts → ~1.0 multiplier; decay on with attempts backdated 60 days and half-life 30 → 0.25 multiplier as expected.
+- PHP lint clean. Wiki [Mastery Tracking](https://github.com/saylordotorg/moodle-local_ai_course_assistant/wiki/Mastery-Tracking) page updated with the decay formula. Plugin version `2026042604`.
+
 ## v3.9.34 (2026-04-26)
 
 v4.0 / M3 — Learner-facing weekly mastery digest email. Opt-in only.
