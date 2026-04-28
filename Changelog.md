@@ -1,5 +1,28 @@
 # Changelog
 
+## v4.2.0 (2026-04-28)
+
+Learning Radar overhaul and a course-management split. Radar moves to the top of the analytics page and grows into a proper analytics surface — multi-schedule, full export menu, citations, compare mode, and a daily anomaly digest. Course enable/disable moves to its own page so the analytics dashboard can stay focused on data.
+
+- **Analytics page restructured.** Cross-course summary cards (Total Messages / Active Students / Active Courses / Enabled Courses) removed; their numbers were already shown by the Learning Radar metric chips. The page now opens with a header summary line and the Learning Radar card visible without expansion. Learning Radar is no longer wrapped in a Bootstrap collapse — it is the primary surface.
+- **Course enable/disable moved to `courses_admin.php`.** New page registered as `local_ai_course_assistant_courses` under the SOLA admin tree, hosting the existing course-list table, search, filters, bulk actions, and Usability Testing toggles. The analytics page links to it (`Manage course enrollment →`). Legacy `analytics.php?action=toggle|toggleut|bulktoggle|bulktoggleut` POSTs redirect to `courses_admin.php` so old bookmarks still work.
+- **Eight question-starter chips** at the top of the Radar (Top topics students struggle with, Best provider per dollar, Where students bounce, Most-frustrated students, Courses ready for instructor review, Trending questions, Voice mode breakdown, Quiet courses). Live data-derived metric chips kept and rendered immediately below.
+- **Export dropdown** replaces the single CSV button. Download as JSON / CSV / Markdown / PDF (browser-print mode); send via Email; post to Slack incoming webhook; post to Microsoft Teams incoming webhook; copy the Redash pull URL. Webhook URLs go through the existing SSRF allowlist (`security::is_safe_provider_url()`) before any outbound POST. New `radar_export.php` endpoint serves these actions.
+- **Multiple Learning Radar schedules.** New table `local_ai_course_assistant_radar_sched` (savepoint `2026042800`) replaces the single-schedule `metaai_cron_*` config. Each row is one recurring query with name, prompt, provider/model, frequency (daily/weekly/monthly), recipient email, Slack webhook, Teams webhook, format, course IDs, provider filter, range override, enabled flag, last_run, last_status, last_error. Existing config (`metaai_cron_query`, `metaai_cron_frequency`, etc.) is migrated into row 1 on upgrade.
+- **`run_meta_ai_query` task rewritten** to iterate every enabled schedule whose frequency matches today, deliver to all configured channels, and persist the query+response with `interaction_type='meta_scheduled'` so they continue to surface in Redash exports.
+- **Schedule from the Radar.** "Schedule…" button next to Send opens a modal that creates or edits a schedule, prefilling the current query. In-page Schedules panel (collapsed by default) lists every schedule with edit / pause / delete buttons. New `radar_schedule.php` CRUD endpoint.
+- **Past Queries** searchable history of every Learning Radar response (ad-hoc + scheduled) — collapsed panel below the chat with one-click "Re-run". Pulled from the same persisted `interaction_type IN ('meta', 'meta_scheduled')` rows that Redash already exports.
+- **Compare mode.** Checkbox runs the same query against two provider/model pairs in parallel and renders responses side-by-side. Cost estimate doubles when enabled.
+- **Citations.** `meta_ai_data_builder::build_transcript` now prefixes every transcript line with `[#NNN]` where NNN is the message id. The system prompt instructs the model to append `[#NNN]` after factual claims. The frontend parses the tokens and renders them as small clickable badges that open a tooltip with the underlying anonymized message via the new `radar_cite.php` endpoint.
+- **Per-query date range** picker inside the Radar (24h / 7d / 30d / 90d / all-time), independent of the page-level range.
+- **Live token-cost estimate** as the admin types, accounting for compare-mode 2× multiplier.
+- **Share-by-link** button copies a URL with the query in the hash; opening the link prefills the input.
+- **Daily anomaly digest** — new `run_anomaly_digest` scheduled task (07:00 server time, opt-in, default off). Compares rolling windows for negative ratings (week-over-week), token spend (day-over-day), and integrity flags (24h floor of 5). Sends a digest via email/Slack/Teams when any metric exceeds the configured threshold (default 50%). New settings under "Learning Radar — anomaly digest" replace the deprecated `metaai_cron_*` settings block.
+- **`learning_radar.js` AMD module** owns the chat, export menu, schedule modal, history panel, citation popover, share link, cost estimate, and compare flow. Replaces the inline JS that lived in the analytics dashboard mustache.
+- **`radar_delivery` class** centralises format conversion (text/csv/json/markdown) and outbound delivery (email, Slack blocks, Teams MessageCard) with the SSRF allowlist enforced for webhook URLs.
+- **45 lang files updated** (en + 45 placeholders) with `courses_admin:*` and `task:run_anomaly_digest` strings.
+- Plugin version `2026042800`, release `4.2.0`.
+
 ## v4.1.10 (2026-04-27)
 
 Two grammar polish fixes on the v4.1.9 privacy notice rewrite. Caught while reading through the rendered page; flagged at v4.1.9 ship time, fixed here.
