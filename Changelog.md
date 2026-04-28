@@ -1,5 +1,12 @@
 # Changelog
 
+## v4.2.2 (2026-04-28)
+
+Second CI green-fix on the v4.2 release. No behaviour change.
+
+- **`templates/courses_admin.mustache`**: removed the `alert('Select at least one course first.')` call from the bulk-action button handler. Moodle Plugin CI's Mustache Lint exits 1 on any ESLint finding (including warnings), and the `no-alert` rule fires on `alert()`. The button now silently no-ops when no rows are selected; the "(N selected)" inline indicator already conveys the state, so users still understand why nothing happened.
+- Plugin version `2026042802`, release `4.2.2`. No DB migration. No new strings.
+
 ## v4.2.1 (2026-04-28)
 
 CI green-fix on the v4.2.0 release. No behaviour change.
