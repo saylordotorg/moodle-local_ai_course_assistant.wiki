@@ -1,5 +1,12 @@
 # Changelog
 
+## v4.3.1 (2026-04-28)
+
+CI green-fix on v4.3.0. No behaviour change.
+
+- **`classes/external/generate_quiz.php`**: added the missing `@param string $difficulty` docblock entry on `execute()` (line 59) and on `get_quiz_format_instructions()` (line 345). Moodle Plugin CI's PHPDoc Checker runs with `--max-warnings 0` and exits 1 on incomplete parameter lists; v4.3.0 added the new param without updating the docstrings, so CI was red even though the code was correct.
+- Plugin version `2026042811`, release `4.3.1`. No DB migration. No new strings.
+
 ## v4.3.0 (2026-04-28)
 
 Closes the four open items from the v3.4.7 production usability testing round and lands a real Redash integration to replace the v4.2 "copy URL" placeholder.
