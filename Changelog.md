@@ -1,5 +1,17 @@
 # Changelog
 
+## v4.2.3 (2026-04-28)
+
+External-resources opt-in, surfacing the most-requested learner feature from the v3.4.7 production usability testing round. Default off so existing courses keep their closed-corpus behaviour; admins enable site-wide or per-course.
+
+- **New admin setting `local_ai_course_assistant/external_resources_enabled`** (default 0) under a new "External resources" heading on the SOLA settings page. When on, SOLA may include one or two links to reputable open educational resources alongside its course-grounded answer.
+- **New admin setting `local_ai_course_assistant/external_resources_allowlist`** (multi-line text, default seeded with Wikipedia, Khan Academy, OER Commons, OpenStax, MIT OpenCourseWare, Saylor Academy). The system prompt only allows the model to suggest links from this allowlist.
+- **Per-course override** on `course_settings.php`: three-way select (inherit site default / force on / force off). Stored under `external_resources_enabled_course_<id>`. Inherit shows the resolved global state in the label.
+- **`context_builder.php` system prompt** gains an "External Resources" section when the effective flag is on. Rules: course material leads, max two external links per response, framed as optional further reading, summarise rather than quote, no fabricated URLs. Section sits just before the security block so the directive is in the model's most-recent attention window.
+- **Cache fingerprint** updated to include both the per-course override and the global default, so flipping either invalidates stale cached prompts immediately on every "inherit" course.
+- **i18n** synced across en + 45 non-en lang files (13 new keys: settings heading + desc, enabled + desc, allowlist + desc, plus the per-course toggle labels).
+- Plugin version `2026042803`, release `4.2.3`. No DB migration.
+
 ## v4.2.2 (2026-04-28)
 
 Second CI green-fix on the v4.2 release. No behaviour change.
