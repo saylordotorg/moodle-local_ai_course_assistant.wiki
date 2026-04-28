@@ -1,5 +1,13 @@
 # Changelog
 
+## v4.2.1 (2026-04-28)
+
+CI green-fix on the v4.2.0 release. No behaviour change.
+
+- **`templates/courses_admin.mustache`**: wrapped three single-line `if (x) y;` event-listener bindings in braces (ESLint `curly` rule, hard error in Moodle's Mustache Lint step). Reformatted the inline `Array.prototype.map.call(...)` callback onto multiple lines (ESLint `brace-style` warning).
+- **`templates/analytics_dashboard.mustache`**: split the `require([...])` AMD bootstrap from a one-liner onto three lines (ESLint `brace-style`). Fixed the per-query date range label whose `for="ai-analysis-range"` referenced a non-existent id; now correctly points at `for="ai-analysis-range-select"` (HTML validation warning).
+- Plugin version `2026042801`, release `4.2.1`. No DB migration. No new strings.
+
 ## v4.2.0 (2026-04-28)
 
 Learning Radar overhaul and a course-management split. Radar moves to the top of the analytics page and grows into a proper analytics surface — multi-schedule, full export menu, citations, compare mode, and a daily anomaly digest. Course enable/disable moves to its own page so the analytics dashboard can stay focused on data.
