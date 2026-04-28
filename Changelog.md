@@ -1,5 +1,18 @@
 # Changelog
 
+## v4.3.0 (2026-04-28)
+
+Closes the four open items from the v3.4.7 production usability testing round and lands a real Redash integration to replace the v4.2 "copy URL" placeholder.
+
+- **Real Redash push integration.** New admin settings `redash_base_url`, `redash_user_api_key`, `redash_data_source_id`. New "Send to Redash…" action in the Learning Radar export menu calls Redash's `/api/queries` to create a saved Redash query targeting the configured JSON data source, prepending the SOLA query/response as YAML comment notes so the analytical context lives next to the chart. Returns the new Redash query URL. SSRF allowlist enforced on the base URL before any outbound POST.
+- **"Set up Redash…" helper modal** in the same export menu walks through configuring the Redash JSON data source, copying the SOLA pull URL, and pasting starter queries (`learning_radar_queries`, `token_costs`, `feedback`). Shows live config status and warns when Redash settings are missing.
+- **Second-person enforcement.** `context_builder::get_personalization_instructions()` rewritten with explicit second-person directive and three WRONG / three CORRECT examples (mirrors the v3.9.30 Socratic-prompt strengthening that solved a similar drift issue). New `second_person_validator` class flags assistant turns that refer to the learner in the third person ("the student", "the learner", "the user", "it is recommended that the user…", etc.). Five new corpus fixtures under `tests/security/second_person/` (3 fail, 2 pass) wired into the validator suite — total 30 fixtures, 30 pass.
+- **Quiz alignment + distractor quality + difficulty target.** New `difficulty` parameter on `generate_quiz` external (easy / medium / hard / auto, default medium) wired through chat.js → repository.js → external. Quiz setup panel now shows three difficulty buttons. System prompt rewrite: every question must reference at least one specific course concept by name; choices must be similar in length (within 25%) and grammatical form; distractors must reflect plausible misconceptions; no "all/none of the above"; no clue words ("always", "never", "obviously"); correct answer's exact phrasing not allowed in the stem. Difficulty target instruction tuned per level (easy = recognition, medium = understanding/apply, hard = analyze/edge cases, auto = mastery-aware calibration).
+- **Per-feature intro cards.** New `UI.appendIntroCard(parent, storageKey, title, body)` helper renders a dismissible one-paragraph blue card at the top of a panel; localStorage remembers dismissal per browser. Wired into the in-drawer Settings panel (`aica-intro-settings`) and the Quiz setup panel (`aica-intro-quiz`). Helps new learners discover what each panel does without trial and error — a v3.4.7 production UT finding.
+- **i18n.** 6 new lang keys for the Redash settings (base URL, user API key, data source id, plus descs) synced to en + 45 placeholder locales.
+- **AMD rebuilds**: `learning_radar`, `quiz`, `chat`, `repository`, `ui` re-minified.
+- Plugin version `2026042810`, release `4.3.0`. No DB migration.
+
 ## v4.2.3 (2026-04-28)
 
 External-resources opt-in, surfacing the most-requested learner feature from the v3.4.7 production usability testing round. Default off so existing courses keep their closed-corpus behaviour; admins enable site-wide or per-course.
