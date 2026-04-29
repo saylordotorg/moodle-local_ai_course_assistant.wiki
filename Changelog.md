@@ -1,5 +1,20 @@
 # Changelog
 
+## v4.5.0 (2026-04-29)
+
+Site-wide defaults for every pedagogy feature. Admins can now flip mastery, Socratic mode, worked examples, flashcards, the Python sandbox, or essay feedback on for every course in one place — no more clicking through course-by-course. Per-course overrides remain authoritative when set.
+
+- **New "Pedagogy defaults" admin section** under Site administration → Plugins → Local plugins → AI Course Assistant. Six checkboxes, one per feature: mastery, Socratic mode, worked examples, flashcards, code sandbox, essay feedback. All default off so upgrades from v4.4.x are a no-op until an admin opts in.
+- **New `feature_flags::resolve($feature, $courseid)` helper** centralises the resolution order: per-course override (`'1'` force on, `'0'` force off) wins; otherwise fall back to the site-wide default; otherwise off. Wired into `objective_manager::is_enabled_for_course`, `flashcard_manager::is_enabled_for_course`, `score_essay`, `sandbox.php`, `essay_feedback.php`, the Socratic-mode gate in `context_builder.php`, and the worked-examples flag in `hook_callbacks.php`. One resolution path, called from every gate.
+- **Per-course toggles converted to three-way selects** on `course_settings.php`: "Inherit site default (currently on/off)" / "Force on for this course" / "Force off for this course". The current state of the global default is shown in the inherit label so designers can see which way each course will resolve at a glance. Save handler writes `'1'` / `'0'` / unsets the per-course key based on the selection.
+- **Upgrade migration (savepoint `2026042920`)** clears every per-course pedagogy override that was set to the legacy default-off value of `'0'`. Pre-v4.5.0, the form submitted `'0'` on every save by default (checkbox-unchecked state), so without this migration most installs would have every course pinned to "force off" and the new global defaults would never take effect. Deliberate force-off overrides set after v4.5.0 ships are unaffected — the migration only runs on upgrade. `'1'` (force on) rows are also untouched.
+- **Cache fingerprint** in `context_builder::course_toggles_fingerprint` now includes all six site-wide pedagogy globals so flipping one invalidates cached prompts on every "inherit" course.
+- **i18n**: 19 new lang keys (heading + desc, six feature labels with descriptions, three select option labels, two state labels) synced across en + 45 placeholder locales.
+- Plugin version `2026042920`, release `4.5.0`. DB savepoint `2026042920`.
+
+### Why this is a behavior change
+Per-course pedagogy toggles were previously checkboxes that always wrote a value (`'0'` or `'1'`). After upgrade, those are interpreted as explicit overrides. The savepoint migration deletes the `'0'` rows so admins start from a clean inherit state. Deliberate per-course "force off" overrides set BEFORE the upgrade are lost — admins who want a course explicitly off should re-set it after upgrade. The pattern is `'1'` rows are preserved, so explicit force-on overrides survive.
+
 ## v4.4.0 (2026-04-29)
 
 Two defense-in-depth controls added in response to the IBL AI / Raison incident on 2026-04-29, where a third-party widget got bundled into `cdn/entry-bundle.js` and shipped to every install with no review point, then started 500ing and broke every course page.
