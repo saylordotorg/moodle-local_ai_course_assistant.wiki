@@ -1,5 +1,19 @@
 # Changelog
 
+## v4.3.3 (2026-04-29)
+
+Course Instructor & Designer Dashboard rename + nav, plus a defensive widget-injection guard so the dashboard (and any future SOLA admin page on a non-admin layout) does not show the learner widget.
+
+- **Renamed** "Instructor & Instructional Designer Dashboard" → "Course Instructor & Designer Dashboard" across `instructor_dashboard:title` and `instructor_dashboard:link`. The shorter name reads cleaner in breadcrumbs and matches the "Course Instructor" / "Course Designer" terminology used elsewhere on the site.
+- **Three-link nav strip** at the top of the dashboard: Back to course (`/course/view.php?id=N`), AI Course Assistant settings (`course_settings.php?courseid=N`), AI Course Assistant analytics (`analytics.php?courseid=N&range=…`). Lets designers hop between the dashboard, the SOLA controls, and the cross-course analytics in one click without leaving the course context.
+- **Widget-injection guard** in `hook_callbacks.php` now skips every page served from `/local/ai_course_assistant/`, regardless of pagelayout. The `incourse` pagelayout used by `instructor_dashboard.php` (chosen so designers keep course nav chrome) was previously slipping past the existing `pagelayout=admin` guard, leaving the SOLA bubble overlapping the dashboard's own analytics. Defense-in-depth so any future SOLA admin page on a non-admin layout is covered automatically.
+- **i18n**: 3 new lang keys (`instructor_dashboard:nav_back_course`, `nav_settings`, `nav_analytics`) synced to en + 45 placeholder locales. Title and link strings updated in 44 of 45 non-en files.
+- Plugin version `2026042901`, release `4.3.3`. No DB migration. No new admin settings.
+
+## v4.3.2 (2026-04-29)
+
+CDN bundle hotfix. The optional CDN-mode loader (`cdn/rollup.config.mjs`) could not resolve the existing `ui <-> quiz` dependency cycle, so `entry-bundle.js` recursed until the browser hit a maximum call stack error and SOLA never finished initialising in CDN mode. Loader rewritten to return a placeholder export while a module is still resolving, then hydrate it once the factory completes. Plugin version `2026042900`, release `4.3.2`.
+
 ## v4.3.1 (2026-04-28)
 
 CI green-fix on v4.3.0. No behaviour change.
