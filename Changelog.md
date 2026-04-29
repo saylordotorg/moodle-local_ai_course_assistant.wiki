@@ -1,5 +1,19 @@
 # Changelog
 
+## v4.4.0 (2026-04-29)
+
+Two defense-in-depth controls added in response to the IBL AI / Raison incident on 2026-04-29, where a third-party widget got bundled into `cdn/entry-bundle.js` and shipped to every install with no review point, then started 500ing and broke every course page.
+
+- **CDN bundle URL audit in CI.** New `cdn/bundle-allowlist.txt` (one prefix per line, comments OK). New step in `.github/workflows/cdn-deploy.yml` after `npm run build` greps the built `cdn/dist/sola.min.js` for any `https?://` URL and fails the build if anything appears that is not prefix-matched by an allowlist line. Today the bundle contains exactly one URL (the SVG XML namespace constant `http://www.w3.org/2000/svg`), and that line is on the allowlist. Any future bundled third-party load now requires a PR-reviewable change to `bundle-allowlist.txt` — no more silent ship.
+- **Optional course-page CSP.** New admin setting `csp_course_pages_mode` (off / report-only / enforce, default **off** so no behavior change on upgrade). New `before_http_headers` hook callback in `hook_callbacks.php` that, when the setting is on, sends a `Content-Security-Policy` (or `-Report-Only`) header on course pages where the SOLA widget is active. Same gate logic as widget injection (course/module page, plugin on, SOLA enabled for course, not edit mode, not under `/local/ai_course_assistant/`). The CSP is intentionally looser than the SOLA-endpoint CSP — `script-src 'unsafe-inline' 'unsafe-eval'` is required for Moodle's AMD loader and is left intact — but `frame-src` and `connect-src` are constrained to `'self'`, the configured CDN, and a couple of common educational embed hosts (YouTube, Vimeo). Goal is to neutralize the worst injection vectors (rogue iframes, exfil fetches) without breaking everyday Moodle pages. Recommend admins flip to `report-only` for a week, then `enforce`.
+- **Existing CSP on SOLA endpoints unchanged.** `security::send_security_headers()` keeps emitting its tight per-provider allowlist on `sse.php`, `meta_ai_sse.php`, `instructor_dashboard.php`, etc.
+- **i18n**: 5 new lang keys (`settings:csp_course_pages_mode`, `_desc`, `csp_mode_off`, `_report_only`, `_enforce`) synced to en + 45 placeholder locales.
+- Plugin version `2026042910`, release `4.4.0`. No DB migration.
+
+### Why a separate release for this
+
+We could have rolled these into v4.3.x, but the IBL incident exposed a structural gap (no review point on what ships in the CDN bundle) that warrants its own release line and clear changelog signalling so it is easy to point at later.
+
 ## v4.3.3 (2026-04-29)
 
 Course Instructor & Designer Dashboard rename + nav, plus a defensive widget-injection guard so the dashboard (and any future SOLA admin page on a non-admin layout) does not show the learner widget.
