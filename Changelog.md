@@ -1,5 +1,20 @@
 # Changelog
 
+## v4.6.0 (2026-04-29)
+
+Vendor DPA admin page is now opt-in, and admins can edit the bundled vendor table and LLM rate card without a code change.
+
+- **`vendor_dpa_admin_page_enabled` setting (default off)** gates the "Vendor DPA Status" external admin page. Admins who do not need the DPA dashboard get a smaller admin tree; those who do flip the setting and the page appears under Site administration → Plugins → Local plugins → AI Course Assistant.
+- **`vendor_dpa_overrides` JSON setting** merges admin-supplied vendor data on top of `vendor_registry::DPA_STATUS` at runtime. Per-field merge: fields you specify win, fields you omit fall through to the bundled default. New vendor keys present only in the override are added to the table. Malformed JSON is ignored at runtime so a bad paste cannot brick the provider gate. Lets ops fix stale entries (e.g. flip `dpa_status: signed` after a contract renegotiation) without waiting for a plugin release.
+- **`rate_card_overrides` JSON setting** does the same thing for `token_cost_manager::$rate_cards`. Each entry is `{"model_prefix": {"input": float, "output": float}}` in USD per 1,000,000 tokens. Replaces the bundled rate card entry for that prefix; new prefixes are added. Cost estimation across SOLA (Spend Guard, Learning Radar export, token analytics, llm_optimizer) picks up the override the next request without redeploy.
+- **Documented LiteLLM as the upstream source.** The new `rate_card_overrides_desc` setting links to `github.com/BerriAI/litellm/blob/main/model_prices_and_context_window.json` — the community-maintained pricing manifest — and explains the conversion (multiply `input_cost_per_token` / `output_cost_per_token` by 1,000,000). Admins paste the relevant JSON keys into the override textarea.
+- **Auto-fetch from a configurable upstream URL is on the v4.7 roadmap.** v4.6.0 ships manual paste only.
+- **i18n**: 8 new lang keys synced across en + 45 placeholder locales.
+- Plugin version `2026042930`, release `4.6.0`. No DB migration.
+
+### Migration note for existing installs
+Upgrading does not change behaviour for vendor_dpa or rate-card data: both override settings default to empty, so the bundled defaults remain in effect. The `vendor_dpa_admin_page_enabled` flag is a hard switch (default off) — installs that previously linked staff to the Vendor DPA page need to flip it on after upgrade. The page URL (`/local/ai_course_assistant/vendor_dpa.php`) is unchanged regardless.
+
 ## v4.5.1 (2026-04-29)
 
 Settings page reorganisation. No behaviour change for end-users; admin settings are now grouped under their proper anchor sections instead of spilling out the bottom in the order they were historically added.
