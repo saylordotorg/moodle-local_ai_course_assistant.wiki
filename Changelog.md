@@ -1,5 +1,24 @@
 # Changelog
 
+## v4.7.0 (2026-04-30)
+
+LLM rate-card auto-refresh from upstream pricing JSON. Ships ON by default.
+
+- **New `rate_card_refresher` helper** fetches a configurable upstream pricing manifest (default LiteLLM at `github.com/BerriAI/litellm`), transforms LiteLLM's per-token USD rates into SOLA's $/1M-tokens schema, filters out non-LLM modes (image gen, audio transcription, etc.), and writes the result into the existing `rate_card_overrides` config so `token_cost_manager::get_rates()` picks it up on the next request — no plugin redeploy. SSRF-checked. Failures keep the previous override in place so the rate card never silently empties.
+- **New scheduled task `refresh_rate_card`** runs Mondays at 02:30 server time. Default ON via the new `rate_card_auto_refresh` checkbox; admins disable to pin to whatever was last fetched / manually pasted.
+- **Manual "Refresh now" button** in plugin settings triggers the same refresh logic outside the cron schedule. New `rate_card_refresh.php` admin endpoint (sesskey-checked, `moodle/site:config` capability).
+- **Last-refresh status display** — when last fetched, success or error message, and the failure detail string if the last attempt errored. Surfaces under the Refresh now button.
+- **New settings:**
+  - `rate_card_auto_refresh` (checkbox, default 1)
+  - `rate_card_upstream_url` (default points at LiteLLM's `model_prices_and_context_window.json`)
+- **Live verification before ship:** real fetch from LiteLLM returned 2,000 entries in 130 ms (206 KB JSON). `get_rates('gpt-4o')` returns 2.50/10.00 USD per 1M tokens (matches OpenAI published pricing). `get_rates('gemini-1.5-pro')` returns 1.25/5.00. `claude-3-5-sonnet-20241022` matched correctly via longest-prefix.
+- **i18n**: 12 new lang keys synced across en + 45 placeholder locales.
+- Plugin version `2026043000`, release `4.7.0`. No DB migration.
+
+### Behaviour change worth flagging
+
+On first run after upgrade, the cron task will populate `rate_card_overrides` with ~2000 entries from LiteLLM. If you had a manual paste in `rate_card_overrides` before, the next refresh will overwrite it. Disable `rate_card_auto_refresh` if you want manual control.
+
 ## v4.6.0 (2026-04-29)
 
 Vendor DPA admin page is now opt-in, and admins can edit the bundled vendor table and LLM rate card without a code change.
