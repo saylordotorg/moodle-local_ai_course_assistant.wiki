@@ -1,5 +1,15 @@
 # Changelog
 
+## v4.8.1 (2026-04-30)
+
+CI green-fix on v4.8.0 plus two small UX changes.
+
+- **Savepoint ordering fix.** v4.8.0 inserted the new savepoint `2026043010` (needs-review queue table) BEFORE the existing `2026042920` block in `db/upgrade.php`. Moodle's CI savepoint check requires ascending order; reordering the block to the end of the function fixes the build break. No DB-level effect — both savepoints still create their respective changes; only the source order moved.
+- **Removed "(Experimental)" suffix from the Voice tab title.** `chat:voice_panel_title` reads "Talk with {$a}" instead of "Talk with {$a} (Experimental)". Synced across en + 45 placeholder locales.
+- **Talking avatar feature flag** added under "Pedagogy defaults" (default off). Resolves through `feature_flags::resolve('talking_avatar', $courseid)` like the other six pedagogy features. New "Talking avatar" admin section with `talking_avatar_provider_url` and `talking_avatar_provider_api_key` fields — both empty by default. The per-course override UI ships in v4.9 alongside the actual provider integration once Hedra/HeyGen/D-ID/Tavus pricing is signed off; for v4.8.1 the toggle exists, the config slots exist, but the rendering surface is intentionally a no-op until a provider is configured.
+- 9 new lang keys synced across en + 45 placeholder locales.
+- Plugin version `2026043011`, release `4.8.1`. No DB migration (savepoint ordering is source-only).
+
 ## v4.8.0 (2026-04-30)
 
 Production-readiness pass. Four features ship together: runtime validators, RAG drift auto-reindex, bundled PDF fallback, and a needs-review queue on the instructor dashboard.
