@@ -1,5 +1,23 @@
 # Changelog
 
+## v4.8.0 (2026-04-30)
+
+Production-readiness pass. Four features ship together: runtime validators, RAG drift auto-reindex, bundled PDF fallback, and a needs-review queue on the instructor dashboard.
+
+- **Runtime validators in the request path.** New `runtime_guard::apply()` runs the same pipeline that gates releases (PII echo, credential leak, hallucination, second-person) against every assistant response in `sse.php` and `meta_ai_sse.php`. New admin setting `validators_runtime_mode` (off/annotate/block, default off so upgrade is a no-op). Annotate appends a small warning chip listing the failing validator(s). Block replaces with a safe fallback. Both non-off modes audit-log every fail under the `runtime_validator_fail` event so ops can measure trip rates before tightening to block.
+- **RAG content drift auto-reindex.** New `rag_drift_detector` finds modules whose `mod_page.timemodified` or `mod_book_chapters.timemodified` is later than the indexed chunk's `timeindexed`. New daily scheduled task `auto_reindex_rag_drifted` (Mondays through Sundays at 02:45 server time, default ON) re-indexes drifted modules so authors editing not-yet-enrolled courses no longer leave a stale index. Closes the gap left by `index_course_content`, which only processes courses with active enrolments.
+- **Pure-PHP PDF text extraction fallback** in `file_extractor::extract_pdf_php_fallback()`. When `pdftotext` (poppler-utils) is missing on the host, SOLA now extracts text from PDFs with FlateDecode-compressed content streams (Word, Pages, LibreOffice output) using only PHP — no shell dependency. Encrypted PDFs and image-only PDFs still need the binary; everything else works without ops involvement. Live test against a synthetic Tj-operator PDF round-tripped cleanly.
+- **Needs-review queue on the instructor dashboard.** New `review_queue` aggregates negative ratings, off-topic conversations, and integrity flags into one ranked, per-course list with a "Mark resolved" button. Resolution state lives in new table `local_ai_course_assistant_review_res` with a UNIQUE index on `(source, sourceid)` so a duplicate resolve is a no-op. DB savepoint `2026043010`. Uses the existing `anonymizer` so identities follow the dashboard's reveal-real-names toggle.
+- **i18n**: 25 new lang keys synced across en + 45 placeholder locales.
+- Plugin version `2026043010`, release `4.8.0`. DB savepoint `2026043010`.
+
+### Verification
+
+- PHP lint clean across all 13 touched files + 46 lang files.
+- Local DB upgrade adds the `review_res` table cleanly.
+- Validator suite 30 of 30 pass.
+- Live smoke against the local Moodle: runtime_guard off/annotate/block all behave correctly (annotate appends `_⚠ Response review: second_person_`, block replaces with the safe-fallback line listing `(second_person)`); PDF PHP fallback extracted "Hello SOLA fallback test" from a synthetic PDF; review_queue + drift_detector helpers run without exception against an empty course.
+
 ## v4.7.0 (2026-04-30)
 
 LLM rate-card auto-refresh from upstream pricing JSON. Ships ON by default.
