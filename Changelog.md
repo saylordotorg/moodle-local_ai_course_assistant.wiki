@@ -1,5 +1,28 @@
 # Changelog
 
+## v4.5.1 (2026-04-29)
+
+Settings page reorganisation. No behaviour change for end-users; admin settings are now grouped under their proper anchor sections instead of spilling out the bottom in the order they were historically added.
+
+- **Removed a duplicate `mastery_heading` block** that was registered twice — once with hardcoded English strings (legacy v3.x) and once with proper `get_string` calls (v3.9.17). Only the second one was actually displayed; the first was dead code overwritten by the second's settings registration. Lost: nothing (same setting keys, same defaults). Net: 38 lines deleted.
+- **Distributed nine orphan setting blocks** that lived after `$ADMIN->add($settings)` (i.e. registered after the settings page was already added to the admin tree, which made them appear at the very bottom regardless of topical fit) into their proper anchor sections:
+  - `contact_email`, `dpo_email`, `privacy_external_url`, `privacy_notice_override` → moved into **Branding & UI** (right after avatar fill).
+  - `audit_retention_days`, `conversation_retention_days`, `csp_course_pages_mode` → moved into **Safety & Moderation** (right after the integrity admin link).
+  - `pedagogy_defaults_heading` + 6 settings, `mastery_heading` + 7 settings, `active_learners_scope` → moved into **Engagement** (right after the usability testing block). Pedagogy defaults now sits adjacent to the mastery tunables it interacts with.
+  - `ssrf_trusted_endpoints`, `xai_proxy_url`, `xai_proxy_jwt_secret` → moved into **AI Provider & Models** (right after the analytics dashboard link). Both configure provider-side surfaces, so they belong with provider config.
+- **Plugin Updates left in place** — already inside Integrations & Delivery, next to the CDN setting, which is the correct section ("where code/assets come from"). The post-`$ADMIN->add` orphans were what made it look misplaced; clearing those brings it back into a coherent neighbourhood.
+- **Worker `/health` patch** (parallel deploy, also tagged here for traceability): `services/xai_rt_proxy/worker.js` now normalises `wss://` → `https://` before reporting `upstream`, so `/health` always shows the URL `fetch()` actually calls. Live on `sola-xai-rt-proxy.tom-caswell.workers.dev`. The `nobody-11f.workers.dev` deployment (separate Cloudflare account) needs its own redeploy.
+
+### Testing
+
+- PHP lint clean on the rewritten `settings.php`.
+- Local Moodle DB upgrade is a no-op (no schema changes — settings keys unchanged, only registration order moved).
+- Validator suite 30 of 30 pass.
+- Live admin page (`/admin/category.php?category=local_ai_course_assistant`) renders 389KB of HTML with the "Pedagogy defaults" heading appearing once in its new Engagement neighbourhood and no fatal/exception output.
+- Heading count: 25 (was 26 with the mastery duplicate).
+
+Plugin version `2026042921`, release `4.5.1`. No DB migration. No new strings.
+
 ## v4.5.0 (2026-04-29)
 
 Site-wide defaults for every pedagogy feature. Admins can now flip mastery, Socratic mode, worked examples, flashcards, the Python sandbox, or essay feedback on for every course in one place — no more clicking through course-by-course. Per-course overrides remain authoritative when set.
