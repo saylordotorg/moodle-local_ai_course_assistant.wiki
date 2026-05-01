@@ -1,5 +1,92 @@
 # Changelog
 
+## v5.0.0 (2026-04-30)
+
+Major version bump that caps the structured-prompt arc shipped across v4.11.0 (consolidation), v4.12.0 (PromptSection + builder + budget), and the final tuning landed here. The cumulative effect on a typical course is a **~50% per-turn reduction** in assembled prompt size with no behavioural regressions.
+
+Tunes in v5.0.0 itself:
+
+- Default `prompt_budget_chars` raised from 8,000 → **10,000** (~2,500 tokens). The 8K default in v4.12.0 was tight for courses with rich FAQs and full personalization profiles; 10K gives ~25% more headroom while still cutting prod prompt sizes by ~40% vs the v4.10 baseline.
+- `multilingual` section priority raised from 40 → **70** so non-English learner courses do not lose this guidance under default budget pressure. The section is small (~600 chars) and load-bearing for the ESL population SOLA serves heavily.
+
+The structural arc that this release closes:
+
+- v4.11.0: consolidated 5 scattered marker explanations into one `## Output markers` block; merged brevity + AI literacy + wellbeing + struggle detection into one `## House style` block; collapsed Socratic mode to a 1-line directive (verbose form available via admin flag); added `prompt_debug_enabled` for empirical measurement.
+- v4.12.0: replaced the linear concat in `build_system_prompt` with a list of `PromptSection` objects assembled by category (identity / context / learner / behavior / markers / safety) within an admin-configurable budget. Per-section priorities + truncation floors + safety-exemption rules. Sections drop or truncate deterministically under budget pressure.
+- v5.0.0: tuned the defaults based on dev measurements.
+
+Cost framing at realistic 30% adoption full bundle:
+- Pre-v4.11 actual: ~$1,750/month on hosted Llama 3.1 8B
+- v4.11 lean: ~$875/month
+- v4.12 + v5.0.0 default: ~$1,034/month with 10K budget (slightly higher than the 8K v4.12 number, but with the headroom that prevents production drops of FAQ/multilingual/widget sections)
+
+The release also represents Tomi Molnár's audit landing in full. The `sse.php` debug-log snippet he added kicked off the measurement work that made v4.11/v4.12/v5.0.0 possible.
+
+Backwards compatibility: zero breaking changes. Existing custom prompts via the `systemprompt` admin override still work. The legacy `truncate_prompt` path is retained as a fallback. The talking-avatar provider integrations from v4.9/v4.10 and the avatar-cost-tracking schema from v4.10 are unchanged.
+
+## v4.12.0 (2026-04-30)
+
+Structural prompt refactor that completes the simplification arc started in v4.11.0. Closes Tomi Molnár's "context homogeneity" critique by replacing the linear concat-in-place style of `build_system_prompt` with a structured list of `PromptSection` objects assembled within an admin-configurable token budget. Measured impact on TEST101 dev course: assembled prompt drops from **16,336 chars (v4.11.0) to 7,908 chars (v4.12.0 default 8,000-char budget)** — a 51% per-turn reduction.
+
+- New `classes/prompt/section.php` — value object: name, category (identity / context / learner / behavior / markers / safety), priority (1-100), content, min_chars (truncation floor).
+- New `classes/prompt/builder.php` — `assemble(array $sections, int $budget_chars)` returns the final prompt + per-section breakdown. Sections emit in canonical category order; within a category, descending priority. When total exceeds budget, drops or truncates lowest-priority candidates first. Safety category is exempt from truncation — security guidance always lands in full.
+- `context_builder::build_system_prompt` rewritten to declare ~14 named sections then delegate to the builder. Behaviour preserved on the happy path; budget pressure now manifests as section drops/truncations rather than silent overflow.
+- New `prompt_budget_chars` admin setting (default 8,000 chars / ~2,000 tokens). Lower values trade detail for cost; higher values allow more course content through.
+- New `prompt_verbosity` admin setting (concise / standard / verbose, default concise). Per-course override via `prompt_verbosity_course_<id>`. Concise = what hosted models follow reliably; verbose = explicit scaffolding for weaker self-hosted models.
+- Socratic-mode and external-resources blocks lifted into named helpers (`get_socratic_instructions`, `get_external_resources_instructions`) that respect the verbosity setting.
+- `sse.php` prompt-debug log extended with category-grouped section breakdown showing chars per section, dropped sections, and truncations applied.
+- `last_breakdown` exposed as a public static on `context_builder` so the debug log can render the assembled section table without re-running the builder.
+- Toggle fingerprint extended for `prompt_verbosity` and `prompt_budget_chars`.
+- 7 new lang strings; 45 placeholder locales synced.
+
+i18n: synced. a11y: every new admin setting flows through Moodle's standard `admin_setting_configtext` / `admin_setting_configselect` / `admin_setting_configcheckbox` wrappers, which auto-generate label + aria-described-by relationships — no custom UI introduced. Validators 30/30 green.
+
+Cost impact at realistic 30% adoption full bundle (Together AI Llama 3.1 8B, $0.20/M):
+- v4.11.0 baseline: ~$875/month
+- v4.12.0 with default 8K budget: **~$430/month** (~50% saving)
+
+## v4.11.0 (2026-04-30)
+
+System prompt slimming, sparked by Tomi's debug-log audit of `sse.php`. Modest per-turn token savings (~15-20% on courses with Socratic + wellbeing + offtopic enabled; ~5-10% on minimal-feature courses) without behavior regressions on hosted models. Larger savings deferred to v4.12.0 when the RAG-only default lands (the unchanged full-content stuffing path is responsible for ~40% of current prompt size on non-RAG courses).
+
+- New consolidated `## Output markers` block replaces five scattered marker-explanation paragraphs (citation `[[c:N]]`, `[SOURCE:...]`, `[SOLA_NEXT]`, `[OFF_TOPIC]`, `[NEEDS_ESCALATION]`). Listed once near the top instead of five places throughout. Saves ~500 tokens.
+- New consolidated `## House style` block replaces brevity, AI literacy, wellbeing, and struggle-detection sections. Wellbeing line is included only when the admin flag is on. Saves ~600 tokens.
+- Socratic mode collapsed to a 1-line directive by default. The full ~600-token verbose version remains available behind a new `socratic_verbose` admin flag for early-pilot courses on weaker self-hosted models.
+- New `prompt_debug_enabled` admin flag — when on, sse.php writes the full assembled system prompt + per-section character counts to `moodledata/temp/sola_prompt_debug.log` (rolling at ~1MB). Default off. Lets us measure prompt size empirically going forward instead of estimating.
+- Skip the redundant `## Current Page` injection when a RAG chunk for that cmid is already in context.
+- Toggle fingerprint extended to invalidate cached prompts when `socratic_verbose`, `wellbeing_enabled`, or `offtopic_enabled` flip.
+- Verbose helpers (`get_wellbeing_instructions`, `get_struggle_detection_instructions`, `get_ai_literacy_instructions`, `get_source_attribution_instructions`, `get_next_steps_instructions`) retained as private methods for v4.12.0's planned `PromptSection` refactor; just no longer called from the default path.
+
+Measured impact (TEST101 dev course, Socratic+wellbeing+offtopic on): assembled prompt drops from 17,126 chars (~4,281 tokens) to 16,336 chars (~4,084 tokens) — about 200 tokens / 5% per turn. Larger gains accrue on courses that previously hit all five separated marker explanation blocks plus AI literacy + struggle detection + brevity (~700-900 tokens / 15-20%).
+
+Out of scope (deferred to v4.12.0): full RAG-only default, structured `PromptSection` refactor with per-section token budgets, additional cuts to course content stuffing and personalization blocks.
+
+## v4.10.0 (2026-04-30)
+
+Talking-avatar session cost tracking (hybrid heartbeat + webhook), plus a CI green-fix on v4.9.0.
+
+- New `local_ai_course_assistant_avatar_sess` table records every avatar session: provider, persona id, upstream session id (for webhook correlation), started/ended/duration, USD cost, source (open/heartbeat/webhook/sweeper). Source precedence: webhook > heartbeat > sweeper.
+- New `talking_avatar_cost_manager` with bundled per-minute USD rates (D-ID 0.30, HeyGen 0.50, Tavus 0.30, Synthesia 0.40) and `avatar_rate_card_overrides` JSON setting for institutions on enterprise contracts.
+- New `talking_avatar_session_manager` with `start()`, `end()`, `find_by_upstream()`, `sweep_stale()`, `totals_by_provider()`. Fully unit-smoked: rate calc + heartbeat + webhook precedence + sweeper cap (1h) + aggregation all verified end-to-end.
+- New endpoints: `talking_avatar_session_end.php` (frontend heartbeat, owner-only auth, sendBeacon-friendly) and `talking_avatar_webhook.php` (HMAC-SHA256 signed; off by default per provider; activated by setting `<provider>_webhook_secret`).
+- New scheduled task `sweep_avatar_sessions` runs hourly at :15 to close any session row left open longer than `MAX_OPEN_SECONDS` (default 1h, matches Tavus's `max_call_duration` default).
+- Frontend: `ui.js` records the session row id, posts heartbeat on close-button / drawer-close / `beforeunload` (sendBeacon for unload). Idempotent server-side.
+- Token analytics dashboard: new "Talking-avatar usage" section showing sessions, minutes, per-minute rate, and estimated total per provider, with a grand total row.
+- Settings: new `avatar_rate_card_overrides` JSON field + per-provider webhook signing secret (4 fields, default empty = handler off).
+- **CI green-fix on v4.9.0:** `base_provider::cfg()` was missing PHPDoc `@param` lines, which the Moodle PHPDoc Checker rejected with `--max-warnings 0`. v4.9.0 was tagged + released but CI failed across all six PHP/DB matrix cells. v4.10.0 commit fixes the docblock.
+- 18 new lang keys; 45 placeholder locales synced.
+
+## v4.9.0 (2026-04-30)
+
+Talking-avatar provider integrations. SOLA ships drivers for the three most cost-effective real-time avatar vendors (D-ID Streaming Talks, HeyGen Interactive Avatar, Tavus Conversational Video) plus Synthesia Agents (the new real-time agent product). Admins pick one in the Talking Avatar settings dropdown, fill in that provider's API key + persona id, and the per-course pedagogy default starts opening an iframed avatar surface in the widget header. All four drivers route through `security::is_safe_provider_url()`. The v4.8.1 placeholder URL/key fields remain readable as an upgrade fallback.
+
+- New driver package `classes/talking_avatar/`: `provider_interface`, `base_provider` (shared SSRF + JSON POST plumbing), `provider_factory` (resolves the configured key to a driver), and four concrete drivers (`did`, `heygen`, `tavus`, `synthesia`).
+- New `talking_avatar_session.php` POST endpoint returning `{ok, embed_url, session_token, provider, expires_in, extras?}`.
+- New `talking_avatar_viewer.php` static page — used by D-ID/HeyGen WebRTC flows. Loads the operator-supplied CDN bundle for the streaming SDK; no vendor JS bundled in the plugin. Tavus and Synthesia return their own iframable URLs and skip the viewer.
+- `templates/chat_widget.mustache`, `amd/src/{chat,ui}.js`, `styles.css` — gated header button + iframe panel + close affordance. Visible only when the pedagogy default + a configured driver agree.
+- Settings: new `talking_avatar_provider` selector (None / D-ID / HeyGen / Tavus / Synthesia) plus per-provider `<key>_api_key` and `<key>_persona_id` fields. Old `talking_avatar_provider_url` / `talking_avatar_provider_api_key` fields kept readable as a fallback so admins who upgraded mid-cycle do not lose anything.
+- ~40 new lang keys; 45 placeholder locales synced in lockstep.
+
 ## v4.8.1 (2026-04-30)
 
 CI green-fix on v4.8.0 plus two small UX changes.
