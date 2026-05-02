@@ -14,6 +14,13 @@ Major version bump that caps the structured-prompt arc and incorporates the seco
 - `speech.js getLang()` falls back to Moodle session language (`M.cfg.language`) before `navigator.language`. Addresses the UT finding where a learner with Moodle UI in English saw SOLA respond in Spanish because `navigator.language` was `es-*` on their device.
 - `get_multilingual_instructions()` strengthened: when an explicit lang is set, the directive now overrides not just user input language but also any prior conversation-history language. Addresses the UT finding where switching the chat to English mid-session reverted to Spanish on the next off-topic turn.
 
+**Theme 4 — Clear-button + page-grounding (Tomi UT round 2):**
+
+- `chat.js handleClear()` now calls `Repo.clearHistory(courseId)` server-side before the local UI wipe. Previously the Clear button only wiped the visible drawer; the conversation persisted in the DB and old turns kept being included in subsequent prompts — leading to the "still see Garfield in the chats" bug Tomi reported even after clicking Clear.
+- New **`current_page_content`** section (CONTEXT category, priority 95) folded into the structured assembly. Replaces the post-cache page-content injection that lived in `sse.php`; the strengthened directive ("**Page-grounded answer required.** ... The page content takes precedence over your prior conversation turns and over any persona styling.") now lives next to the content itself.
+- **Persona carve-out** added to `get_security_instructions`: persona styling, coaching tone, and conversational character MUST NOT override factual answering of course-content questions. Addresses the case where a customised system-prompt persona was deflecting legitimate page-grounded questions instead of answering from the page.
+- Default `prompt_budget_chars` raised 10,000 → **12,000** (~3,000 tokens) to give the new page-content section headroom alongside personalization + multilingual + topic_focus. Code-level fallback updated to match.
+
 **Theme 2 — topic focus + conversation memory (Tomi feedback round 2):**
 
 - New **`topic_focus`** section (LEARNER category, priority 80). Replaces the legacy informational `## Current Page` post-cache injection with a directional `## Current focus` section that names the chapter the learner is on, tells the model to prioritise it, and adds the explicit redirect rule ("if they ask about a different chapter, briefly answer then steer back"). Carved out so basic clarifying questions, term definitions, and follow-ups to the model's own prior answer don't trigger over-eager redirects.
