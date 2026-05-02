@@ -1,39 +1,46 @@
 # Changelog
 
-## v5.0.1 (2026-05-02)
+## v5.0.0 (2026-05-02)
 
-Two new prompt sections in response to Tomi Molnár's follow-up feedback on v5.0.0. Both are additive, no schema changes, drop-in for the Monday prod deploy window.
+Major version bump that caps the structured-prompt arc and incorporates the second round of Tomi Molnár's audit feedback. Two top-line themes:
 
-- **`topic_focus`** (LEARNER category, priority 80): replaces the legacy informational `## Current Page` post-cache injection with a directional `## Current focus` section that names the chapter the learner is on, tells the model to prioritise it, and adds the explicit redirect rule ("if they ask about a different chapter, briefly answer then steer back"). Carved out to avoid redirecting on legitimate clarifying questions, term definitions, or follow-ups to the model's own prior answer. Empty string from the helper when no pagetitle is provided — section is simply omitted.
-- **`memory_handling`** (BEHAVIOR category, priority 60): explicit rules for how the model should use conversation history. Build on prior turns, acknowledge what's already been covered, do NOT promise to remember new facts past the 50-turn cap, do NOT claim to remember between sessions (cross-session memory lives in the Student Learning Profile), treat empty history as a clean reset.
-- Cache key extended to include `pageid` so per-page topic_focus sections flow through the structured assembly cleanly. Increases cache fragmentation by ~50× per (course, user, lang) but the assembled prompts are small.
+**Theme 1 — structural prompt refactor (continued from v4.11/v4.12):**
+
+- Default `prompt_budget_chars` set at **10,000** (~2,500 tokens), tuned up from the v4.12.0 8K default after dev measurements showed FAQ + multilingual sections dropping unnecessarily.
+- `multilingual` section priority raised to **70** so non-English learner courses do not lose this guidance under default budget pressure.
+
+**Theme 2 — topic focus + conversation memory (Tomi feedback round 2):**
+
+- New **`topic_focus`** section (LEARNER category, priority 80). Replaces the legacy informational `## Current Page` post-cache injection with a directional `## Current focus` section that names the chapter the learner is on, tells the model to prioritise it, and adds the explicit redirect rule ("if they ask about a different chapter, briefly answer then steer back"). Carved out so basic clarifying questions, term definitions, and follow-ups to the model's own prior answer don't trigger over-eager redirects.
+- New **`memory_handling`** section (BEHAVIOR category, priority 60). Explicit rules for how the model should use conversation history: build on prior turns, acknowledge what's already been covered, don't promise persistence past the 50-turn cap, don't claim cross-session memory (that lives in the Student Learning Profile), recognise empty history as a clean reset.
+- Cache key extended with `pageid` so per-page topic_focus sections flow through the structured assembly cleanly.
 - Legacy post-cache `## Current Page` injection removed (subsumed by topic_focus).
 
-Closes the second pass of the Tomi audit. The first pass became v4.11/v4.12/v5.0; this is the targeted polish addressing the two specific gaps he flagged after seeing v5.0.0.
-
-## v5.0.0 (2026-04-30)
-
-Major version bump that caps the structured-prompt arc shipped across v4.11.0 (consolidation), v4.12.0 (PromptSection + builder + budget), and the final tuning landed here. The cumulative effect on a typical course is a **~50% per-turn reduction** in assembled prompt size with no behavioural regressions.
-
-Tunes in v5.0.0 itself:
-
-- Default `prompt_budget_chars` raised from 8,000 → **10,000** (~2,500 tokens). The 8K default in v4.12.0 was tight for courses with rich FAQs and full personalization profiles; 10K gives ~25% more headroom while still cutting prod prompt sizes by ~40% vs the v4.10 baseline.
-- `multilingual` section priority raised from 40 → **70** so non-English learner courses do not lose this guidance under default budget pressure. The section is small (~600 chars) and load-bearing for the ESL population SOLA serves heavily.
-
-The structural arc that this release closes:
+**The structural arc this release closes:**
 
 - v4.11.0: consolidated 5 scattered marker explanations into one `## Output markers` block; merged brevity + AI literacy + wellbeing + struggle detection into one `## House style` block; collapsed Socratic mode to a 1-line directive (verbose form available via admin flag); added `prompt_debug_enabled` for empirical measurement.
 - v4.12.0: replaced the linear concat in `build_system_prompt` with a list of `PromptSection` objects assembled by category (identity / context / learner / behavior / markers / safety) within an admin-configurable budget. Per-section priorities + truncation floors + safety-exemption rules. Sections drop or truncate deterministically under budget pressure.
-- v5.0.0: tuned the defaults based on dev measurements.
+- v4.12.1: tuned the budget + multilingual priority based on dev measurements.
+- v5.0.0: closed the audit with topic_focus + memory_handling, the two gaps Tomi flagged after seeing v4.12.x.
 
-Cost framing at realistic 30% adoption full bundle:
-- Pre-v4.11 actual: ~$1,750/month on hosted Llama 3.1 8B
-- v4.11 lean: ~$875/month
-- v4.12 + v5.0.0 default: ~$1,034/month with 10K budget (slightly higher than the 8K v4.12 number, but with the headroom that prevents production drops of FAQ/multilingual/widget sections)
+**Cost framing at realistic 30% adoption full bundle:**
 
-The release also represents Tomi Molnár's audit landing in full. The `sse.php` debug-log snippet he added kicked off the measurement work that made v4.11/v4.12/v5.0.0 possible.
+- Pre-v4.11 baseline: ~$1,750/month on hosted Llama 3.1 8B
+- v5.0.0 default (10K budget, with topic_focus + memory_handling): ~$1,100/month
 
-Backwards compatibility: zero breaking changes. Existing custom prompts via the `systemprompt` admin override still work. The legacy `truncate_prompt` path is retained as a fallback. The talking-avatar provider integrations from v4.9/v4.10 and the avatar-cost-tracking schema from v4.10 are unchanged.
+**Backwards compatibility:** zero breaking changes. Existing custom prompts via the `systemprompt` admin override still work. The talking-avatar provider integrations from v4.9/v4.10 and avatar-cost-tracking schema from v4.10 are unchanged.
+
+The release represents Tomi Molnár's audit landing in full. The `sse.php` debug-log snippet he added kicked off the measurement work; his round-2 feedback drove the topic_focus + memory_handling additions.
+
+## v4.12.1 (2026-04-30)
+
+Tunes on top of v4.12.0:
+
+- Default `prompt_budget_chars` raised from 8,000 → **10,000** (~2,500 tokens). The 8K default in v4.12.0 was tight for courses with rich FAQs and full personalization profiles; 10K gives ~25% more headroom while still cutting prod prompt sizes by ~40% vs the v4.10 baseline.
+- `multilingual` section priority raised from 40 → **70** so non-English learner courses do not lose this guidance under default budget pressure.
+- Code-level fallback in `build_system_prompt` updated 8000 → 10000 to match the new settings.php default.
+
+Originally tagged v5.0.0; re-tagged as v4.12.1 on 2026-05-02 when the topic_focus + memory_handling work folded into the v5.0.0 milestone.
 
 ## v4.12.0 (2026-04-30)
 
