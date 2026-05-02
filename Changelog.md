@@ -14,6 +14,13 @@ Major version bump that caps the structured-prompt arc and incorporates the seco
 - `speech.js getLang()` falls back to Moodle session language (`M.cfg.language`) before `navigator.language`. Addresses the UT finding where a learner with Moodle UI in English saw SOLA respond in Spanish because `navigator.language` was `es-*` on their device.
 - `get_multilingual_instructions()` strengthened: when an explicit lang is set, the directive now overrides not just user input language but also any prior conversation-history language. Addresses the UT finding where switching the chat to English mid-session reverted to Spanish on the next off-topic turn.
 
+**Theme 5 — prompt metrics + budget recommendation + Together rate card:**
+
+- New `prompt_metrics_logger` writes one JSON line per chat turn to `moodledata/sola_prompt_metrics/YYYY-MM-DD.log` (rolling, 7-day retention; no PII, just per-section char counts). Default on; admin-disableable via `prompt_metrics_enabled`.
+- New admin page `/local/ai_course_assistant/prompt_metrics.php` aggregates the last 7 days for per-category averages, surfaces a budget recommendation, and offers a one-click "Apply recommendation" button.
+- New `prompt_budget_auto_tune` admin flag (default off): when on, a daily cron task (03:20 server time) auto-applies the recommendation. The recommendation always shows on the page; auto-apply is opt-in.
+- LLM rate card extended with Together AI Llama 3.1 8B / 70B / 405B Instruct Turbo (Saylor's chosen production model is `meta-llama/Llama-3.1-8B-Instruct-Turbo` at $0.18/M flat).
+
 **Theme 4 — Clear-button + page-grounding (Tomi UT round 2):**
 
 - `chat.js handleClear()` now calls `Repo.clearHistory(courseId)` server-side before the local UI wipe. Previously the Clear button only wiped the visible drawer; the conversation persisted in the DB and old turns kept being included in subsequent prompts — leading to the "still see Garfield in the chats" bug Tomi reported even after clicking Clear.
