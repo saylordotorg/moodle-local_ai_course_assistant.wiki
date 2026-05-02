@@ -1,5 +1,16 @@
 # Changelog
 
+## v5.0.1 (2026-05-02)
+
+Two new prompt sections in response to Tomi Molnár's follow-up feedback on v5.0.0. Both are additive, no schema changes, drop-in for the Monday prod deploy window.
+
+- **`topic_focus`** (LEARNER category, priority 80): replaces the legacy informational `## Current Page` post-cache injection with a directional `## Current focus` section that names the chapter the learner is on, tells the model to prioritise it, and adds the explicit redirect rule ("if they ask about a different chapter, briefly answer then steer back"). Carved out to avoid redirecting on legitimate clarifying questions, term definitions, or follow-ups to the model's own prior answer. Empty string from the helper when no pagetitle is provided — section is simply omitted.
+- **`memory_handling`** (BEHAVIOR category, priority 60): explicit rules for how the model should use conversation history. Build on prior turns, acknowledge what's already been covered, do NOT promise to remember new facts past the 50-turn cap, do NOT claim to remember between sessions (cross-session memory lives in the Student Learning Profile), treat empty history as a clean reset.
+- Cache key extended to include `pageid` so per-page topic_focus sections flow through the structured assembly cleanly. Increases cache fragmentation by ~50× per (course, user, lang) but the assembled prompts are small.
+- Legacy post-cache `## Current Page` injection removed (subsumed by topic_focus).
+
+Closes the second pass of the Tomi audit. The first pass became v4.11/v4.12/v5.0; this is the targeted polish addressing the two specific gaps he flagged after seeing v5.0.0.
+
 ## v5.0.0 (2026-04-30)
 
 Major version bump that caps the structured-prompt arc shipped across v4.11.0 (consolidation), v4.12.0 (PromptSection + builder + budget), and the final tuning landed here. The cumulative effect on a typical course is a **~50% per-turn reduction** in assembled prompt size with no behavioural regressions.
