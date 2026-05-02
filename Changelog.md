@@ -9,6 +9,11 @@ Major version bump that caps the structured-prompt arc and incorporates the seco
 - Default `prompt_budget_chars` set at **10,000** (~2,500 tokens), tuned up from the v4.12.0 8K default after dev measurements showed FAQ + multilingual sections dropping unnecessarily.
 - `multilingual` section priority raised to **70** so non-English learner courses do not lose this guidance under default budget pressure.
 
+**Theme 3 — language fixes (Thelma UT re-audit):**
+
+- `speech.js getLang()` falls back to Moodle session language (`M.cfg.language`) before `navigator.language`. Addresses the UT finding where a learner with Moodle UI in English saw SOLA respond in Spanish because `navigator.language` was `es-*` on their device.
+- `get_multilingual_instructions()` strengthened: when an explicit lang is set, the directive now overrides not just user input language but also any prior conversation-history language. Addresses the UT finding where switching the chat to English mid-session reverted to Spanish on the next off-topic turn.
+
 **Theme 2 — topic focus + conversation memory (Tomi feedback round 2):**
 
 - New **`topic_focus`** section (LEARNER category, priority 80). Replaces the legacy informational `## Current Page` post-cache injection with a directional `## Current focus` section that names the chapter the learner is on, tells the model to prioritise it, and adds the explicit redirect rule ("if they ask about a different chapter, briefly answer then steer back"). Carved out so basic clarifying questions, term definitions, and follow-ups to the model's own prior answer don't trigger over-eager redirects.
