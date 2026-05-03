@@ -21,6 +21,11 @@ Major version bump that caps the structured-prompt arc and incorporates the seco
 - New `prompt_budget_auto_tune` admin flag (default off): when on, a daily cron task (03:20 server time) auto-applies the recommendation. The recommendation always shows on the page; auto-apply is opt-in.
 - LLM rate card extended with Together AI Llama 3.1 8B / 70B / 405B Instruct Turbo (Saylor's chosen production model is `meta-llama/Llama-3.1-8B-Instruct-Turbo` at $0.18/M flat).
 
+**Theme 6 — final-prompt logging + page-grounding recency (Tomi UT round 3):**
+
+- `prompt_debug_enabled` log now writes the **full payload** the model receives this turn: assembled system prompt + per-section breakdown + conversation history array + the current user message + attachment metadata. The previous form dumped only the system prompt, which hid history-driven drift (the kind that made "Garfield" leak into answers from prior turns).
+- New **`page_grounding_reminder`** SAFETY-tail section (priority 50). The page content + first directive still sit at CONTEXT priority 95, but chat-tuned LLMs over-weight the *first* instruction (the admin systemprompt persona at IDENTITY 100). Re-emitting just the directive at the very end of the prompt makes recency bias work in our favour, so a heavy persona no longer overrides page-grounded answering.
+
 **Theme 4 — Clear-button + page-grounding (Tomi UT round 2):**
 
 - `chat.js handleClear()` now calls `Repo.clearHistory(courseId)` server-side before the local UI wipe. Previously the Clear button only wiped the visible drawer; the conversation persisted in the DB and old turns kept being included in subsequent prompts — leading to the "still see Garfield in the chats" bug Tomi reported even after clicking Clear.
