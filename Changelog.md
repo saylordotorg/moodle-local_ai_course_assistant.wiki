@@ -1,5 +1,14 @@
 # Changelog
 
+## v5.1.3 (2026-05-04)
+
+Hotfix release. Voice mode was returning the generic Moodle error "Invalid response value detected" on every attempt to start a realtime conversation.
+
+- **Fixed**: `get_realtime_token::execute_returns` declared the `endpoint` field as `PARAM_URL`. Both supported providers (OpenAI Realtime and the xAI proxy) return `wss://` URLs, and Moodle's webservice cleaner rejects `wss://` for `PARAM_URL`. The xAI proxy form additionally carries a JWT in its query string, which compounds the validation failure. The webservice layer raised "Invalid response value detected" before the JS client ever saw the response, so voice mode never opened. The endpoint is server-generated, not user input, so `PARAM_RAW` is the correct type.
+- Verified post-fix with `core_external\external_api::clean_returnvalue` against both an OpenAI `wss://api.openai.com/v1/realtime?model=gpt-realtime-mini` URL and an xAI proxy `wss://...?token=<JWT>` URL — both now validate cleanly.
+
+Drop-in upgrade from v5.1.2. No setting changes, no schema changes, no behavioural changes outside the voice path.
+
 ## v5.1.2 (2026-05-04)
 
 Hotfix release. Two TTS fixes that together eliminate the "read aloud takes 30 seconds to start" symptom Tom reported.
