@@ -21,6 +21,12 @@ Major version bump that caps the structured-prompt arc and incorporates the seco
 - New `prompt_budget_auto_tune` admin flag (default off): when on, a daily cron task (03:20 server time) auto-applies the recommendation. The recommendation always shows on the page; auto-apply is opt-in.
 - LLM rate card extended with Together AI Llama 3.1 8B / 70B / 405B Instruct Turbo (Saylor's chosen production model is `meta-llama/Llama-3.1-8B-Instruct-Turbo` at $0.18/M flat).
 
+**Theme 14 — couple page-grounding reminder to page-content section (Tomi UT round 7 follow-up, patch 14):**
+
+- The SAFETY-tail `page_grounding_reminder` (priority 50) is exempt from budget pressure. Under heavy budget pressure (e.g. an admin's customized System Prompt Template that consumes most of the budget), the CONTEXT-priority `current_page_content` could be dropped while the reminder stayed. The reminder then told the model "quote from the passage above" with no passage in the prompt — the model correctly refused with "I cannot help" and the learner saw an unhelpful answer.
+- Fix: post-assembly check in `context_builder::build_system_prompt`. If the breakdown shows the reminder landed but the page content did not, reassemble without the reminder. Frees ~386 chars of budget for other sections too. Verified locally with both default and heavy admin systemprompt scenarios.
+- Underlying root cause for "no page context in prompt" reports remains the over-long admin System Prompt Template; admins should reset to default or raise `prompt_budget_chars`.
+
 **Theme 13 — debug viewer badge bug (Tomi UT round 7, patch 13):**
 
 - The "page content" badge in the prompt debug log viewer was a false-positive trap. The original (patch 10) regex matched the `current_page_content` section name appearing anywhere in the breakdown text — so a section with `[DROPPED]` still produced a green badge, exactly the case Tomi hit when his admin's tight prompt budget dropped the page section under budget pressure. The viewer reported "yes you have page context" while the model received nothing.
