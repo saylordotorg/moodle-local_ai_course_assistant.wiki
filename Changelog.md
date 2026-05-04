@@ -21,6 +21,11 @@ Major version bump that caps the structured-prompt arc and incorporates the seco
 - New `prompt_budget_auto_tune` admin flag (default off): when on, a daily cron task (03:20 server time) auto-applies the recommendation. The recommendation always shows on the page; auto-apply is opt-in.
 - LLM rate card extended with Together AI Llama 3.1 8B / 70B / 405B Instruct Turbo (Saylor's chosen production model is `meta-llama/Llama-3.1-8B-Instruct-Turbo` at $0.18/M flat).
 
+**Theme 9 — system-prompt authority over history (Tomi UT round 5, patch 9):**
+
+- New SAFETY-priority rule in `get_security_instructions()` declaring that the model's identity, persona, and tone are defined by the current system prompt, not by prior responses in conversation history. If history shows a persona that contradicts the current rules, treat it as stale drift and respond from the current rules.
+- Triggered by Tomi's UT round 5: he reset a heavy "Garfield EN" custom system-prompt template back to the default, then sent a new message — and the chat kept emitting Garfield because the conversation history still held ~6 prior assistant turns in that voice. The Clear button is the operational fix (wipes server-side history), but on its own the model would carry the persona pattern until the 50-turn cap rolled it off. This rule makes drift fade naturally instead.
+
 **Theme 8 — output cleanliness rule (Tomi UT round 4, patch 8):**
 
 - New SAFETY-priority rule in `get_security_instructions()` forbidding planning preambles ("Okay, let's respond to ..."), labelled wrappers ("Assistant Response:", "Final Answer:"), meta-commentary blocks ("Explanation of Choices:"), and any narration of the model's own reasoning. The rule explicitly overrides custom system prompts that ask for a structured "reasoning then answer" format.
