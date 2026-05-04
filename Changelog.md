@@ -1,5 +1,12 @@
 # Changelog
 
+## v5.1.1 (2026-05-04)
+
+Hotfix release.
+
+- Fixed: the privacy acceptance banner was rendering the literal `{$a->product}` placeholder text in its heading instead of the brand name. Root cause: `hook_callbacks.php` passed `branding::short_name()` to `get_string` as a bare string, but the lang string uses `{$a->product}` (object-property substitution). Moodle's `get_string` leaves the placeholder unsubstituted in that mismatch. Fixed by passing an object with a `product` property — same shape `consent_body` already uses in the same call site. All 46 lang files already had the correct `{$a->product}` template.
+- No other code or behavioural changes. Drop-in upgrade from v5.1.0.
+
 ## v5.1.0 (2026-05-04)
 
 Minor release adding one admin setting in response to feedback from Tomi Molnár about prompt size on cost-sensitive deployments. Code change is small and isolated; default behaviour is unchanged.
