@@ -1,5 +1,14 @@
 # Changelog
 
+## v5.1.2 (2026-05-04)
+
+Hotfix release. Two TTS fixes that together eliminate the "read aloud takes 30 seconds to start" symptom Tom reported.
+
+- **Fixed**: chunked TTS path was silently broken by a function-name typo (`getOrCreateAudioContext` referenced where `getOrCreateAudioCtx` is defined). Every long-text read-aloud click threw a ReferenceError and either died or fell back to browser TTS, which on Chrome desktop can take 30+ seconds to initialize voices on first use. Renamed the references to match the helper definition; chunked path now works as designed (time-to-first-audio drops from 10-20s to 1-3s on long responses).
+- **Added**: visible loading state on the speak button. Pulses gently between dim and full opacity from the moment the button is clicked until first audio actually plays. Reduced-motion users get a static dim instead of a pulse. Cleared on play start, on stop, and on error so the indicator never gets stuck.
+
+Drop-in upgrade from v5.1.1. No setting changes, no schema changes.
+
 ## v5.1.1 (2026-05-04)
 
 Hotfix release.
