@@ -21,6 +21,11 @@ Major version bump that caps the structured-prompt arc and incorporates the seco
 - New `prompt_budget_auto_tune` admin flag (default off): when on, a daily cron task (03:20 server time) auto-applies the recommendation. The recommendation always shows on the page; auto-apply is opt-in.
 - LLM rate card extended with Together AI Llama 3.1 8B / 70B / 405B Instruct Turbo (Saylor's chosen production model is `meta-llama/Llama-3.1-8B-Instruct-Turbo` at $0.18/M flat).
 
+**Theme 8 — output cleanliness rule (Tomi UT round 4, patch 8):**
+
+- New SAFETY-priority rule in `get_security_instructions()` forbidding planning preambles ("Okay, let's respond to ..."), labelled wrappers ("Assistant Response:", "Final Answer:"), meta-commentary blocks ("Explanation of Choices:"), and any narration of the model's own reasoning. The rule explicitly overrides custom system prompts that ask for a structured "reasoning then answer" format.
+- Triggered by an admin-customised "Garfield EN" persona template Tomi was testing with — the transcript showed every assistant turn emitting its full chain-of-thought scaffolding directly to the learner. The persona carve-out shipped in patch 6 only fires for course-content questions, so small talk like "good morning" was leaving the meta-commentary unchecked. This rule plugs that gap.
+
 **Theme 7 — multi-LLM provider UX (provider audit, patch 7):**
 
 - Together AI is now a first-class chat provider, not just a rate-card entry. New `together_provider` class extends the OpenAI-compatible base, default model `meta-llama/Llama-3.1-8B-Instruct-Turbo` (Saylor's prod chat model at $0.18/M flat), default base URL `https://api.together.xyz`. Wired into the chat provider dropdown, the LLM-comparison admin picker, the factory dispatch in `base_provider::instantiate`, and propagated to all 46 language files.
