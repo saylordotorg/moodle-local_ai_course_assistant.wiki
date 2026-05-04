@@ -1,5 +1,14 @@
 # Changelog
 
+## v5.1.4 (2026-05-04)
+
+Two small UX/quality fixes.
+
+- **Fixed: SOLA_NEXT follow-up chips falling back to defaults.** The dynamic suggestion chips were silently rendering the JS-hardcoded defaults ("Tell me more / Give me an example / Quiz me on this") on most turns because smaller chat-tuned models (Llama 3.1 8B, Mistral Small, Gemma) were under-following the one-line bullet inside the `## Output markers` block. Promoted SOLA_NEXT to a SAFETY-priority output rule in `get_security_instructions` so it always lands AND sits at the recency-bias tail of the prompt where chat-tuned models pay the most attention. The MARKERS-section bullet stays in place for redundancy.
+- **Improved: Reading-level setting in the learner settings panel.** Renamed from "Reading level" to "Explanation style" with a one-line help text ("How simply should SOLA explain things? The course content stays the same — only the way SOLA explains it changes."). Three option labels rewritten to be clearer to learners: "Match the course (default)" / "Easier — short sentences, simple words (about middle-school level)" / "Plain — clear language, define any jargon (about high-school level)". Underlying behavior unchanged — same `simple` / `standard` keys flow into the SSE request and the system prompt picks them up the same way.
+
+Drop-in upgrade from v5.1.3. No setting changes, no schema changes.
+
 ## v5.1.3 (2026-05-04)
 
 Hotfix release. Voice mode was returning the generic Moodle error "Invalid response value detected" on every attempt to start a realtime conversation.
