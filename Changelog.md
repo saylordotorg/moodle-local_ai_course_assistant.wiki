@@ -1,5 +1,14 @@
 # Changelog
 
+## v5.1.5 (2026-05-04)
+
+Two small UX cleanups in the learner Settings panel.
+
+- **Fixed: settings tour referenced a non-existent section.** The first-open tour card said "The 'AI helper' section near the bottom is optional — leave it on the default if you are not sure." There has not been an "AI helper" section in the panel for several major versions; the copy was stale from a pre-v4 rename that was never updated. Rewrote the tour to be generic across the actual sections that render (Language, Coaching Style, Avatar, Accessibility, SOLA Voice, etc.) so future section renames do not falsify the tour again.
+- **Removed: duplicate "Saved Responses" section.** Bookmarked responses already surface in the Notes tab where learners can read, edit, and organise them with the same actions, so a second copy under Settings was confusing. The bookmark store APIs (`getBookmarks`, `removeBookmarkByText`) and the star toggle on each message are unchanged — Notes continues to read the same data.
+
+Drop-in upgrade from v5.1.4. No setting changes, no schema changes.
+
 ## v5.1.4 (2026-05-04)
 
 Two small UX/quality fixes.
