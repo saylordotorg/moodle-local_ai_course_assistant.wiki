@@ -21,6 +21,15 @@ Major version bump that caps the structured-prompt arc and incorporates the seco
 - New `prompt_budget_auto_tune` admin flag (default off): when on, a daily cron task (03:20 server time) auto-applies the recommendation. The recommendation always shows on the page; auto-apply is opt-in.
 - LLM rate card extended with Together AI Llama 3.1 8B / 70B / 405B Instruct Turbo (Saylor's chosen production model is `meta-llama/Llama-3.1-8B-Instruct-Turbo` at $0.18/M flat).
 
+**Theme 7 — multi-LLM provider UX (provider audit, patch 7):**
+
+- Together AI is now a first-class chat provider, not just a rate-card entry. New `together_provider` class extends the OpenAI-compatible base, default model `meta-llama/Llama-3.1-8B-Instruct-Turbo` (Saylor's prod chat model at $0.18/M flat), default base URL `https://api.together.xyz`. Wired into the chat provider dropdown, the LLM-comparison admin picker, the factory dispatch in `base_provider::instantiate`, and propagated to all 46 language files.
+- Chat / RAG / Voice settings now state their scope explicitly so admins do not have to read code to figure out what affects what:
+  - The chat provider help text now spells out that this controls chat only and that voice / TTS / STT are configured under "Voice providers (Realtime, TTS, STT)" and currently support only OpenAI or xAI.
+  - The RAG embedding provider help text now spells out that it is independent of the chat provider, that switching providers requires a re-index of every course, and that Together AI does not currently expose an embedding endpoint.
+  - The Voice providers heading now states that voice has its own provider list because only OpenAI and xAI expose Realtime / TTS / STT today, and explicitly directs Saylor sites running Together AI / Anthropic / DeepSeek / Gemini / Mistral for chat to configure at least one voice row here.
+- Analytics provider-comparison panel renamed from "AI Provider Comparison" to "Chat Provider Comparison" with help text that explicitly notes Voice and RAG comparisons are not surfaced here yet (v5.1 roadmap).
+
 **Theme 6 — final-prompt logging + page-grounding recency (Tomi UT round 3):**
 
 - `prompt_debug_enabled` log now writes the **full payload** the model receives this turn: assembled system prompt + per-section breakdown + conversation history array + the current user message + attachment metadata. The previous form dumped only the system prompt, which hid history-driven drift (the kind that made "Garfield" leak into answers from prior turns).
