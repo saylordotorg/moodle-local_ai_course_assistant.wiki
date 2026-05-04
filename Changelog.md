@@ -1,5 +1,21 @@
 # Changelog
 
+## v5.1.0 (2026-05-04)
+
+Minor release adding one admin setting in response to feedback from Tomi Molnár about prompt size on cost-sensitive deployments. Code change is small and isolated; default behaviour is unchanged.
+
+**New admin setting: `current_page_content_maxchars`**
+
+- Caps the size of the `## Current Page Content` section independently of the overall `prompt_budget_chars` budget.
+- Default 12,000 characters (matches v5.0.0 behaviour). Cost-conscious admins running paid hosted providers can clamp lower (e.g. 3,000-4,000) to reduce per-turn token spend.
+- Clamped to the range 500-12,000 in code so a misconfigured 0 or negative value cannot silently suppress the section.
+- Independent of `prompt_budget_chars`: this caps just the page section; the budget caps the whole prompt.
+- Safe for all deployments: the v5.0.0 audit cycles found that full-page injection serves learners best on page-specific questions because the model can quote the passage directly, so the default keeps that behaviour. Sites that want to trade some accuracy for lower token spend now have a knob.
+
+**Why a setting rather than smarter retrieval**
+
+Feedback was to use RAG-only retrieval instead of injecting the full page. Our v5.0.0 UT cycles showed full-page injection has materially better page-grounded accuracy than retrieval-only on short specific questions: a chunk index can miss the relevant passage in ways the structured page injection never does. RAG remains available as an *additive* layer (course-content retrieval). This setting lets admins make their own cost/accuracy trade-off rather than forcing one architectural choice on every deployment.
+
 ## v5.0.0 (2026-05-02)
 
 Major version bump that caps the structured-prompt arc and incorporates the second round of Tomi Molnár's audit feedback. Two top-line themes:
