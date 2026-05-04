@@ -21,6 +21,11 @@ Major version bump that caps the structured-prompt arc and incorporates the seco
 - New `prompt_budget_auto_tune` admin flag (default off): when on, a daily cron task (03:20 server time) auto-applies the recommendation. The recommendation always shows on the page; auto-apply is opt-in.
 - LLM rate card extended with Together AI Llama 3.1 8B / 70B / 405B Instruct Turbo (Saylor's chosen production model is `meta-llama/Llama-3.1-8B-Instruct-Turbo` at $0.18/M flat).
 
+**Theme 11 — study-plan reminder email no longer leaks "(not set)" (patch 11):**
+
+- Previously the body of the study-reminder email read "Your study plan suggests (not set) hours per week for this course" when no plan record existed for the learner — leaking a hardcoded internal placeholder into a learner-visible message.
+- Replaced with a separate `reminder:email_body_no_hours` template that omits the sentence entirely. `reminder_manager` picks the right variant based on whether the plan record exists with non-zero hours. The new string is propagated to all 46 lang files (English content as fallback; translators localise on the next sweep).
+
 **Theme 10 — prompt debug log viewer (Tomi UT round 6, patch 10):**
 
 - New admin page at `/local/ai_course_assistant/prompt_debug_view.php` that renders the rolling per-turn debug log directly in the browser. Saves admins from SSHing into the server to read `moodledata/temp/sola_prompt_debug.log` by hand.
