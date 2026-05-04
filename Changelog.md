@@ -21,6 +21,11 @@ Major version bump that caps the structured-prompt arc and incorporates the seco
 - New `prompt_budget_auto_tune` admin flag (default off): when on, a daily cron task (03:20 server time) auto-applies the recommendation. The recommendation always shows on the page; auto-apply is opt-in.
 - LLM rate card extended with Together AI Llama 3.1 8B / 70B / 405B Instruct Turbo (Saylor's chosen production model is `meta-llama/Llama-3.1-8B-Instruct-Turbo` at $0.18/M flat).
 
+**Theme 13 — debug viewer badge bug (Tomi UT round 7, patch 13):**
+
+- The "page content" badge in the prompt debug log viewer was a false-positive trap. The original (patch 10) regex matched the `current_page_content` section name appearing anywhere in the breakdown text — so a section with `[DROPPED]` still produced a green badge, exactly the case Tomi hit when his admin's tight prompt budget dropped the page section under budget pressure. The viewer reported "yes you have page context" while the model received nothing.
+- Fix: precise per-line parse with a four-state resolution per section (kept / truncated / dropped / absent). The template renders a different badge per state (green / yellow / red / light) with explanatory title attributes, so the diagnosis is unambiguous from the card header alone. Same treatment for `topic_focus`.
+
 **Theme 12 — study-plan polish (patch 12):**
 
 - **`hours_per_week` now range-validated** in `update_study_plan::execute`. Rejects values outside `[0.5, 60]` with a friendly `studyplan:hours_out_of_range` error string the chat surfaces back to the learner. Catches the "100 hours per week" fat-finger and the "168 hours per week" unit-confusion case (e.g. STT dictating in seconds). Limits exposed as `study_planner::MIN_HOURS_PER_WEEK` and `MAX_HOURS_PER_WEEK` constants.
