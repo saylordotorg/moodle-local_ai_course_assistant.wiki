@@ -21,6 +21,12 @@ Major version bump that caps the structured-prompt arc and incorporates the seco
 - New `prompt_budget_auto_tune` admin flag (default off): when on, a daily cron task (03:20 server time) auto-applies the recommendation. The recommendation always shows on the page; auto-apply is opt-in.
 - LLM rate card extended with Together AI Llama 3.1 8B / 70B / 405B Instruct Turbo (Saylor's chosen production model is `meta-llama/Llama-3.1-8B-Instruct-Turbo` at $0.18/M flat).
 
+**Theme 12 — study-plan polish (patch 12):**
+
+- **`hours_per_week` now range-validated** in `update_study_plan::execute`. Rejects values outside `[0.5, 60]` with a friendly `studyplan:hours_out_of_range` error string the chat surfaces back to the learner. Catches the "100 hours per week" fat-finger and the "168 hours per week" unit-confusion case (e.g. STT dictating in seconds). Limits exposed as `study_planner::MIN_HOURS_PER_WEEK` and `MAX_HOURS_PER_WEEK` constants.
+- **Study-tip pool moved from a hardcoded English array to lang strings** (`studytip:pomodoro`, `studytip:active_recall`, …). Eight tips, all eight reachable for translators. Non-English reminder emails now reach learners in their language instead of leaking English copy.
+- **Reminder email body now richer when preferred_days / preferred_time are set.** New `reminder:email_body_with_prefs` template renders "Your study plan: 8 hours per week, on Mon, Wed, Fri (evenings)." when those fields exist on the plan record. Falls back to the existing hours-only template, then to the no-hours template, depending on what the plan actually contains. All three propagated to the 46 language files.
+
 **Theme 11 — study-plan reminder email no longer leaks "(not set)" (patch 11):**
 
 - Previously the body of the study-reminder email read "Your study plan suggests (not set) hours per week for this course" when no plan record existed for the learner — leaking a hardcoded internal placeholder into a learner-visible message.
