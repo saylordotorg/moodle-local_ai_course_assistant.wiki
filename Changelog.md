@@ -21,6 +21,12 @@ Major version bump that caps the structured-prompt arc and incorporates the seco
 - New `prompt_budget_auto_tune` admin flag (default off): when on, a daily cron task (03:20 server time) auto-applies the recommendation. The recommendation always shows on the page; auto-apply is opt-in.
 - LLM rate card extended with Together AI Llama 3.1 8B / 70B / 405B Instruct Turbo (Saylor's chosen production model is `meta-llama/Llama-3.1-8B-Instruct-Turbo` at $0.18/M flat).
 
+**Theme 10 — prompt debug log viewer (Tomi UT round 6, patch 10):**
+
+- New admin page at `/local/ai_course_assistant/prompt_debug_view.php` that renders the rolling per-turn debug log directly in the browser. Saves admins from SSHing into the server to read `moodledata/temp/sola_prompt_debug.log` by hand.
+- Each entry renders as a collapsible card with timestamp, courseid, userid, provider, total / budget, per-section breakdown, full assembled system prompt, conversation history, current user message, and attachment metadata (when present). Quick-scan badges flag whether the `current_page_content` and `topic_focus` sections actually landed in the prompt this turn — the most common "why didn't SOLA answer about my page?" diagnosis.
+- Triggered by Tomi's UT round 6: he reported page context not appearing in the prompt and asked for the exact full prompt the AI receives. The full payload is already captured (Theme 6, patch 6), but admins without filesystem access could not see it. This page surfaces it cleanly.
+
 **Theme 9 — system-prompt authority over history (Tomi UT round 5, patch 9):**
 
 - New SAFETY-priority rule in `get_security_instructions()` declaring that the model's identity, persona, and tone are defined by the current system prompt, not by prior responses in conversation history. If history shows a persona that contradicts the current rules, treat it as stale drift and respond from the current rules.
