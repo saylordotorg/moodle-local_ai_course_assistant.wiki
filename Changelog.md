@@ -1,5 +1,25 @@
 # Changelog
 
+## v5.3.0 (2026-05-06)
+
+Empathetic communications and carryover personalisation.
+
+Three coordinated features that make SOLA feel more like a coach who listens. All three ship admin-default-OFF at the master level so a fresh install never emails or classifies until an admin opts in.
+
+- **Goal and career conversations**. Learners can volunteer two short answers (why they are taking this course, what they want to become, plus an optional "anything else SOLA should keep in mind"). Stored per (userid, courseid) in a new `local_ai_course_assistant_learner_goals` table. Surfaces as a CAT_LEARNER section at priority 75 in the system prompt so SOLA's replies connect with the learner's stated purpose without forcing the connection. Never visible to instructors. Learner can edit or clear any time. Backend and admin settings ship in v5.3.0; the in-drawer "Set my learning goals" starter UI lands in v5.3.1.
+- **Carryover personalisation memory**. New `local_ai_course_assistant_learner_memory` table holds bounded JSON notes per (userid, courseid): up to 5 sticking-point entries (90-day TTL each), plus a key/value bag of style preferences. Surfaces as a CAT_LEARNER section at priority 70 with explicit instructions to inform tone and depth without quoting back at the learner or volunteering the notes uninvited. Solves the cross-session memory problem: the 50-pair conversation cap and the Clear button no longer wipe what SOLA has learned about how a specific learner learns.
+- **Two-stage struggle classifier (no email path)**. Stage 1 is a cheap pure-function keyword/pattern score (0..3) called inline by `sse.php` on every chat turn whose result is non-zero; writes one row to `local_ai_course_assistant_struggle_signal` (auto-purged after 7 days). Stage 2 is an hourly scheduled task (`struggle_signal_review`) that aggregates signals per session, labels frustrated/confused/fine via deterministic threshold logic, and writes a sticking-point note into the carryover memory above for sessions labeled frustrated. **No email is ever sent about a struggle session by design** — the signal stays inside the chat. SOLA picks it up next time the learner opens the drawer in the same course and offers a different angle if the topic is raised. Default OFF at the admin level (`struggle_classifier_enabled`).
+- **Milestone reflections (email path)**. Daily `milestone_check` task evaluates streaks (tracked by a new `streak_tracker` updated on every chat turn) and Moodle's `course_completions` table. On 7-day streak, 30-day streak, or course completion, dispatches a short warm email through a new central `outreach_sender` class. The sender enforces six gates in order: master kill switch, per-channel admin enable, per-learner consent (Moodle user_preferences), 7-day cooldown across all channels combined, optional dry-run mode that audits without sending, and an `outreach_log` row written for every send. Email body never references chat content.
+- **New `outreach_sender` is the only path** from "we want to send a reflection" to "an email lands in the inbox." Calling code never bypasses it. There is exactly one chokepoint enforcing consent and cooldown.
+- **5 new admin settings**: `outreach_master_enabled` (master kill switch, default OFF), `goals_feature_enabled` (default ON), `milestones_feature_enabled` (default OFF), `memory_feature_enabled` (default ON), `struggle_classifier_enabled` (default OFF), plus `outreach_dryrun` for safe verification.
+- **2 new scheduled tasks**: `milestone_check` (daily 08:30) and `struggle_signal_review` (hourly :40).
+- **Cache key bumped**: per-learner personalisation freshness marker added to the system-prompt cache key so a goals or memory write invalidates that learner's cached prompt without a manual purge.
+- **41 new lang strings** propagated to all 46 lang files.
+
+Privacy and surveillance design: never visible to instructors anywhere — no Instructor Dashboard tile, no Learning Radar export, no admin user-data page surfaces individual sentiment, sticking points, or struggle labels. Learner has full read/edit/clear access to their own memory and goals. Struggle signal table TTL is 7 days; 90 days for memory entries.
+
+Drop-in upgrade from v5.2.0. New schema savepoint `2026050700` creates 5 new tables (`learner_goals`, `learner_memory`, `streak`, `struggle_signal`, `outreach_log`).
+
 ## v5.2.0 (2026-05-06)
 
 Per-quiz assistance level controls.
