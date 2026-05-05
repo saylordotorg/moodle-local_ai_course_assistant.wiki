@@ -1,5 +1,16 @@
 # Changelog
 
+## v5.3.4 (2026-05-06)
+
+GDPR data page surfaced in the chat drawer.
+
+- **Added**: a "My SOLA data" section in the in-drawer Settings panel (gear icon → Settings) with a one-line description and a link that opens `/local/ai_course_assistant/settings_user.php` in a new tab. The settings_user page itself was already shipping (download bundle, per-course delete, full delete) but only reachable by direct URL — no link from anywhere in the drawer or help panel.
+- **Updated**: the "How to use SOLA" help panel "Your data" section. Old copy mentioned only the eraser icon (per-course conversation clear). New copy retains that, then adds a second paragraph pointing the learner at the **My SOLA data** entry in the Settings panel for full download or full delete.
+
+The settings_user.php logic, audit log row (`data_download_self`), and underlying privacy provider (`classes/privacy/provider.php`) are unchanged. This release is purely about discoverability.
+
+Drop-in upgrade from v5.3.3. No setting changes, no schema changes. Rebuilt `amd/build/ui.min.js`.
+
 ## v5.3.3 (2026-05-06)
 
 Help panel copy hotfix.
