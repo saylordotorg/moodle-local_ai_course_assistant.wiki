@@ -1,5 +1,21 @@
 # Changelog
 
+## v5.2.0 (2026-05-06)
+
+Per-quiz assistance level controls.
+
+- **Added**: per-quiz SOLA assistance level. On the per-course settings page (`course_settings.php`), each quiz in the course now gets a dropdown with four options:
+  - **Default (by grade)** — legacy behaviour: ungraded quizzes get full help, graded quizzes hide the widget.
+  - **Full help** — SOLA stays in normal mode regardless of quiz grade.
+  - **Coach (Socratic only)** — SOLA stays open during the attempt but is forbidden from giving direct answers, confirming choices, or solving the quiz item. It can ask Socratic questions, point at relevant course material, and suggest study strategies.
+  - **Hidden** — widget is suppressed entirely on the quiz attempt page (and the new-style view page that immediately precedes an attempt). Review pages remain unblocked.
+- New table `local_ai_course_assistant_quiz_cfg` (cmid, courseid, assistance_level, timecreated, timemodified) with a unique foreign key on `cmid`. Saving a level of `default` deletes the row, so absence == fall back to the grade-based heuristic. Manager class `local_ai_course_assistant\quiz_config_manager` exposes `get_assistance_level()`, `save()`, and `list_for_course()`.
+- New SAFETY-priority section in `context_builder::build_system_prompt` ("Coach mode active (graded quiz attempt)") emitted when the SSE endpoint detects the learner is on a coach-mode quiz cmid. The block sits at CAT_SAFETY priority 95 so it lands next to the security instructions and is never truncated.
+- Hook callbacks updated: the legacy `grade > 0` heuristic is gone — all decisions now route through `quiz_config_manager::get_assistance_level()`. The hide-on-summative behaviour is preserved as the default fallback when no per-quiz row exists. Review pages (`pagetype` containing `review`) are now explicitly excluded from any blocking.
+- 13 new lang strings (`quizsettings:title/desc/colquiz/colgrade/collevel/coleffective/level_default/full/coach/hidden/ungraded`) propagated to all 46 lang files. Validators 30/30, jailbreak 25/25, all dev sites green.
+
+Drop-in upgrade from v5.1.7. New schema table created via `db/upgrade.php` savepoint `2026050600`.
+
 ## v5.1.7 (2026-05-05)
 
 UX hotfix.
