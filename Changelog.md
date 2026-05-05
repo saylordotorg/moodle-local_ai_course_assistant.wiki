@@ -1,5 +1,14 @@
 # Changelog
 
+## v5.3.1 (2026-05-06)
+
+Demo course-creation hotfix.
+
+- **Fixed**: the Demo admin page (`/local/ai_course_assistant/demo_admin.php`) failed with `Can't find data record in database table course_categories` on sites where the stock "Miscellaneous" category (id=1) had been renamed or deleted. The page hardcoded category id 1, which is brittle.
+- **Fix**: `demo_seeder::create_testing_course` now validates the supplied category id against `course_categories` and falls back to `core_course_category::get_default()->id` when the category is missing or invalid. The fallback is guaranteed to resolve to a valid category on every Moodle install.
+
+Drop-in upgrade from v5.3.0. No setting changes, no schema changes.
+
 ## v5.3.0 (2026-05-06)
 
 Empathetic communications and carryover personalisation.
