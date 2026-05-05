@@ -1,5 +1,15 @@
 # Changelog
 
+## v5.3.2 (2026-05-06)
+
+SOLA_NEXT chip placeholder leak hotfix.
+
+- **Fixed**: on smaller chat models (Llama 3.1 8B Turbo, Mistral Small, Gemma) the SOLA_NEXT marker was occasionally rendered with literal placeholder text — chips labelled "suggestion 1", "suggestion 2", "suggestion 3", "suggestion 4" — instead of contextual follow-ups. Root cause: the system-prompt template used those exact placeholder strings as the example shape (`[SOLA_NEXT]suggestion 1||suggestion 2||suggestion 3||suggestion 4[/SOLA_NEXT]`). Weaker chat-tuned models pattern-matched on the literal text rather than treating it as a fill-in template.
+- **Fix part 1** (`context_builder.php` — `get_next_steps_instructions` and the SAFETY-priority chip-emission rule): rewritten to use angle-bracketed placeholders (`<chip 1>` etc.) so the substitution intent is visually obvious, accompanied by a worked example with real chip text, and an explicit forbidden-output line: "NEVER emit the literal words 'suggestion 1', 'chip 1', or '<chip 1>'".
+- **Fix part 2** (`amd/src/chat.js`): client-side defence — even if a future model still echoes a placeholder, a regex filter drops chips matching `suggestion N`, `chip N`, `<chip N>` patterns before they reach the UI. If the filter wipes all four chips, the caller falls back to its own defaults.
+
+Drop-in upgrade from v5.3.1. No setting changes, no schema changes.
+
 ## v5.3.1 (2026-05-06)
 
 Demo course-creation hotfix.
