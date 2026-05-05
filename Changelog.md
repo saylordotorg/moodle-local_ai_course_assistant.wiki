@@ -1,5 +1,15 @@
 # Changelog
 
+## v5.1.7 (2026-05-05)
+
+UX hotfix.
+
+- **Fixed**: three per-course pages (`instructor_dashboard.php`, `objectives_admin.php`, `sandbox.php`) returned a hard Moodle 404 when an admin opened the URL without a `courseid` query parameter. The pages were calling `required_param('courseid', PARAM_INT)`, which throws and renders a 404 — confusing for an admin who just wanted to navigate to the page from the admin tree.
+- Replaced with `optional_param('courseid', 0)` plus a friendly course-picker landing in a new `page_helpers::render_course_picker_landing` helper. When no courseid is supplied, the page lists every course the current user has the relevant capability in (or every course for site admins), each linking back to the same page with `?courseid=N` filled in. Direct links with a courseid parameter are unchanged.
+- Three new lang strings (`coursepicker:title`, `coursepicker:intro`, `coursepicker:nocourses`) propagated to all 46 lang files.
+
+Drop-in upgrade from v5.1.6. No setting changes.
+
 ## v5.1.6 (2026-05-05)
 
 Hotfix release.
