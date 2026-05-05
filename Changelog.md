@@ -1,5 +1,14 @@
 # Changelog
 
+## v5.3.3 (2026-05-06)
+
+Help panel copy hotfix.
+
+- **Fixed**: the "How to use SOLA" help panel (? button in the chat header) showed a Voice section that read "Use the mic icon to speak your question, or switch to the Voice tab for a live two-way conversation" even on courses where the admin had turned the Voice tab off. The whole section was gated by `{{#voiceenabled}}` (any voice provider configured at the site level), but the second sentence referenced the Voice tab specifically, which is gated by `{{#voicetabenabled}}` (per-course toggle).
+- **Fix**: split the sentences so the mic-icon sentence is gated by `voiceenabled` and the Voice-tab sentence is nested inside `{{#voicetabenabled}}`. When the Voice tab is off, only the mic-icon sentence renders; when both are off, the Voice section is hidden entirely.
+
+Drop-in upgrade from v5.3.2. No setting changes, no schema changes.
+
 ## v5.3.2 (2026-05-06)
 
 SOLA_NEXT chip placeholder leak hotfix.
