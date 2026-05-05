@@ -1,5 +1,13 @@
 # Changelog
 
+## v5.1.6 (2026-05-05)
+
+Hotfix release.
+
+- **Fixed**: Learning Radar email / CSV / JSON / markdown deliveries were rendering the literal `[SOLA_NEXT]chip||chip||chip||chip[/SOLA_NEXT]` marker in the body, plus any `[SOURCE:...]`, `[SOLA_SCORE]`, `[OFF_TOPIC]`, `[NEEDS_ESCALATION]` markers. The web client (amd/src/learning_radar.js) parses and strips these for chip rendering, but the server-side delivery path (`radar_delivery::format`) bypassed that stripper, so admins saw the raw markers in their inbox digests. Added a `strip_marker_tags` helper that runs over the response body before any of the four delivery formats render.
+
+Drop-in upgrade from v5.1.5. No setting changes, no schema changes.
+
 ## v5.1.5 (2026-05-04)
 
 Two small UX cleanups in the learner Settings panel.
