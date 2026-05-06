@@ -1,5 +1,24 @@
 # Changelog
 
+## v5.3.5 (2026-05-06)
+
+Voice mode now grounded in course + page context, with a tighter opening.
+
+Three coordinated voice fixes addressing reports that SOLA Voice was opening with generic icebreakers ("tell me about your favourite hobby"), filler affirmations ("Great!", "Absolutely!"), and no awareness of the course or page the learner was on.
+
+- **Fixed: realtime session had no course context.** `classes/external/get_realtime_token.php` was minting the ephemeral client secret with an empty `'{}'` body and returning only token / voice / provider / endpoint. The client (`amd/src/chat.js`) read `result.instructions` from the response, but the server never set that field, so the session opened with default OpenAI behaviour. Server now accepts optional `pageid` / `pagetitle` / `lang`, calls `context_builder::build_system_prompt()` with those arguments, and returns the result as a new `instructions` field on both the OpenAI and xAI-via-proxy branches.
+- **Fixed: voice opener wandered off-topic.** New voice-mode tail in the server-built instructions explicitly forbids generic icebreakers like asking about hobbies, weekends, or unrelated personal topics. When `pagetitle` is present it instructs the model: "your first spoken turn should briefly summarise that page (one sentence) and ask which part they want to discuss". Client-side, `chat.js` now auto-starts the Voice tab session with `Discuss <currentPageTitle>` instead of `Free conversation` when a course page is loaded.
+- **Fixed: replies started with "Great!" / "Absolutely!" filler.** Voice-mode tail explicitly bans single-word affirmation openers ("Great!", "Absolutely!", "Sure!", "Of course!", "Wonderful!", "Awesome!", "Perfect!"). The Practice Speaking `getInstructions` block also rewritten to drop the "explain how the speaking practice works" phrase, which was triggering the icebreaker improv.
+- **Fixed: initial spoken text now references the current page** even when the learner clicks "Free conversation" — previously the kickoff said only "Let's practice speaking" with no topic, leaving the model to invent one.
+
+Repository.js `getRealtimeToken()` now forwards `pageid` / `pagetitle` / `lang`. Backward-compatible — the chat.js call site already supplied a context. Rebuilt `amd/build/chat.min.js` and `amd/build/repository.min.js`.
+
+- **Added: server VAD with interruption.** `realtime.js` now opens the Realtime session with `audio.input.turn_detection = { type: 'server_vad', threshold: 0.5, prefix_padding_ms: 300, silence_duration_ms: 500, create_response: true, interrupt_response: true }`. The `interrupt_response: true` flag is the important one — the moment the learner starts speaking, the server cancels the model's in-progress response, so SOLA stops talking instead of finishing its sentence. Fixes the "transcripts mingle" UX where SOLA kept speaking past the learner's interjection. Client-side mic gating (only transmit when speaking) layers on top to keep traffic low.
+- **Added: SOLA_NEXT chip parsing in voice mode.** Previously realtime.js emitted hardcoded ELL practice chips ("Try another phrase / Correct my grammar / Speak more slowly / End practice") on every `response.done`, regardless of whether the session was ELL pronunciation or course discussion. Now `response.done` parses `[SOLA_NEXT]<chip 1>||<chip 2>||<chip 3>||<chip 4>[/SOLA_NEXT]` out of the assistant transcript (the audio output naturally skips the brackets and pipes), filters out placeholder text, and emits the contextual chips. When no marker is present, falls back to a caller-supplied `fallbackChips` list. The voice-mode tail in the server-built instructions now explicitly asks for the SOLA_NEXT marker (a reversal from the earlier "do not append" direction).
+- **Added: per-mode chip fallbacks.** Voice tab uses `['Tell me more', 'Give me an example', 'Quiz me on this', 'End conversation']`. ELL pronunciation keeps the practice-style fallback. Both honour the model-emitted SOLA_NEXT block when it arrives.
+
+Drop-in upgrade from v5.3.4. No setting changes, no schema changes. Voice sessions now cost slightly more per minute (longer system prompt, ~12k chars instead of empty) but actually answer questions about the page the learner is on, stop talking when the learner interrupts, and offer course-relevant follow-up chips after each turn.
+
 ## v5.3.4 (2026-05-06)
 
 GDPR data page surfaced in the chat drawer.
