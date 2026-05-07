@@ -1,5 +1,21 @@
 # Changelog
 
+## v5.3.6 (2026-05-07)
+
+Page-grounding bugfix and prompt-budget cleanup.
+
+Tomi reported that on his test course at Debrecen, the prompt was including the first three pages of the course but not the page the learner was actually on (Non serviam). The Current Page Content section was silently failing to fire, and the wide course-content dump was eating the budget with the wrong pages.
+
+- **Fixed: get_module_content threshold + filter-collapse fallback.** The 80-character minimum was too aggressive — pages with substantial body text returned empty when a Moodle filter on the site (multilang, MathJax, translate, etc.) collapsed the visible content. Lowered the floor to 30 chars, and added a fallback that strips tags from the raw `$record->content` when `format_text()` yields under-threshold output.
+- **Fixed: wide course-content dump now skips when the current page is firing.** When `current_page_content` produces ≥ 500 chars, `build_course_content` is replaced with a short pointer ("see Current Page Content above") so the page-the-learner-is-on always wins the budget. When no usable page content is available, the wide dump still runs (course-landing pages, dashboards).
+- **Fixed: cmid preempted in modinfo iteration.** When the wide dump does run AND a `pageid` was supplied, `build_course_content` puts the learner's cmid first in the iteration order. So even if `current_page_content` could not extract content, the page still appears at the top of the dump rather than being squeezed out by the 15,000-char total cap. (Tomi's symptom: the Non serviam page was several sections deep in his course and never made the cap.)
+- **Trimmed: Course Structure overview** is capped at 1,500 chars when a usable current page anchor exists. Per Tomi's feedback that section/activity headings are mostly noise once the model already has the page content.
+- **Compressed: Security Rules** rewritten in tighter language. Each guard kept intact (validators 30/30, jailbreak 25/25 still passing); only verbose framing dropped.
+
+Net effect for a learner on a specific page: prompt is shorter, and the page text is the dominant context instead of three random pages from the front of the course. For a learner on a course landing or dashboard with no page anchor, behaviour is unchanged.
+
+Drop-in upgrade from v5.3.5. No setting changes, no schema changes.
+
 ## v5.3.5 (2026-05-06)
 
 Voice mode now grounded in course + page context, with a tighter opening.
