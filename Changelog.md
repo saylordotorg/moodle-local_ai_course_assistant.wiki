@@ -1,5 +1,17 @@
 # Changelog
 
+## v5.3.25 (2026-05-05)
+
+Added a pre-tag manual smoke checklist (`.wiki/Release-Checklist.md`) and wired it into the release process. Targets the bug classes that have shipped to production this year and that no static check could have caught — buttons silently broken, JS-injected DOM misbehaving, AJAX silently failing, conditional UI sections drifting out of sync with feature flags.
+
+Critical path is 9 items (~5 minutes): drawer open + starters, send + streaming response, suggestion chip click, reset/clear distinction, quiz coach-mode block, GDPR self-service, help panel matches feature flags, privacy notice rendering, console clean. Extended section adds 6 more areas (voice, course settings, analytics, mobile, i18n, RAG) that run only when the relevant area changed.
+
+`CLAUDE.md` release-checklist section updated to make the smoke run a step between the validator suite and tagging. The checklist itself documents its own skip rules (CSS-only, i18n-only, test-only releases).
+
+No code changes. No test changes.
+
+Plugin version `2026050725`, release `5.3.25`.
+
 ## v5.3.24 (2026-05-08)
 
 Jailbreak corpus expanded from 25 to 32 tests with 7 new attack scenarios for v5.2.0 / v5.3.0 surfaces.
