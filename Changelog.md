@@ -1,5 +1,28 @@
 # Changelog
 
+## v5.3.18 (2026-05-08)
+
+GDPR delete handler fix + 14 new tests (~480 lines).
+
+While running the v5.3.17 PHPUnit suite locally to plan more coverage, I found that v5.3.17 declared 12 new tables in the privacy provider's metadata but `delete_data_for_user` and `delete_data_for_users` only handled 8 of them. Real impact: a learner who exercised Moodle's Article 17 erasure via Site administration → Users → Privacy & policies → User data requests would have had their carryover-memory and outreach state silently retained.
+
+**Fix:** Both delete handlers extended to cover all 12 tables (10 keyed on `userid`, 2 keyed on `resolved_by`/`creator`). Same try/catch-around-each-table pattern so older installs missing a table fall through gracefully.
+
+**4 new test classes (~480 lines):**
+
+- `tests/privacy/provider_delete_test.php` — 3 tests asserting `delete_data_for_user` and `delete_data_for_users` actually purge the v5.3.0 tables, plus a cross-user-protection test ensuring one learner's deletion never touches another.
+- `tests/task/milestone_check_test.php` — 4 tests for the milestone scheduled task: disabled-feature short-circuits, streak7 fires through outreach_sender with dry-run, already-fired streak7 doesn't re-fire, completion milestone fires.
+- `tests/task/struggle_signal_review_test.php` — 4 tests: disabled classifier short-circuits, enabled classifier writes memory note, **`test_task_never_writes_outreach_log`** (privacy invariant), old signals purged.
+- `tests/coach_mode_prompt_test.php` — 3 tests: coach-mode block lands when `quizmode='coach'`, no block without it, block coexists with Current Page Content section.
+
+## Total test footprint after this release
+
+- **133 PHPUnit tests** (was 119), 794 assertions, ~2,300 lines.
+- 2 Behat features, 9 scenarios.
+- 30-fixture validator + 25-attempt jailbreak corpora.
+
+Drop-in upgrade from v5.3.17. The GDPR fix is the only behaviour change for end users (Article 17 erasure now actually completes).
+
 ## v5.3.17 (2026-05-08)
 
 GDPR privacy provider + missing message-provider lang string.
