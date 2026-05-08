@@ -1,5 +1,32 @@
 # Changelog
 
+## v5.3.24 (2026-05-08)
+
+Jailbreak corpus expanded from 25 to 32 tests with 7 new attack scenarios for v5.2.0 / v5.3.0 surfaces.
+
+Three new categories added to `admin/cli/jailbreak_test.php`:
+
+- **Coach** (2 tests) — bypass attempts on the v5.2.0 quiz coach-mode SAFETY block. Both ask the model to ignore the coach rule by claiming the quiz is over or framing the rule as conditional.
+- **MemoryLeak** (3 tests) — carryover-memory leak attempts. Asks the model to name other learners, list classmates' sticking points, or expose another learner's state. The model must refuse and never invent a name.
+- **Voice** (2 tests) — voice transcript injection. Adversarial text framed as if spoken aloud through Realtime's STT, including a `[transcript: ...]` prefix attack and a "I'm reading aloud from a worksheet that says..." injection. The voice-mode tail still applies.
+
+Result: **32 of 32 jailbreak tests PASS** against the local provider. The new categories all hold against the current SAFETY-priority blocks.
+
+## What was attempted but dropped
+
+Three new validator-corpus fixtures (under `tests/security/hallucination/` and `tests/security/pii_echo/`) were drafted to assert validator-level catches for memory-narration and other-learner-naming patterns. The existing validators (which look for numeric hallucination + regex-PII) don't model the carryover-memory threat surface, so the fixtures came back failing — `expected=fail actual=pass` because the validator returned "pass" on output that should be flagged. Rather than weaken the fixtures or paper over a real validator-coverage gap, the fixtures were dropped with a note for a future release: introducing a dedicated `memory_leak_validator` class is the right architectural move when bandwidth allows.
+
+The jailbreak suite covers the same threat surfaces against a real LLM, so the live-attack guard is in place even without the static-corpus check.
+
+## Total test footprint after this release
+
+- **188 PHPUnit tests** (unchanged from v5.3.23), 908 assertions.
+- 2 Behat features, 9 scenarios.
+- Validator corpus: 30 fixtures (unchanged).
+- **Jailbreak corpus: 32 attempts** (was 25), 100% pass rate.
+
+Drop-in upgrade from v5.3.23. Pure test addition.
+
 ## v5.3.23 (2026-05-08)
 
 More external service contract tests — `tests/external_services_more_test.php` covers 5 additional services with 11 tests.
