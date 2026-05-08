@@ -1,5 +1,15 @@
 # Changelog
 
+## v5.3.29 (2026-05-05)
+
+CI fix #2 for v5.3.27. v5.3.28 fixed one of two failing scenarios — the consent banner was unblocked, "Close button closes the drawer" went green, but "Drawer renders conversation starter buttons on open" still failed. v5.3.27 CI: 6 failures across 6 jobs. v5.3.28 CI: down to 1 failure per job. v5.3.29: pre-grants the second first-run UX gate.
+
+Root cause #2: on first drawer open the JS calls `UI.preWelcome()` which adds the `.local-ai-course-assistant__drawer--welcome` class, which in turn triggers `styles.css:3139` to hide starters/messages/input until the user clicks the welcome panel's Continue button. The welcome panel is gated by the `local_ai_course_assistant_intro_dismissed` user preference.
+
+Fix: pre-grant that preference for `student1` and `teacher1` in the chat_widget.feature Background, alongside the v5.3.28 consent preference. The Background now bypasses both first-run gates so DOM-level scenarios reach the drawer's normal post-onboarding state.
+
+Lesson: SOLA has two stacked first-visit overlays (consent + welcome). Future Behat scenarios that interact with drawer interior must skip both. Comment in the Background block calls this out for future readers.
+
 ## v5.3.28 (2026-05-05)
 
 CI fix for v5.3.27. The two new @javascript drawer scenarios in `chat_widget.feature` failed in CI because the first-run SOLA consent banner (introduced for GDPR/FERPA compliance in earlier v5.3) overlays the drawer interior at `position:absolute; inset:0; z-index:20`. The existing escape-key scenario passed because it dispatches a keyboard event; the new scenarios click DOM nodes inside the drawer and the consent banner intercepted the click.
