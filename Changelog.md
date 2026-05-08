@@ -1,5 +1,36 @@
 # Changelog
 
+## v5.3.31 (2026-05-08)
+
+Cron task PHPUnit coverage (batch 1 of 3) for the 5 simpler retention / cleanup / email tasks: `audit_cleanup`, `conversation_retention`, `sweep_avatar_sessions`, `send_reminders`, `send_inactivity_reminders`. Until this release, all 17 SOLA scheduled tasks ran nightly in production with zero unit-test coverage — the same pattern that caused the `enrol_programs` cron failure on degrees.saylor.org to silently fail for four days before anyone noticed.
+
+**Three real production bugs caught and fixed by writing the tests:**
+
+1. `audit_cleanup` — `$days = (int) (get_config(...) ?: 365)`. Setting `audit_retention_days=0` was documented as "disables purge" but actually fell through `?:` to the 365-day default because `(int)"0"` is falsy in PHP. An admin who explicitly disabled retention would have had it silently re-enabled.
+2. `conversation_retention` — same `?:` fall-through with `730` default. Same impact: documented "0 disables" contract was broken.
+3. `send_inactivity_reminders` — same `?:` fall-through with `7` default for `inactivity_threshold_days`. An admin who set the threshold to 0 (effectively "always remind") would have got the 7-day default applied silently.
+
+All three fixed by replacing `?:` with an explicit `($raw === false || $raw === '') ? default : (int)$raw` check that respects `0` as a real configured value.
+
+## What the new tests cover
+
+- **audit_cleanup** (3): rows older than retention deleted; retention=0 actually disables; default-365 when unset.
+- **conversation_retention** (3): convs+msgs purged together (verifies the FK-style cascade); retention=0 disables; no-op when nothing to purge.
+- **sweep_avatar_sessions** (2): stale (>1h open) sessions get `ended_at` and `source=sweeper`; fresh sessions untouched; empty table is a no-op.
+- **send_reminders** (3): plugin-disabled returns early without sending; nothing-due returns early; `enabled=0` rows are skipped even when `last_sent` is ancient.
+- **send_inactivity_reminders** (3): inactive (>7d) learner with email reminder gets one Moodle message; active (<7d) learner gets nothing; rate-limit guard prevents double-sending within 7 days of last reminder.
+
+## Total test footprint
+
+- **PHPUnit: 177 tests** (was 163, +14), 399 assertions, ~80 seconds wall time.
+- Validators 30/30, jailbreak 32/32, Behat 12/12 unchanged.
+
+## Backwards compatibility
+
+Drop-in upgrade from v5.3.30. Three task files modified to fix the `?:` bugs (only affects admins who had explicitly set the retention/threshold config to `0`); one new test file added.
+
+Plugin version `2026050831`, release `5.3.31`.
+
 ## v5.3.30 (2026-05-08)
 
 Local Behat infrastructure + the deferred send-message scenario from v5.3.27. Both validated end-to-end on the dev box before tag (12/12 plugin scenarios pass locally) — the v5.3.27→28→29 churn pattern that cost three release cycles to land 3 scenarios is now closed.
