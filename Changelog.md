@@ -1,5 +1,21 @@
 # Changelog
 
+## v5.3.22 (2026-05-08)
+
+PHPUnit coverage for the three load-bearing utility classes.
+
+Three new test files, 27 tests total, ~330 lines. Each covers a class used on virtually every request that previously had zero PHPUnit coverage.
+
+- **`tests/audit_logger_test.php`** — 7 tests. log writes a row, courseid=0 allowed (sitewide actions), complex details round-trip through JSON, get_user_logs / get_course_logs scope correctly, clean_old_logs purges past retention, ipaddress/useragent columns exist.
+- **`tests/feature_flags_test.php`** — 9 tests. Three-way resolution (force on / force off / inherit) on every per-course pedagogy toggle. Per-course overrides beat global both directions; unset inherits global; resolve_with_source reports the right source (override / global / default); courses are independent.
+- **`tests/branding_test.php`** — 11 tests. Every `branding::*` method returns the admin setting when set, falls back gracefully when blank. `filename_slug` is safe for Content-Disposition headers (no spaces, slashes, or quotes). Defensive smoke test asserts every method returns a string under fully-blank config.
+
+## Total test footprint after this release
+
+- **177 PHPUnit tests** (was 150 in v5.3.21), 883 assertions, ~2,800 lines across 16 test files.
+
+Drop-in upgrade from v5.3.21. Pure test addition; no behaviour change.
+
 ## v5.3.21 (2026-05-08)
 
 CI green-fix — Moodle PHPDoc Checker rejects PHP generic-array notation.
