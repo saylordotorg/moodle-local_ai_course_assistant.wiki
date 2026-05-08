@@ -1,5 +1,25 @@
 # Changelog
 
+## v5.3.19 (2026-05-08)
+
+Schema + lang completeness meta-tests, plus 7 missing attachment-error strings caught.
+
+Two new meta-tests that scan the codebase for consistency between configuration files. Both caught real issues on first run.
+
+**`tests/lang_completeness_test.php`** — scans every mustache template and PHP file for `{{#str X, local_ai_course_assistant}}` and `get_string('X', 'local_ai_course_assistant')` references, asserts every key is defined in `lang/en/local_ai_course_assistant.php`. **Caught 7 missing strings** in `attachment:error_*` referenced from `sse.php` and `upload_attachment.php` — a learner whose attachment failed would have seen a missing-string warning instead of the intended error message. All 7 added and synced to 46 lang files.
+
+**`tests/schema_consistency_test.php`** — for every TABLE in `db/install.xml`, asserts a matching `xmldb_table` create call exists somewhere in `db/upgrade.php`. Catches the class of bug where a new table is added to install.xml but no upgrade savepoint creates it (fresh installs work, existing installs throw "table doesn't exist" on upgrade). Includes a hard-coded grandfathered list of 9 pre-v3.x tables that have always existed in install.xml from day one — adding to that list is a strong signal you're skipping a real check.
+
+The grandfather list lives as a class constant with a docblock spelling out when it's appropriate to add to it (rarely).
+
+Both tests use `\basic_testcase` not `\advanced_testcase` because they only read source files; no DB or auth setup needed. They run in a few hundred milliseconds.
+
+## Total test footprint
+
+- **136 PHPUnit tests** (was 133), 803 assertions.
+
+Drop-in upgrade from v5.3.18. The 7 lang-string additions are user-facing improvements (error messages now render correctly); no other behaviour change.
+
 ## v5.3.18 (2026-05-08)
 
 GDPR delete handler fix + 14 new tests (~480 lines).
