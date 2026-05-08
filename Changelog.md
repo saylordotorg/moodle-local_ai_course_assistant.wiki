@@ -1,5 +1,16 @@
 # Changelog
 
+## v5.3.13 (2026-05-08)
+
+CI green-fix #3 — modinfo cache rebuild + mustache lint.
+
+Two fixes for issues that surfaced once v5.3.12's setUser change made the underlying problem visible:
+
+- **Modinfo cache**: even with setUser, `get_fast_modinfo($courseid)` returned a cache populated BEFORE the test created any pages. The test creates pages, calls build_prompt, but the modinfo iteration runs against a stale empty cache. `make_page` helper now calls `rebuild_course_cache((int)$courseid, true)` after creating the activity so subsequent `get_fast_modinfo()` reflects reality.
+- **Mustache Lint warnings**: the example-context block in `templates/user_settings.mustache` did not declare `posturl` or `sesskey`, so the lint render produced `<form action="">` triggering "Bad value '' for attribute 'action'" HTML validation warnings (Moodle's Mustache Lint is configured to fail on warnings). Added `posturl`, `sesskey`, `downloadurl`, `privacyurl`, and `courseid` to the example block so the lint sees a fully-populated render.
+
+Drop-in upgrade from v5.3.12. No code changes outside tests and the mustache example block (which is metadata, not runtime).
+
 ## v5.3.12 (2026-05-08)
 
 CI green-fix #2 — page-grounding tests now `setUser($user)`.
