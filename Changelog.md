@@ -1,5 +1,38 @@
 # Changelog
 
+## v5.3.30 (2026-05-08)
+
+Local Behat infrastructure + the deferred send-message scenario from v5.3.27. Both validated end-to-end on the dev box before tag (12/12 plugin scenarios pass locally) — the v5.3.27→28→29 churn pattern that cost three release cycles to land 3 scenarios is now closed.
+
+New files:
+
+- `.wiki/Local-Behat-Setup.md` — captures the four gotchas hit during setup (chromedriver version mismatch, behat_wwwroot conflict, Chrome capabilities not in auto-generated behat.yml, Gherkin file cache holding stale parsed scenarios). Concrete commands, expected outputs, recovery paths.
+- `tests/behat/chat_widget.feature` → **Sending a message returns a streamed reply from the stub provider** (`@javascript`). Exercises chat.js → sse.php → base_provider → stub_provider → DOM end-to-end. Validates the full SSE pipeline including conversation auto-creation, streaming chunk accumulation, and message rendering. Uses `set_config('provider', 'stub')` to flip the v5.3.26 stub provider for this scenario only.
+
+This is the highest-leverage Behat scenario possible — a single click that exercises ~40 production code paths from the message form down through provider abstraction, conversation persistence, SSE wire format, and DOM rendering. Catches regressions that no static check (PHPUnit, validators, jailbreak, mustache lint) can reach.
+
+## Total Behat footprint
+
+| File | Scenarios | @javascript |
+|------|-----------|-------------|
+| `chat_widget.feature` | 8 (was 7) | 4 (was 3) |
+| `gdpr_self_service.feature` | 4 | 2 |
+| **Total** | **12** (was 11) | **6** (was 5) |
+
+## Backwards compatibility
+
+Drop-in upgrade from v5.3.29. One `.feature` file edit, one new wiki doc, no plugin code changes.
+
+## Testing
+
+- PHPUnit 163/163 PASS (unchanged).
+- Validators 30/30 PASS.
+- Jailbreak 32/32 PASS.
+- **Behat (local): 12/12 PASS** (97 → 109 steps; 36s → 47s wall time). Validated on chromedriver 147.0.7727.117 + Chrome 147.0.7727.138 in headless mode.
+- Smoke checklist: skipped per its own rule for test-only releases.
+
+Plugin version `2026050830`, release `5.3.30`.
+
 ## v5.3.29 (2026-05-05)
 
 CI fix #2 for v5.3.27. v5.3.28 fixed one of two failing scenarios — the consent banner was unblocked, "Close button closes the drawer" went green, but "Drawer renders conversation starter buttons on open" still failed. v5.3.27 CI: 6 failures across 6 jobs. v5.3.28 CI: down to 1 failure per job. v5.3.29: pre-grants the second first-run UX gate.
