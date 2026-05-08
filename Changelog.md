@@ -1,5 +1,34 @@
 # Changelog
 
+## v5.3.26 (2026-05-05)
+
+Added a stub LLM provider (`classes/provider/stub_provider.php`) and 25 PHPUnit contract tests for the four external services that call `base_provider::create_from_config()->chat_completion()` — `generate_quiz`, `generate_flashcards`, `score_essay`, and `generate_insights`. Previously all four were untested because the test suite has no upstream API key and could not exercise their full pipeline.
+
+The stub registers under provider id `stub` in the factory switch; tests flip `set_config('provider', 'stub')` and either accept the canned response shaped for the detected prompt category (quiz, flashcards, essay, insights, generic chat) or program a custom response with `stub_provider::program_response()` to exercise parse-error and provider-throw branches. `stub_provider::$throw_next` lets a single call throw a configured exception so the failure-path branches are reachable.
+
+Coverage gained:
+
+- `generate_quiz`: happy path returning 3 questions, clean_returnvalue round-trip, parse-error path, provider-throw path, count clamping (99 → 10), `<quiz>...</quiz>` tag wrapper extraction, malformed-row dropping, unenrolled-user rejection.
+- `generate_flashcards`: feature-flag-disabled short-circuit, no-page-content short-circuit, happy path with a real `mod_page`, provider-throw path, parse-error path.
+- `score_essay`: feature-flag-disabled, too-short rejection (<80 chars), happy path returning criteria + revisions, provider-throw, parse-error, clean_returnvalue round-trip.
+- `generate_insights`: admin-only rejection for plain users, no-data short-circuit (provider not called), happy path with seeded feedback, provider-throw path.
+- `stub_provider`: streaming chunks the canned response, fixed token-usage values for spend-tracking tests.
+
+`base_provider::instantiate()` adds a `case 'stub'` branch with a comment noting it's test-only. The stub class lives alongside the production providers; a stale install that somehow had `provider=stub` configured would resolve to it but every method is deterministic and contains no upstream calls.
+
+## Total test footprint
+
+- **163 PHPUnit tests** (was 138), 414 assertions in the new file alone.
+- 30/30 validators PASS.
+- 32/32 jailbreak PASS.
+- 2 Behat features, 9 scenarios.
+
+## Backwards compatibility
+
+Drop-in upgrade from v5.3.25. New file in `classes/provider/`, new file in `tests/`, two new lines in the factory switch. No schema changes, no string changes, no settings changes.
+
+Plugin version `2026050726`, release `5.3.26`.
+
 ## v5.3.25 (2026-05-05)
 
 Added a pre-tag manual smoke checklist (`.wiki/Release-Checklist.md`) and wired it into the release process. Targets the bug classes that have shipped to production this year and that no static check could have caught — buttons silently broken, JS-injected DOM misbehaving, AJAX silently failing, conditional UI sections drifting out of sync with feature flags.
