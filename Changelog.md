@@ -1,5 +1,17 @@
 # Changelog
 
+## v5.3.12 (2026-05-08)
+
+CI green-fix #2 — page-grounding tests now `setUser($user)`.
+
+v5.3.11 enrolled the test user but the same two PHPUnit tests still failed. Root cause: `build_course_content` calls `get_fast_modinfo($courseid)` which defaults to `$USER->id`. In Moodle PHPUnit tests the default `$USER` is the test guest, who can't see anything regardless of enrolment. So `uservisible` stayed false on every module, the wide dump stayed empty, and the fingerprint never appeared.
+
+Fix: every `page_grounding_test` test that builds a prompt now calls `$this->setUser($user)` after enrol_user. With the global `$USER` matching the enrolled student, `get_fast_modinfo()` returns the modules visible to that user and the wide dump works as expected.
+
+5 tests updated. Tests that don't depend on the wide dump (Current Page Content section only) were already passing; the setUser is added defensively to all of them so the test set-up matches reality consistently.
+
+Drop-in upgrade from v5.3.11. No code changes outside tests.
+
 ## v5.3.11 (2026-05-08)
 
 CI green-fix for the v5.3.9 + v5.3.10 test additions.
