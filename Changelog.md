@@ -1,5 +1,20 @@
 # Changelog
 
+## v5.3.17 (2026-05-08)
+
+GDPR privacy provider + missing message-provider lang string.
+
+Running the new PHPUnit suite locally for the first time surfaced two real integration bugs that CI's filter had been hiding:
+
+- **`core_privacy\provider_test::test_table_coverage` failed**: 12 SOLA tables with `userid` (or similar user-scoped) fields were never declared in `classes/privacy/provider.php`. This is a real GDPR completeness gap — the privacy framework's standard data-export/erasure flow requires every table containing user data to be declared in the plugin's privacy provider, with at least a summary lang string and a per-userid-field string. Added 12 new `add_database_table()` declarations covering: `msg_ratings`, `profiles`, `obj_att`, `flashcards`, `review_res`, `radar_sched`, `avatar_sess`, plus the v5.3.0 carryover-personalisation tables (`learner_goals`, `learner_memory`, `streak`, `struggle_signal`, `outreach_log`).
+- **`core_message\plugin_checks_test` failed**: the `study_reminder` message provider declared in `db/messages.php` was missing its `messageprovider:study_reminder` lang string. Added the string.
+
+26 new lang strings total (1 messageprovider + 12 table summaries + 12 field descriptors + 1 study_reminder), propagated to all 46 lang files.
+
+Local PHPUnit run: **119/119 pass.** Validators 30/30, jailbreak 25/25.
+
+Drop-in upgrade from v5.3.16. No code changes outside the privacy provider declarations and lang strings.
+
 ## v5.3.16 (2026-05-08)
 
 CI green-fix #6 — match the actual button text.
