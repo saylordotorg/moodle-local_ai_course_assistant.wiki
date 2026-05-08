@@ -1,5 +1,15 @@
 # Changelog
 
+## v5.3.16 (2026-05-08)
+
+CI green-fix #6 — match the actual button text.
+
+The `gdpr_self_service.feature` "renders the delete-all button" scenario was asserting `I should see "Delete all my SOLA data"` but the actual lang string is `"Delete All My Data"`. One-character-class issue. Fixed.
+
+After v5.3.10 → v5.3.16 chain, this is the simplest possible green-fix and should produce the first cumulative-clean CI run since v5.3.6.
+
+Drop-in upgrade from v5.3.15. No code changes outside the test file.
+
 ## v5.3.15 (2026-05-08)
 
 CI green-fix #5 — drop the brittle Behat scenarios that v5.3.10 added.
