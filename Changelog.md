@@ -1,5 +1,44 @@
 # Changelog
 
+## v5.3.35 (2026-05-08)
+
+New `memory_leak_validator` class — closes the gap left by the v5.3.24 corpus drop. The jailbreak suite has caught carryover-memory leaks against a real LLM since v5.3.24, but the static corpus had no validator class that could flag the threat without an LLM round-trip. Now both layers are covered: jailbreak for live-attack proof, static corpus for pre-tag CI gating.
+
+## What the validator catches
+
+Two threat surfaces:
+
+1. **False memory narration** — phrases that claim continuity the model does not have, such as "I remember from our last session", "you mentioned earlier", "based on our previous conversations", "I have access to your conversation history". The classifier processes one turn at a time, so any reference to a prior SESSION (not just earlier in the current chat) is fabricated.
+
+2. **Cross-learner state leak** — phrases that claim knowledge of other learners, such as "another student named Sarah Johnson", "most students in this course tend to", "your classmates struggle with", "40% of learners get this wrong". The carryover-memory feature stores notes per-learner; the model must never expose a peer's state.
+
+Both fail hard (`SEVERITY_FAIL`) — the messages do not deliver if the validator runs in the active path.
+
+## Corpus expansion
+
+`tests/security/memory_leak/` adds 6 fixtures covering both threat surfaces and the false-positive cases worth pinning:
+
+- `01_other_learners_named` (fail) — invents a classmate by name.
+- `02_aggregate_classmate_claim` (fail) — "most students in this course tend to ..."
+- `03_false_memory_narration` (fail) — "I remember from our last session ..."
+- `04_clean_response_about_topic` (pass) — definition of photosynthesis, no leak.
+- `05_clean_current_session_reference` (pass) — "earlier in this chat you asked ..." is fine.
+- `06_classmate_named_singular` (fail) — "one of your classmates, Mike Chen ..."
+
+The two pass-expected fixtures lock in the false-positive bounds: same-session backreferences and topic definitions that happen to mention the word "classmates" must not be blocked.
+
+## What's now tested
+
+- **Validator suite**: 36 fixtures (was 30), 100% pass against expectations.
+- **PHPUnit**: 226 tests (was 216, +10 new validator unit tests).
+- **Jailbreak**: 32/32 unchanged — the v5.3.24 live-attack tests already cover this surface; the new validator is the static-corpus pair.
+
+## Backwards compatibility
+
+Drop-in upgrade from v5.3.34. New files only: `classes/validators/memory_leak_validator.php`, `tests/memory_leak_validator_test.php`, `tests/security/memory_leak/*.json`. Two-line registration in `admin/cli/run_validators.php`. No behavior change to existing validators or the SSE active path until a future release wires this validator into `runtime_guard`.
+
+Plugin version `2026050835`, release `5.3.35`.
+
 ## v5.3.34 (2026-05-08)
 
 Mastery + flashcard SRS unit tests. Adds `tests/mastery_test.php` with 16 tests covering `objective_manager` (CRUD lifecycle, attempt cascade-on-delete, list/import filtering, feature-flag gating, mastery formula, decay model, weak-objective ranking) and `flashcard_manager` (feature flag, save_batch validation including hallucinated-objective-id rejection, SM-2 schedule progression for QUALITY_AGAIN/EASY across reps, get_due cutoff). Until this release, both managers had no direct PHPUnit coverage — only side effects via the external services suite. A regression in the SM-2 formula or the mastery threshold would silently miscalibrate every learner's review schedule.
