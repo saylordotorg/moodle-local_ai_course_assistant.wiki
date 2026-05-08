@@ -1,5 +1,53 @@
 # Changelog
 
+## v5.3.33 (2026-05-08)
+
+Cron task PHPUnit coverage **batch 3 of 3** (`index_course_content`, `auto_reindex_rag_drifted`, `auto_tune_prompt_budget`, `refresh_rate_card`) — completes 17 of 17 SOLA scheduled tasks tested. Plus a **static-analysis test** that catches the `?:` numeric-default pattern automatically across `classes/`, and **8 more bug fixes** of that pattern that the static test surfaced beyond the manual sweep.
+
+## Static-analysis test
+
+`tests/cron_tasks_test.php::test_no_get_config_falsy_default_pattern_in_classes` walks every `.php` in `classes/` and flags any `get_config('local_ai_course_assistant', ...) ?: <numeric|float>` literal. The `?:` operator treats the string `"0"` as falsy and silently applies the default — breaking documented "set to 0 to disable / corner-snap / always-trigger" contracts. The test is a hard CI gate now: any future copy-paste of the pattern fails the suite.
+
+This pattern has been the source of every real production bug found by the v5.3.31-v5.3.33 work (8 distinct config keys silently ignored across 11 call sites). The corrective fix is uniform: `$raw = get_config(...); $x = ($raw === false || $raw === '') ? <default> : (int|float)$raw;`.
+
+## ?:-fall-through bugs fixed in this release (8 sites)
+
+These were surfaced by the new static-analysis test:
+
+| File | Setting | Default | What 0 was supposed to mean |
+|------|---------|---------|----------------------------|
+| `classes/content_indexer.php` (×2) | `rag_chunksize` | 400 | n/a — uniform fix anyway |
+| `classes/context_builder.php` | `max_content_per_resource` | 1500 | "no per-resource cap" |
+| `classes/context_builder.php` | `max_total_content` | 15000 | "no total cap" |
+| `classes/conversation_manager.php` | `maxhistory` | 20 | "unlimited history pairs" |
+| `classes/embedding_provider/base_embedding_provider.php` | `embed_dimensions` | 1536 | "use provider default" |
+| `classes/external/send_message.php` | `rag_topk` | 5 | "no RAG retrieval" |
+| `classes/prompt_metrics_logger.php` | `prompt_budget_chars` | 12000 | "no budget cap" |
+
+Plus 5 fixes already merged in v5.3.31-v5.3.32 (`audit_retention_days`, `conversation_retention_days`, `inactivity_threshold_days`, `anomaly_digest_threshold_pct`, `temperature` × 2 providers, `position_offset_x/y`, `survey_trigger_messages`, `offtopic_max_per_session`, `profile_update_interval`).
+
+**Total `?:` bugs in this run: 13 distinct config keys silently ignored when set to 0.**
+
+## What the new tests cover
+
+- **index_course_content** (2): RAG site-disabled returns; no-active-courses no-op.
+- **auto_reindex_rag_drifted** (2): per-task feature flag off; site-wide RAG flag off.
+- **auto_tune_prompt_budget** (2): disabled doesn't change `prompt_budget_chars`; enabled on empty metrics is a no-op.
+- **refresh_rate_card** (1): disabled flag pins to last-fetched.
+- **Static analysis** (1): scans `classes/**.php` and flags every `?: <numeric>` pattern.
+
+## Total test footprint
+
+- **PHPUnit: 200 tests** (was 192, +8), 423 assertions, ~99 seconds wall time.
+- **All 17 SOLA scheduled tasks now have unit-test coverage.** First time in plugin history.
+- Validators 30/30, jailbreak 32/32, Behat 12/12 PASS.
+
+## Backwards compatibility
+
+Drop-in upgrade from v5.3.32. 7 class files modified for the `?:` bug fixes; one test file expanded; one private helper added to `hook_callbacks`. No schema changes, no string changes. Behavior change only affects admins who had explicitly set the affected configs to literal `0` — a small group, since `0` previously silently fell through to the default.
+
+Plugin version `2026050833`, release `5.3.33`.
+
 ## v5.3.32 (2026-05-08)
 
 Cron task PHPUnit coverage (batch 2 of 3) — 15 new tests across 8 LLM-using / digest / anomaly / classifier tasks: `classify_conversation_turn`, `struggle_signal_review`, `run_anomaly_digest`, `run_integrity_checks`, `run_meta_ai_query`, `milestone_check`, `learner_weekly_digest`, `instructor_weekly_digest`. The first 5 SOLA tasks got coverage in v5.3.31; this brings the total to 13 of 17 tasks tested.
