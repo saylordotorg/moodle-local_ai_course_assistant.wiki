@@ -1,5 +1,13 @@
 # Changelog
 
+## v5.3.21 (2026-05-08)
+
+CI green-fix — Moodle PHPDoc Checker rejects PHP generic-array notation.
+
+`lang_completeness_test::walk()` declared `@param array<int, string> $exts` and `@return array<int, string>`. Local PHP and PHPUnit accept the generic syntax fine, but Moodle's PHPDoc Checker (`moodle-plugin-ci phpdoc`) treats `array<...>` as malformed and reports "incomplete parameters list (error)". Replaced both with plain `@param array` plus prose descriptions.
+
+Drop-in upgrade from v5.3.20. No code changes outside the test docblock.
+
 ## v5.3.20 (2026-05-08)
 
 External service contract tests + 1 real bug fix.
