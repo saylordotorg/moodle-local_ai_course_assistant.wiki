@@ -1,5 +1,23 @@
 # Changelog
 
+## v5.3.20 (2026-05-08)
+
+External service contract tests + 1 real bug fix.
+
+`tests/external_services_test.php` — 14 new tests, ~280 lines, covering the load-bearing handful of services in `classes/external/*`: clear_history, rate_message, save_avatar_preference, dismiss_intro, get_history, record_objective_attempt. Each service gets capability/permission tests, parameter-validation tests, happy-path state-change tests, and `clean_returnvalue` round-trip tests against the declared `execute_returns()` contract.
+
+The round-trip tests caught a real bug in `save_avatar_preference`: the service's `execute()` returned `['success' => true]` (an array) but `execute_returns()` declared a scalar `PARAM_BOOL`. The Moodle web service layer would have rejected the response with "Scalar type expected, array or object received" for any client that round-trips through `clean_returnvalue`. Fixed by changing `execute_returns()` to `external_single_structure(['success' => external_value(PARAM_BOOL)])` to match what the JS client already reads.
+
+The remaining 30+ services in `classes/external/` are not yet covered. Future releases can extend this file as needed.
+
+## Total test footprint
+
+- **150 PHPUnit tests** (was 136 in v5.3.19), 834 assertions.
+- 2 Behat features, 9 scenarios.
+- 30-fixture validator + 25-attempt jailbreak corpora.
+
+Drop-in upgrade from v5.3.19. Tests gate every push; the avatar API fix is invisible to end users (the JS client always read `result.success` correctly; the bug only mattered for clients calling through Moodle's strict response validator).
+
 ## v5.3.19 (2026-05-08)
 
 Schema + lang completeness meta-tests, plus 7 missing attachment-error strings caught.
