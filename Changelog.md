@@ -1,5 +1,37 @@
 # Changelog
 
+## v5.4.1 (2026-05-09)
+
+8 new Behat scenarios across two new feature files. Behat coverage went from 12 → 20 scenarios, 109 → 207 steps. All scenarios validated locally pre-tag in headless Chrome.
+
+**`tests/behat/quiz_flow.feature` (4 scenarios)** — pins the practice-quiz UI surface that v5.3.x SOLA_NEXT-shaped JS-render bugs would surface in:
+
+- Quiz starter button opens the setup panel.
+- Cancel returns to the starters overlay (panel removed from DOM).
+- Start button + Cancel button are wired and visible.
+- Question count selector exposes the 3 / 5 / 10 preset row.
+
+**`tests/behat/drawer_interactions.feature` (4 scenarios)** — pins the four header buttons documented in `CLAUDE.md`:
+
+- Settings panel opens from the gear icon.
+- Reset (home) icon shows starters AND preserves message history (CLAUDE.md guarantee — v5.3.x had a regression here).
+- Help button surfaces the in-drawer help panel.
+- Two-cycle send-receive across a reset: send → reset → send again, both messages stay in scrollback.
+
+The 4th scenario in each file effectively double-tests the SSE pipeline through the v5.3.26 stub provider — the post-reset send-receive scenario in particular exercises conversation_manager's behaviour when state is mid-reset, which is exactly the surface that broke in the v5.3.x reset-vs-clear regression.
+
+## Total test footprint after this release
+
+- **Behat: 20 scenarios** (was 12), 207 steps (was 109), ~94 seconds wall time locally.
+- 9 of 20 are @javascript (was 5 of 12).
+- PHPUnit 253, validators 36, jailbreak 32 — all unchanged.
+
+## Backwards compatibility
+
+Drop-in upgrade from v5.4.0. Two new `.feature` files, no plugin code changes, no schema changes.
+
+Plugin version `2026050841`, release `5.4.1`.
+
 ## v5.4.0 (2026-05-08)
 
 End of the v5.3.31 → v5.4.0 testing-and-fix sweep. Two final pieces:
