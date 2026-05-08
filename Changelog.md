@@ -1,5 +1,38 @@
 # Changelog
 
+## v5.3.34 (2026-05-08)
+
+Mastery + flashcard SRS unit tests. Adds `tests/mastery_test.php` with 16 tests covering `objective_manager` (CRUD lifecycle, attempt cascade-on-delete, list/import filtering, feature-flag gating, mastery formula, decay model, weak-objective ranking) and `flashcard_manager` (feature flag, save_batch validation including hallucinated-objective-id rejection, SM-2 schedule progression for QUALITY_AGAIN/EASY across reps, get_due cutoff). Until this release, both managers had no direct PHPUnit coverage — only side effects via the external services suite. A regression in the SM-2 formula or the mastery threshold would silently miscalibrate every learner's review schedule.
+
+**5 more `?:` fall-through bugs found and fixed**, surfaced by broadening the static-analysis test in `cron_tasks_test.php` to also flag `?: self::CONST` and `?: SomeClass::CONST` patterns:
+
+- `objective_manager::compute_mastery` — `mastery_threshold ?: self::DEFAULT_THRESHOLD`. Setting `mastery_threshold=0` was supposed to disable the mastered-status promotion entirely; instead the 0.85 default got silently re-applied.
+- `objective_manager::compute_mastery` — `mastery_window ?: self::DEFAULT_WINDOW`. Same shape.
+- `objective_manager::compute_mastery` — `mastery_decay_half_life_days ?: self::DEFAULT_DECAY_HALF_LIFE_DAYS`. Same shape.
+- `attachment_manager::get_max_size_bytes` — `attachment_max_size_mb ?: self::DEFAULT_MAX_MB`. Setting `attachment_max_size_mb=0` to disable uploads silently fell through to 10 MB.
+- `extractors/scorm_extractor` — `rag_scorm_max_mb ?: self::DEFAULT_MAX_MB`. Same shape.
+
+The static-analysis test now catches numeric, float, AND constant-typed defaults — but only inside `(int)` or `(float)` casts, since string-typed defaults (URLs, names) deliberately use empty-string-falsy as a sentinel. **Total `?:` bugs fixed across v5.3.31-v5.3.34: 18 distinct config keys silently ignored when set to 0.**
+
+## What the new tests cover
+
+- **objective_manager CRUD** (4): create/get/update/delete lifecycle; delete cascades to attempts; list_for_course filters by course; import_batch drops empty-title rows.
+- **objective_manager feature flag** (1): per-course enable/disable round-trips through `feature_flags::resolve`.
+- **objective_manager mastery formula** (4): not_started for 0 attempts; learning below MIN_ATTEMPTS_FOR_MASTERY (=3); mastered after enough correct attempts; decay lowers score when enabled with old timestamps.
+- **objective_manager weak-objective ranking** (1): get_weak_objectives surfaces lowest-scoring first.
+- **flashcard_manager** (5): per-course feature flag round-trip; save_batch drops empty-question and empty-answer rows; save_batch drops hallucinated objective IDs (mastery-aware boundary); QUALITY_AGAIN resets repetitions and surfaces in 10 minutes; QUALITY_EASY grows interval through 3 reps; get_due returns only cards past next_review.
+
+## Total test footprint
+
+- **PHPUnit: 216 tests** (was 200, +16), 468 assertions, ~112 seconds wall time.
+- Validators 30/30, jailbreak 32/32, Behat 12/12 PASS.
+
+## Backwards compatibility
+
+Drop-in upgrade from v5.3.33. Two class files modified for the `?:` bug fixes (`objective_manager`, `attachment_manager`, `extractors/scorm_extractor`); one test regex broadened to catch `?: self::CONST`; one new test file added.
+
+Plugin version `2026050834`, release `5.3.34`.
+
 ## v5.3.33 (2026-05-08)
 
 Cron task PHPUnit coverage **batch 3 of 3** (`index_course_content`, `auto_reindex_rag_drifted`, `auto_tune_prompt_budget`, `refresh_rate_card`) — completes 17 of 17 SOLA scheduled tasks tested. Plus a **static-analysis test** that catches the `?:` numeric-default pattern automatically across `classes/`, and **8 more bug fixes** of that pattern that the static test surfaced beyond the manual sweep.
