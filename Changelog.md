@@ -1,5 +1,35 @@
 # Changelog
 
+## v5.3.32 (2026-05-08)
+
+Cron task PHPUnit coverage (batch 2 of 3) — 15 new tests across 8 LLM-using / digest / anomaly / classifier tasks: `classify_conversation_turn`, `struggle_signal_review`, `run_anomaly_digest`, `run_integrity_checks`, `run_meta_ai_query`, `milestone_check`, `learner_weekly_digest`, `instructor_weekly_digest`. The first 5 SOLA tasks got coverage in v5.3.31; this brings the total to 13 of 17 tasks tested.
+
+**One more `?:` fall-through bug found and fixed:** `run_anomaly_digest` had `(int) (get_config(...) ?: 50)` for `anomaly_digest_threshold_pct`. Setting the threshold to literal `0` (alert on any change) silently fell through to the 50% default. Same shape as the three bugs fixed in v5.3.31; same fix pattern.
+
+The `run_meta_ai_query` test exercises the v5.3.26 stub provider through a real Learning Radar schedule row, end-to-end. Confirms that the schedule manager → LLM provider → response delivery pipeline holds without an upstream API key.
+
+## What the new tests cover
+
+- **classify_conversation_turn** (2): adhoc task with no custom data returns silently; all-zero IDs return without calling the classifier.
+- **struggle_signal_review** (2): disabled config skips; enabled on empty input is a no-op.
+- **run_anomaly_digest** (3): disabled returns; nothing-over-threshold no email; **`threshold=0` regression test for the v5.3.32 bug fix**.
+- **run_integrity_checks** (2): disabled config skips and does not record `last_run`; enabled run persists `integrity_last_results` JSON.
+- **run_meta_ai_query** (2): no schedules returns early without an LLM call; one due daily schedule triggers exactly one stub-provider call.
+- **milestone_check** (2): feature flag off skips; no streak rows means no emails dispatched.
+- **learner_weekly_digest** (1): no opt-ins returns without sending — opt-in is the only path to a digest email.
+- **instructor_weekly_digest** (1): no course opt-ins returns without sending.
+
+## Total test footprint
+
+- **PHPUnit: 192 tests** (was 177, +15), 415 assertions, ~92 seconds wall time.
+- Validators 30/30, jailbreak 32/32, Behat 12/12 unchanged.
+
+## Backwards compatibility
+
+Drop-in upgrade from v5.3.31. One task file modified for the threshold bug; one test file expanded; no schema changes.
+
+Plugin version `2026050832`, release `5.3.32`.
+
 ## v5.3.31 (2026-05-08)
 
 Cron task PHPUnit coverage (batch 1 of 3) for the 5 simpler retention / cleanup / email tasks: `audit_cleanup`, `conversation_retention`, `sweep_avatar_sessions`, `send_reminders`, `send_inactivity_reminders`. Until this release, all 17 SOLA scheduled tasks ran nightly in production with zero unit-test coverage — the same pattern that caused the `enrol_programs` cron failure on degrees.saylor.org to silently fail for four days before anyone noticed.
