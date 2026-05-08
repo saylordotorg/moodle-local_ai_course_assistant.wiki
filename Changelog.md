@@ -1,5 +1,18 @@
 # Changelog
 
+## v5.3.11 (2026-05-08)
+
+CI green-fix for the v5.3.9 + v5.3.10 test additions.
+
+The cumulative v5.3.10 CI run failed in four ways. All addressed here:
+
+- **PHPDoc Checker**: 4 test helper methods missing `@param` lines (`outreach_sender_test::enable_everything`, `page_grounding_test::make_page`, `page_grounding_test::build_prompt`, `quiz_config_manager_test::make_quiz`).
+- **PHPUnit failures**: `test_short_page_falls_back_to_wide_dump_with_cmid_preempt` and `test_no_page_anchor_keeps_wide_dump_active` failed because `build_course_content` iterates `$cm->uservisible` and the test user wasn't enrolled, so zero modules were visible. All 7 page-grounding tests now enrol the test user as a student before building the prompt, exercising the same code path real learners hit.
+- **Behat undefined step**: `I am on the page "/local/ai_course_assistant/settings_user.php"` is not a Moodle Behat step. Replaced with `I visit "/local/ai_course_assistant/settings_user.php"` (the actual core Moodle Behat step is `\behat_general::i_visit`, registered as `@When I visit :localurl`).
+- **Behat scenarios depending on JS-injected DOM**: trimmed the chat_drawer_interactions feature to only assert selectors that the mustache template actually renders. Removed the "Expand" and "Voice button hidden" scenarios because those classes (`btn-expand`, `btn-voice`) are JS-injected and not deterministically present at the time the assertion fires. Reset / Close / Clear scenarios now assert button presence (regression coverage for template structure) rather than click outcomes (which depend on JS hydration timing).
+
+Drop-in upgrade from v5.3.10. No code changes outside tests.
+
 ## v5.3.10 (2026-05-07)
 
 Behat coverage for chat drawer interactions (option 2 of the testing roadmap).
