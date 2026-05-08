@@ -1,5 +1,22 @@
 # Changelog
 
+## v5.3.8 (2026-05-07)
+
+Phase 2 PHPUnit coverage for the v5.3.x managers.
+
+Six new test classes, one per manager added in v5.2.0 / v5.3.0 — none of which had PHPUnit coverage before today. ~830 new test lines covering save/get/clear/edge-case behaviour, plus a dedicated regression for the privacy guarantees of each.
+
+- `tests/learner_goals_manager_test.php` — 10 tests covering get/save/clear/dismiss/should_prompt and the build_prompt_section "do not quote the learner's words back" directive.
+- `tests/learner_memory_manager_test.php` — 9 tests covering record_sticking_point (case-insensitive merge, MAX_STICKING cap, FIELD_CAP truncation), forget, set_style_pref, clear, build_prompt_section and the critical "never bring them up uninvited" / "Do not narrate it" privacy guards.
+- `tests/streak_tracker_test.php` — 5 tests covering first-day creation, same-day idempotency, date_diff_days edge cases, mark_sent, and milestone detection at the 7-day threshold.
+- `tests/struggle_classifier_test.php` — 9 tests covering stage1_score (purity + cap-at-3 + neutral=0 + explicit-phrase detection), record_stage1 admin gate, process_pending threshold logic, and a dedicated guard `test_process_pending_never_writes_outreach_log` that enforces the v5.3.0 design choice that struggle signals never trigger an email.
+- `tests/outreach_sender_test.php` — 9 tests covering all six gates (master kill switch, per-channel admin disable, per-learner consent, cooldown, dry-run, audit log), get_log_for_learner scoping, and a `test_struggle_channel_does_not_exist_on_outreach_sender` guard preventing accidental reintroduction of a struggle email channel.
+- `tests/quiz_config_manager_test.php` — 8 tests covering default-by-grade fallback (grade=0 → full, grade>0 → hidden), save/save-default-deletes-row, invalid level coercion, list_for_course stored vs effective.
+
+Together with the v5.3.7 expansion of `conversation_manager_test.php` (delete coverage), this brings the plugin's PHPUnit coverage of privacy-sensitive code from "thin" to "load-bearing." Every manager that holds per-user state now has a regression net under the contracts we depend on.
+
+Drop-in upgrade from v5.3.7. No setting changes, no schema changes. Tests run in CI on every push.
+
 ## v5.3.7 (2026-05-07)
 
 GDPR self-service hardening + first-pass test coverage for the delete path.
