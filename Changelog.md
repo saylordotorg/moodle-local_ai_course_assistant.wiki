@@ -1,5 +1,41 @@
 # Changelog
 
+## v5.4.0 (2026-05-08)
+
+End of the v5.3.31 → v5.4.0 testing-and-fix sweep. Two final pieces:
+
+1. **`memory_leak_validator` wired into `runtime_guard`** behind a per-site feature flag (`validators_runtime_memory_leak_enabled`, default off). When enabled, the validator joins the active SSE response check chain alongside `pii_echo`, `credential_leak`, `hallucination`, and `second_person`. The existing `validators_runtime_mode` setting (off/annotate/block) determines what happens on a hit.
+
+2. **HTTP-client wrapper for `get_realtime_token`** — `get_realtime_token::$test_http_response` is a public static that, when set, short-circuits the upstream OpenAI Realtime curl call and returns a canned response. Production paths leave it null. Closes the OpenAI happy-path coverage gap noted in v5.3.36.
+
+## What changed
+
+- `classes/runtime_guard.php` — adds `memory_leak_validator` to the guard chain when `validators_runtime_memory_leak_enabled` is set.
+- `classes/external/get_realtime_token.php` — extracts the curl call into `call_openai_realtime()` and adds a test-only override hook.
+- `tests/runtime_guard_test.php` — new file, 8 tests covering mode-off / mode-annotate / mode-block behaviour, the new feature flag's on/off behaviour, and audit-logging of validator names.
+- `tests/realtime_token_test.php` — 6 new tests for OpenAI happy path, legacy `value` field fallback, 401 error mapping, 500 error fallback, empty-token rejection, clean_returnvalue round-trip on the OpenAI path.
+
+## v5.3.31 → v5.4.0 sweep totals (single day)
+
+| | Start of day | End of day | Delta |
+|---|---|---|---|
+| PHPUnit tests | 163 | **253** | +90 |
+| Validator fixtures | 30 | **36** | +6 |
+| Behat scenarios | 12 | 12 | — |
+| Jailbreak attack tests | 32 | 32 | — |
+| Cron tasks tested | 0 of 17 | **17 of 17** | full coverage |
+| LLM-calling externals tested | 4 of 6 | **6 of 6** | full coverage |
+| Production bugs found + fixed | 0 | **19** | 18 `?:` fall-through + 1 unreachable mastery threshold |
+| Static-analysis CI gates added | 0 | 1 | catches `?:` pattern |
+| New validator classes | 0 | 1 | `memory_leak_validator` |
+| Releases shipped | — | 9 | v5.3.31 through v5.4.0 |
+
+## Backwards compatibility
+
+Drop-in upgrade from v5.3.37. Two production code files modified, no schema changes, no string changes. The new `validators_runtime_memory_leak_enabled` flag defaults off — existing installs see no behaviour change until an admin opts in.
+
+Plugin version `2026050840`, release `5.4.0`.
+
 ## v5.3.37 (2026-05-08)
 
 **Mastery threshold tuning fix.** Lowers `DEFAULT_THRESHOLD` from 0.85 to 0.75. The previous default was mathematically unreachable: with `PRIOR_ALPHA=2 / PRIOR_BETA=2 / DEFAULT_DECAY=0.9 / DEFAULT_WINDOW=8`, the achievable score caps at approximately **0.79** even for 8 consecutive perfect attempts. Every learner using mastery tracking in production with default settings was stuck at `learning` forever.
