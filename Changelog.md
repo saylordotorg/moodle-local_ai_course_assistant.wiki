@@ -1,5 +1,13 @@
 # Changelog
 
+## v5.3.28 (2026-05-05)
+
+CI fix for v5.3.27. The two new @javascript drawer scenarios in `chat_widget.feature` failed in CI because the first-run SOLA consent banner (introduced for GDPR/FERPA compliance in earlier v5.3) overlays the drawer interior at `position:absolute; inset:0; z-index:20`. The existing escape-key scenario passed because it dispatches a keyboard event; the new scenarios click DOM nodes inside the drawer and the consent banner intercepted the click.
+
+Fix: pre-grant the `aica_sola_consent_given` user preference for the test users in the Background, so the consent banner is not rendered. The preference is checked by `hook_callbacks.php` line 754 and gates the `{{^consentgiven}}` block in the mustache template.
+
+This is the right fix for the test environment, not a feature change. Production users still see the consent banner on first drawer open until they explicitly accept.
+
 ## v5.3.27 (2026-05-05)
 
 Three new Behat scenarios exercising real click-to-DOM-update flows. The CI workflow has been running `moodle-plugin-ci behat --profile chrome` since v5.3.10 — that's already a real-browser Selenium run against headless Chrome — so this release does not change the framework, only the coverage. What was missing was scenarios that asserted post-click state, not just post-page-render state.
