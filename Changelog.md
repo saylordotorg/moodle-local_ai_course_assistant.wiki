@@ -1,5 +1,24 @@
 # Changelog
 
+## v5.3.7 (2026-05-07)
+
+GDPR self-service hardening + first-pass test coverage for the delete path.
+
+Tom reported on Catalyst staging that none of the three GDPR buttons on the Your Data page worked — Delete this course's data, Delete all my SOLA data, Download my SOLA data all silently no-op'd. Two root causes:
+
+- The buttons were `<a href="">` GET links carrying `action=…&sesskey=…` query params. Catalyst's hosting middleware (a WAF / reverse proxy) silently strips or rewrites suspicious-looking query params. So the click navigated, but the action handler in `settings_user.php` never saw the `action` parameter and just rendered the page again.
+- Even if the buttons HAD worked, the underlying `delete_user_data` and `delete_course_data` methods in `conversation_manager` only purged two tables (`convs`, `msgs`) out of the ten SOLA tables that hold per-user state. So a learner who clicked "Delete all my SOLA data" would still have left behind their `learner_goals`, `learner_memory`, `streak`, `struggle_signal`, `outreach_log`, audit log entries, etc. A real privacy posture gap.
+
+Five fixes:
+
+- **POST forms instead of GET links** for all three buttons (`templates/user_settings.mustache`). Each renders as `<form method="post" action="…/settings_user.php">` with `action`, `sesskey`, and `courseid` (where relevant) carried in hidden inputs. Survives the middleware that was eating the GET params on Catalyst staging, and the browser handles the JSON download more reliably as a POST response.
+- **`delete_user_data` and `delete_course_data` rewritten** to sweep every per-user SOLA table: `convs`, `msgs`, `msg_ratings`, `plans`, `reminders`, `feedback`, `survey_resp`, `ut_resp`, `practice_scores`, `profiles`, `learner_goals`, `learner_memory`, `streak`, `struggle_signal`, `outreach_log`, and `audit`. Both methods now return a per-table row count for the audit log and tests.
+- **Better mid-chat error capture** (`sse.php`): every SSE error now writes a `debugging()` line plus an `audit_logger::log('sse_error', ...)` row with kind, message, courseid, userid, and pageid. So when a learner reports a mid-chat "Sorry, something went wrong" failure, the admin can find the underlying reason in the audit log instead of having to reproduce.
+- **PHPUnit Phase 1 coverage** (`tests/conversation_manager_test.php`): two new tests. `test_delete_user_data_covers_all_tables` seeds rows in every per-user table (goals, memory, streak, struggle_signal, outreach_log, conv+msg) and asserts they're all gone after `delete_user_data` runs, plus that the returned counts dict has the right keys. `test_delete_course_data_scopes_to_user_when_supplied` ensures user-scoped deletes never wipe other users' data in the same course.
+- **Behat Phase 1 coverage** (`tests/behat/gdpr_self_service.feature`): three scenarios — page renders all three controls, Delete-all is a POST form (not a GET link), Download is a POST form. Catches future regressions on the same WAF-strip vector.
+
+Drop-in upgrade from v5.3.6. No setting changes, no schema changes.
+
 ## v5.3.6 (2026-05-07)
 
 Page-grounding bugfix and prompt-budget cleanup.
