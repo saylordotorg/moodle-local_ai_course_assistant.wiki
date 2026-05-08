@@ -1,5 +1,25 @@
 # Changelog
 
+## v5.3.9 (2026-05-07)
+
+Page-grounding regression test (option 1).
+
+The Non-serviam page-grounding bug broke twice in four days (Tomi @ Debrecen, May 4 and May 7). Neither time was caught by automated tests. v5.3.9 closes that gap with a focused integration test file, `tests/page_grounding_test.php` — 7 tests, ~225 lines, ground-truth verifying the entire page-grounding pipeline from Page activity body text → assembled system prompt.
+
+What it covers:
+
+- **`test_page_with_fingerprint_text_appears_in_prompt`** — the core regression. Plants a Page activity with a unique fingerprint string, asks `context_builder::build_system_prompt` for that cmid, asserts the prompt contains the `## Current Page Content` heading, the page-grounded directive, and the fingerprint text. If this test ever fails, the page-grounding pipeline is broken — same class of bug Tomi reported twice.
+- **`test_page_just_above_30_char_floor_appears_in_prompt`** — exercises the v5.3.6 lowered threshold (was 80, now 30) so a tight-but-valid page surfaces correctly.
+- **`test_short_page_falls_back_to_wide_dump_with_cmid_preempt`** — when extraction returns empty, the v5.3.6 cmid-preempt in `build_course_content` puts the learner's cmid first in modinfo iteration so it still appears in the wide dump rather than being squeezed out by the budget cap.
+- **`test_wide_dump_replaced_with_pointer_when_page_content_fires`** — the inverse guarantee: when the current page is firing with substantial content, the wide course-content dump is replaced with a short pointer so the page text wins the prompt budget. Asserts the unrelated pages (planted as decoys) do NOT appear in the prompt.
+- **`test_no_page_anchor_keeps_wide_dump_active`** — defensive: when no pageid is supplied (course landing, dashboard), the wide dump still runs.
+- **`test_get_module_content_for_unknown_cmid_returns_empty`** — guards against re-introducing `MUST_EXIST` in the cmid lookup, which would cause hard exceptions on stale cmids.
+- **`test_no_orphan_current_page_heading_when_extraction_fails`** — a learner reading a model reply must never see a Current Page Content stub with no body. If extraction fails, the heading must be absent entirely.
+
+Each test uses a unique fingerprint string with no chance of appearing elsewhere by accident, so a positive assertion proves the page content actually flowed through.
+
+Drop-in upgrade from v5.3.8. No setting changes, no schema changes, no behaviour changes for end users. Pure test addition.
+
 ## v5.3.8 (2026-05-07)
 
 Phase 2 PHPUnit coverage for the v5.3.x managers.
