@@ -1,5 +1,26 @@
 # Changelog
 
+## v5.3.10 (2026-05-07)
+
+Behat coverage for chat drawer interactions (option 2 of the testing roadmap).
+
+`tests/behat/chat_drawer_interactions.feature` — 8 scenarios covering UI-routing surfaces that don't require SSE mocking. Catches the class of bugs we hit today (GDPR buttons silently no-op'd by hosting WAF) and earlier (help panel mentioning Voice tab when voice was off, missing My SOLA data discoverability link).
+
+Scenarios:
+
+- Drawer opens via side tab and shows conversation starters.
+- Help panel opens via the question-mark button and renders "How to use".
+- Help panel correctly hides Voice section when voice tab is off (regression for v5.3.3).
+- Help panel mentions My SOLA data (regression for v5.3.4).
+- Reset button shows starters overlay (without clearing history).
+- Expand button toggles the `expanded` class on the drawer.
+- Close button hides the drawer.
+- Voice button is hidden when no voice provider is configured.
+
+What's NOT in this release: Behat scenarios that involve sending a message and asserting the model reply renders. Those require SSE mocking — a real cleanly-separable change to `sse.php` to support a dry-run/canned-response mode that doesn't call upstream providers. Deferred to a later release once we know the chosen mock path.
+
+Drop-in upgrade from v5.3.9. No setting changes, no schema changes, no behaviour changes for end users. Pure test addition.
+
 ## v5.3.9 (2026-05-07)
 
 Page-grounding regression test (option 1).
