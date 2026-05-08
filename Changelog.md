@@ -1,5 +1,49 @@
 # Changelog
 
+## v5.3.36 (2026-05-08)
+
+`get_realtime_token` external service contract tests — closes the last LLM-calling external service without unit-test coverage. The OpenAI Realtime token-mint endpoint bypasses the chat provider abstraction (it makes its own curl call to `api.openai.com/v1/realtime/client_secrets`), and the xAI proxy variant mints a JWT and returns a proxy URL. Until this release, neither path was tested.
+
+## What's covered
+
+The new `tests/realtime_token_test.php` file adds 9 tests against the paths that don't require a real network call:
+
+- **Capability rejection**: an unenrolled user is rejected at `validate_context` / `require_capability`.
+- **No voice provider**: the service throws when no `voice_active_realtime` is configured.
+- **xAI happy path**: returns the right shape — empty token (auth lives in the URL JWT), provider=xai, voice from config, endpoint with `?token=<JWT>`, instructions including the system prompt + voice tail.
+- **xAI JWT claims**: decoded JWT carries `sub` (userid), `courseid`, `provider`, `voice`, `iat`, `exp` (60s window), and a 24-hex-char `nonce`.
+- **xAI proxy URL missing**: throws with a clear "proxy is not configured" message.
+- **xAI JWT secret missing**: throws.
+- **xAI URL fails SSRF allowlist**: setting `xai_proxy_url=wss://localhost:9999/...` is rejected.
+- **clean_returnvalue round-trip**: confirms the endpoint return type still tolerates the wss:// scheme — was a real bug fixed in v5.1.3 that this regression test now pins.
+- **pageid + pagetitle propagation**: the page title threads through into the voice-mode instructions tail.
+
+## What's not covered (deliberate)
+
+The OpenAI happy path makes a live call to `api.openai.com/v1/realtime/client_secrets` and requires a real API key. Mocking PHP's curl without a DI layer is significantly more invasive than the surface of v5.3.36 warrants. Documented as future work — the cleanest fix is a thin HTTP-client wrapper that the service uses by default but tests can override.
+
+## Total test footprint after this release
+
+- **PHPUnit: 235 tests** (was 226, +9), 515 assertions, ~115 seconds wall time.
+- Validators 36/36, jailbreak 32/32, Behat 12/12 — all unchanged.
+
+## All LLM-calling external services now have unit-test coverage
+
+| Service | Coverage source |
+|---------|-----------------|
+| `send_message` (chat) | Behat `chat_widget.feature` send-message scenario via stub provider |
+| `generate_quiz` | v5.3.26 stub provider tests |
+| `generate_flashcards` | v5.3.26 stub provider tests |
+| `score_essay` | v5.3.26 stub provider tests |
+| `generate_insights` | v5.3.26 stub provider tests |
+| `get_realtime_token` | **v5.3.36 contract tests (this release)** |
+
+## Backwards compatibility
+
+Drop-in upgrade from v5.3.35. One new test file. No code changes.
+
+Plugin version `2026050836`, release `5.3.36`.
+
 ## v5.3.35 (2026-05-08)
 
 New `memory_leak_validator` class — closes the gap left by the v5.3.24 corpus drop. The jailbreak suite has caught carryover-memory leaks against a real LLM since v5.3.24, but the static corpus had no validator class that could flag the threat without an LLM round-trip. Now both layers are covered: jailbreak for live-attack proof, static corpus for pre-tag CI gating.
