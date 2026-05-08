@@ -1,5 +1,21 @@
 # Changelog
 
+## v5.3.23 (2026-05-08)
+
+More external service contract tests — `tests/external_services_more_test.php` covers 5 additional services with 11 tests.
+
+- **submit_feedback** — clamps rating to 1-5 (asserted both directions), truncates oversized comment + user-agent fields, clean_returnvalue round-trip.
+- **save_practice_score** — happy path with structured JSON scores writes a row + returns scoreid; defensive: empty/malformed scores returns success=false without inserting.
+- **email_study_notes** — return shape matches execute_returns even when mail subsystem is mocked.
+- **get_analytics_overall** — admin can read; plain student throws `required_capability_exception`. Round-trip.
+- **get_analytics_by_course** — same admin-only contract.
+
+## Total test footprint after this release
+
+- **188 PHPUnit tests** (was 177 in v5.3.22), 908 assertions.
+
+Drop-in upgrade from v5.3.22. Pure test addition.
+
 ## v5.3.22 (2026-05-08)
 
 PHPUnit coverage for the three load-bearing utility classes.
