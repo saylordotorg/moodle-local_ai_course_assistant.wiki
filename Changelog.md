@@ -1,5 +1,39 @@
 # Changelog
 
+## v5.3.37 (2026-05-08)
+
+**Mastery threshold tuning fix.** Lowers `DEFAULT_THRESHOLD` from 0.85 to 0.75. The previous default was mathematically unreachable: with `PRIOR_ALPHA=2 / PRIOR_BETA=2 / DEFAULT_DECAY=0.9 / DEFAULT_WINDOW=8`, the achievable score caps at approximately **0.79** even for 8 consecutive perfect attempts. Every learner using mastery tracking in production with default settings was stuck at `learning` forever.
+
+The new 0.75 default crosses on **5 consecutive perfect attempts** at weight 1.0. One mistake within the 8-attempt window drops below 0.75 and blocks mastery until the wrong attempt ages out. This is the cleanest single-constant fix surfaced by the v5.3.34 mastery-test-writing exercise.
+
+## What's in this release
+
+- `classes/objective_manager.php` — `DEFAULT_THRESHOLD` constant 0.85 → 0.75 with an inline comment documenting the math and the v5.3.37 origin.
+- `settings.php` — admin setting default 0.85 → 0.75 so fresh installs use the new value.
+- `db/upgrade.php` — savepoint at version `2026050837` that updates the stored `mastery_threshold` config from 0.85 → 0.75 **only when the existing value is the legacy default**. Admin customisations other than 0.85 (e.g., 0.80, 0.70) are preserved.
+- `tests/mastery_test.php` — 4 new pinning tests covering the new mastery curve:
+  - 5 perfect attempts → `mastered` (score ≈ 0.753).
+  - 4 perfect attempts → `learning` (score ≈ 0.731 — boundary).
+  - 7 attempts with one wrong → `learning` (one mistake within the window blocks mastery).
+  - 8 perfect attempts → `mastered` with score ≈ 0.794 (window-ceiling pin so any future PRIOR/DECAY/WINDOW change surfaces here).
+- `.wiki/Mastery-Tracking.md` — adds the achievable-score curve table and the rationale.
+
+## What's NOT in this release
+
+- No change to `PRIOR_ALPHA`, `PRIOR_BETA`, `DEFAULT_DECAY`, `DEFAULT_WINDOW`, or `MIN_ATTEMPTS_FOR_MASTERY`. The Beta-binomial smoothing prior is preserved as-is — it was deliberately tuned to handle small-sample noise (1 correct attempt → 0.60 instead of jumping to 1.0).
+- No data migration. Mastery is computed on read in `compute_mastery()`, so existing learners' status updates the next time their dashboard or quiz triggers a recompute. No backfill needed.
+
+## Total test footprint
+
+- **PHPUnit: 239 tests** (was 235, +4), 526 assertions, ~130 seconds wall time.
+- Validators 36/36, jailbreak 32/32, Behat 12/12 PASS.
+
+## Backwards compatibility
+
+Drop-in upgrade from v5.3.36. Three production code files modified, one new test, one savepoint. Migration is conservative — admin customisations preserved. **Existing learners who had been silently stuck at `learning` despite consistent perfect practice will start showing as `mastered` after this upgrade.** That is the intended behaviour.
+
+Plugin version `2026050837`, release `5.3.37`.
+
 ## v5.3.36 (2026-05-08)
 
 `get_realtime_token` external service contract tests — closes the last LLM-calling external service without unit-test coverage. The OpenAI Realtime token-mint endpoint bypasses the chat provider abstraction (it makes its own curl call to `api.openai.com/v1/realtime/client_secrets`), and the xAI proxy variant mints a JWT and returns a proxy URL. Until this release, neither path was tested.

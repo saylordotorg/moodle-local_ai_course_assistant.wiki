@@ -90,10 +90,50 @@ Constants today (in `objective_manager.php`):
 | `PRIOR_ALPHA` | `2.0` | Bayesian prior — equivalent to 2 imaginary "correct" attempts before any data. Smooths early signal so a single wrong answer doesn't drop a brand-new learner to 0%. |
 | `PRIOR_BETA` | `2.0` | Equivalent to 2 imaginary "wrong" attempts. With ALPHA = BETA, prior is 50%. |
 | `DEFAULT_WINDOW` | `8` | How many recent attempts feed the score. |
-| `DEFAULT_THRESHOLD` | `0.85` | Score above this flips to `mastered` — once `MIN_ATTEMPTS_FOR_MASTERY` is satisfied. |
+| `DEFAULT_THRESHOLD` | `0.75` | Score above this flips to `mastered` — once `MIN_ATTEMPTS_FOR_MASTERY` is satisfied. Lowered from 0.85 in v5.3.37. |
 | `MIN_ATTEMPTS_FOR_MASTERY` | `3` | Floor: never mark mastered on a single lucky correct answer. |
 
-`mastery_threshold` and `mastery_window` are admin-overridable via plugin settings (v3.9.17). The other constants are class consts; tuning them is a code change. Decay model planned for v4.x adds a half-life-on-`last_practiced` term that's not in the formula above.
+`mastery_threshold` and `mastery_window` are admin-overridable via plugin settings (v3.9.17). The other constants are class consts; tuning them is a code change.
+
+### Why the threshold is 0.75 (v5.3.37)
+
+The pre-v5.3.37 default was 0.85. With `PRIOR_ALPHA=2 / PRIOR_BETA=2 / DEFAULT_DECAY=0.9 / DEFAULT_WINDOW=8`, the Beta-binomial estimator caps the achievable score at approximately **0.79** even for 8 consecutive perfect attempts at full weight. That made `mastered` mathematically unreachable with default settings — every learner sat at `learning` forever.
+
+The achievable score curve for N consecutive perfect attempts:
+
+| N attempts | Decay-weighted sum W | Score = (2 + W) / (4 + W) |
+|---|---|---|
+| 1 | 1.000 | 0.60 |
+| 2 | 1.900 | 0.66 |
+| 3 | 2.710 | 0.70 |
+| 4 | 3.439 | 0.73 |
+| **5** | **4.095** | **0.75** ← new threshold |
+| 6 | 4.686 | 0.77 |
+| 7 | 5.217 | 0.78 |
+| 8 (window cap) | 5.695 | 0.79 ← maximum achievable |
+
+With `THRESHOLD=0.75`, mastery is reachable in **5 consecutive perfect attempts**. Any wrong answer within the 8-attempt window drops the score below 0.75 — the wrong attempt has to age out of the window before a learner can be promoted to `mastered`. That is intentional: `mastered` is "perfect recent practice," not "mostly correct in the long run."
+
+The v5.3.37 upgrade savepoint (`db/upgrade.php`) updates the stored `mastery_threshold` config from 0.85 → 0.75 only when the existing value is the legacy default; admin customisations to anything other than 0.85 are left alone.
+
+### Mastery decay (v3.9.35 / M4)
+
+When the admin setting `mastery_decay_enabled` is on, the score above is further multiplied by a half-life decay against the most recent attempt's timestamp:
+
+```
+age_days        = (now - last_attempt_timestamp) / 86400
+decay_multiplier = 0.5 ^ (age_days / half_life_days)
+adjusted_score  = score * decay_multiplier
+```
+
+`half_life_days` defaults to 30 (admin setting `mastery_decay_half_life_days`). At 30 days since last touch, score is halved. At 60 days, quartered. The status check uses `adjusted_score`, not the raw score, so a previously-mastered objective drops back to `learning` once enough time has passed without a refresh.
+
+Two guarantees:
+
+- **Never demotes to `not_started`.** A learner with any attempts on an objective stays at least at `learning` regardless of decay. The `not_started` status only ever applies to objectives the learner has literally never touched.
+- **Default off in v3.9.35 / v4.0.** Decay changes the visible meaning of "mastered" — opt-in until tuning data is in. Planned default-on in v4.1.
+
+The `compute_mastery()` return now includes both `score` (post-decay, used by the status check) and `raw_score` (pre-decay) plus a `decay_multiplier`, so admin diagnostics can see what's happening.
 
 ## Toggles
 
