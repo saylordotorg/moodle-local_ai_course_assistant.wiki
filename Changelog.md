@@ -1,5 +1,29 @@
 # Changelog
 
+## v5.3.27 (2026-05-05)
+
+Three new Behat scenarios exercising real click-to-DOM-update flows. The CI workflow has been running `moodle-plugin-ci behat --profile chrome` since v5.3.10 — that's already a real-browser Selenium run against headless Chrome — so this release does not change the framework, only the coverage. What was missing was scenarios that asserted post-click state, not just post-page-render state.
+
+New scenarios:
+
+- **chat_widget.feature → Drawer renders conversation starter buttons on open** (@javascript): opens the drawer and asserts the starters overlay is visible AND at least one `.local-ai-course-assistant__starter` button exists. Catches regressions where the starters render container is empty (a real bug shipped earlier this year had the JSON encoder dropping the array).
+- **chat_widget.feature → Close button closes the drawer** (@javascript): companion to the existing escape-key scenario. Opens the drawer and clicks the X icon, asserts the drawer hides. Catches regressions in the bindEvents null-guard chain.
+- **gdpr_self_service.feature → Delete-all flow goes through confirmation and reports success**: server-side scenario (no @javascript) that presses the Delete All My Data button, sees the confirmation page, presses Continue, and asserts the success notification text. Catches the exact bug class that shipped to Catalyst staging when the WAF was stripping the POST action — the form submits and the redirect lands on the success state.
+
+## What was scoped but dropped
+
+A "send a message with the stub provider and assert the streamed reply appears" scenario was drafted. It would exercise the entire SSE pipeline (chat.js → sse.php → base_provider → stub_provider → DOM) end-to-end. Dropped from this release because local Behat is not initialised on the dev box, and the scenario depends on too many runtime unknowns (sesskey on the SSE endpoint, conversation_manager auto-creating a row on first send, EventSource flush timing in headless Chrome) to ship blind. Future work.
+
+## Total Behat footprint
+
+- **2 features, 12 scenarios** (was 9). 4 of the 12 are @javascript; the other 8 are server-side.
+
+## Backwards compatibility
+
+Drop-in upgrade from v5.3.26. Two `.feature` file edits, no plugin code changes, no schema changes, no string changes.
+
+Plugin version `2026050727`, release `5.3.27`.
+
 ## v5.3.26 (2026-05-05)
 
 Added a stub LLM provider (`classes/provider/stub_provider.php`) and 25 PHPUnit contract tests for the four external services that call `base_provider::create_from_config()->chat_completion()` — `generate_quiz`, `generate_flashcards`, `score_essay`, and `generate_insights`. Previously all four were untested because the test suite has no upstream API key and could not exercise their full pipeline.
