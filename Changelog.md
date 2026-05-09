@@ -1,5 +1,52 @@
 # Changelog
 
+## v5.4.4 (2026-05-09)
+
+Provider benchmark — automated admin test that sends a fixed set of typical SOLA prompts to every configured AI provider and reports token usage, cost, latency, and a recommendation per capability (chat / analytics / voice / RAG).
+
+Single-provider sites are first-class: the run still produces a full result table and the recommendation is "this is the only provider you have." Multi-provider sites get the cheapest provider that completed every prompt.
+
+## What's new
+
+`classes/provider_benchmark.php` — orchestrator. Public API:
+
+- `run_chat($courseid)` — 5 typical learner prompts × every chat provider (primary + comparison rows).
+- `run_analytics($courseid)` — 3 analyst-shaped prompts × every chat provider.
+- `list_voice_providers()` — config snapshot of voice_providers (no live test; Realtime is WebSocket).
+- `run_rag($courseid)` — embed 3 sample passages with the configured embedding provider; record latency + dimensions.
+- `run_all($courseid)` — runs all four and returns a single payload.
+- `recommend($results, $promptcount)` — picks the cheapest provider that completed every prompt; falls back to lowest-latency when cost data is unavailable.
+- `export_json` / `export_csv` / `export_markdown` / `export_text` — export the full payload in four formats.
+
+`admin/cli/provider_benchmark.php` — CLI runner. Usage:
+
+```bash
+php admin/cli/provider_benchmark.php
+php admin/cli/provider_benchmark.php --courseid=2
+php admin/cli/provider_benchmark.php --format=json
+php admin/cli/provider_benchmark.php --format=csv > report.csv
+php admin/cli/provider_benchmark.php --format=markdown
+```
+
+`provider_benchmark.php` (admin page) — admin UI with a "Run benchmark now" button + per-format export download links (Markdown, CSV, JSON) once a run is on file. Capability-gated to `moodle/site:config` so unprivileged staff can't inflate the API bill.
+
+`tests/provider_benchmark_test.php` — 14 PHPUnit tests covering: provider enumeration (primary + comparison), happy-path runs against the v5.3.26 stub provider, single-provider recommendation, lowest-cost recommendation across multiple providers, exclusion of providers that didn't complete every prompt, null recommendation when zero providers complete, JSON/CSV/Markdown/text export shape.
+
+## Live first-run on dev
+
+Real OpenAI calls landed on the local dev install — 5 chat + 3 analytics + 3 RAG = 11 API calls — every prompt completed and the recommendation table rendered cleanly. Cost shows `—` when the provider's non-streaming `chat_completion` path doesn't expose `get_last_token_usage`; that's expected and the tool falls back to latency-based recommendation in that case.
+
+## Total test footprint
+
+- **PHPUnit: 299 tests** (was 285, +14), 712 assertions.
+- Validators 36/36, Behat 20/20, Health check 8/8 — all unchanged.
+
+## Backwards compatibility
+
+Drop-in upgrade from v5.4.3. Three new files (orchestrator + CLI + admin page), one new test file, one new lang-string-free admin route. No schema changes, no string changes, no production code paths modified outside the new files.
+
+Plugin version `2026050944`, release `5.4.4`.
+
 ## v5.4.3 (2026-05-09)
 
 Universal email unsubscribe mechanism. Every SOLA email pathway — learner-facing AND admin/staff — now appends an unsubscribe footer with a one-click HMAC-signed link, and every send checks the recipient's opt-out state before delivering. Trigger: unsubscribe was missing on the Learning Radar Scheduled email; every other SOLA email type was missing the same affordance, so the fix is uniform.
