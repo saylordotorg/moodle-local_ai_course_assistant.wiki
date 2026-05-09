@@ -1,5 +1,46 @@
 # Changelog
 
+## v5.4.3 (2026-05-09)
+
+Universal email unsubscribe mechanism. Every SOLA email pathway — learner-facing AND admin/staff — now appends an unsubscribe footer with a one-click HMAC-signed link, and every send checks the recipient's opt-out state before delivering. Trigger: Tom asked for unsubscribe specifically on the Learning Radar Scheduled email; every other SOLA email type was missing the same affordance, so the fix is uniform.
+
+**Catalyst note:** this release is post-v5.4.0 and **will not be in the Catalyst production cut** that ships from a pre-v5.4.0 SOLA version. The existing learner-digest unsubscribe (v4.1) and reminder unsubscribe (pre-v3.x) are already in the Catalyst cut; this release adds the same affordance to the 6+ email types that previously had none.
+
+## What's new
+
+`classes/email_optout.php` — per-recipient opt-out store keyed on `(email, optout_type)`. API: `is_opted_out()`, `record()`, `clear()`, `mint_token()`, `verify_token()`, `url()`. Type constants: `learning_radar`, `anomaly_digest`, `integrity_report`, `spend_alert`, `instructor_digest`, `learner_digest`, `study_reminder`, `inactivity_reminder`, `outreach`, `study_notes`.
+
+`classes/email_footer.php` — composes the unsubscribe footer in text and HTML form. Methods: `text()`, `html()`, `append_text()`, `append_html()`. Optional reason line per call site so each email can explain itself in one sentence.
+
+`db/install.xml` + `db/upgrade.php` (savepoint `2026050843`) — new table `local_ai_course_assistant_email_optout` with unique index on `(email, optout_type)`. Idempotent on duplicate clicks.
+
+`email_unsubscribe.php` — universal endpoint accepting a GET click or RFC 8058 List-Unsubscribe-Post. Validates HMAC token, writes opt-out row, shows confirmation page.
+
+## Email pathways covered
+
+Every SOLA email pathway now has an unsubscribe affordance:
+
+- `radar_delivery::send_email`, `task/run_anomaly_digest`, `task/run_meta_ai_query` — new `learning_radar` opt-out
+- `task/run_integrity_checks` — new `integrity_report` opt-out
+- `task/send_inactivity_reminders` — new `inactivity_reminder` opt-out
+- `outreach_sender::send` — new `outreach` opt-out
+- `spend_guard` alerts — new `spend_alert` opt-out
+- `external/email_study_notes` — new `study_notes` opt-out
+- `task/instructor_weekly_digest`, `task/learner_weekly_digest` — pre-existing `digest_unsubscribe_token` (v4.1) kept
+- `reminder_manager::send_email_reminder` — pre-existing `unsubscribe_token` (legacy) kept
+
+## Total test footprint
+
+- **PHPUnit: 285 tests** (was 268, +17 in `email_optout_test.php`), 646 assertions.
+- Validators 36/36, Behat 20/20 PASS.
+- Health check 8/8 PASS — the new savepoint applied cleanly.
+
+## Backwards compatibility
+
+Drop-in upgrade from v5.4.2. New table via savepoint, no breaking changes to existing pathways. Recipients with no opt-out row see no behaviour change other than the new footer appearing on emails that previously had no footer.
+
+Plugin version `2026050843`, release `5.4.3`.
+
 ## v5.4.2 (2026-05-09)
 
 Post-deploy health check CLI. Designed for partner ops teams (Catalyst in particular) to wire into their deploy procedure as the last step — exit 0 means the upgrade is healthy, exit 1 means at least one check failed and the deploy should be investigated or rolled back.
