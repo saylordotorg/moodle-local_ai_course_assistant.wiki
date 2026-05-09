@@ -2,9 +2,7 @@
 
 ## v5.4.3 (2026-05-09)
 
-Universal email unsubscribe mechanism. Every SOLA email pathway — learner-facing AND admin/staff — now appends an unsubscribe footer with a one-click HMAC-signed link, and every send checks the recipient's opt-out state before delivering. Trigger: Tom asked for unsubscribe specifically on the Learning Radar Scheduled email; every other SOLA email type was missing the same affordance, so the fix is uniform.
-
-**Catalyst note:** this release is post-v5.4.0 and **will not be in the Catalyst production cut** that ships from a pre-v5.4.0 SOLA version. The existing learner-digest unsubscribe (v4.1) and reminder unsubscribe (pre-v3.x) are already in the Catalyst cut; this release adds the same affordance to the 6+ email types that previously had none.
+Universal email unsubscribe mechanism. Every SOLA email pathway — learner-facing AND admin/staff — now appends an unsubscribe footer with a one-click HMAC-signed link, and every send checks the recipient's opt-out state before delivering. Trigger: unsubscribe was missing on the Learning Radar Scheduled email; every other SOLA email type was missing the same affordance, so the fix is uniform.
 
 ## What's new
 
@@ -43,9 +41,7 @@ Plugin version `2026050843`, release `5.4.3`.
 
 ## v5.4.2 (2026-05-09)
 
-Post-deploy health check CLI. Designed for partner ops teams (Catalyst in particular) to wire into their deploy procedure as the last step — exit 0 means the upgrade is healthy, exit 1 means at least one check failed and the deploy should be investigated or rolled back.
-
-**Note: this release is post-v5.4.0 and will not be in the imminent Catalyst production cut.** It will be available for the next deploy.
+Post-deploy health check CLI. Designed for partner ops teams to wire into their deploy procedure as the last step — exit 0 means the upgrade is healthy, exit 1 means at least one check failed and the deploy should be investigated or rolled back.
 
 ## What's new
 
