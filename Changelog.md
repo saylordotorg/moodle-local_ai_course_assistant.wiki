@@ -1,5 +1,37 @@
 # Changelog
 
+## v5.4.5 (2026-05-09)
+
+Production security hardening for the 30-course pilot. Five-part audit plus the missing artifacts the audit surfaced:
+
+1. **Dependency scanning enabled.** New `.github/dependabot.yml` covers the npm dev-deps in `cdn/` (rollup) and `tests/a11y/` (pa11y-ci) plus the github-actions ecosystem. Weekly cadence; vulnerable deps get a Dependabot PR. The Cloudflare Worker at `services/xai_rt_proxy/` has no package.json (single `worker.js`, zero deps).
+2. **Secrets sweep clean.** Pattern grep across the entire repo for OpenAI / Anthropic / Google / GitHub / AWS / Slack tokens returned zero hits. `wrangler.toml` documents that xAI key + JWT secret live in Cloudflare Worker secret storage (`wrangler secret put`), not in the repo. `.gitignore` extended to exclude `.env*`, `*.pem`, `*.key`, `*.p12`, `*.pfx`, `secrets.json`, `credentials.json`, `service-account*.json`.
+3. **Outbound LLM key scoping documented.** New `.wiki/Provider-Key-Scoping.md` gives concrete minimum-permission settings per provider — OpenAI project-scoped (Models + Realtime + Audio + Embeddings only; no Threads/Files/Fine-tuning/Assistants/Batch/Project-Admin), Anthropic workspace-scoped, Vertex AI service account, etc. Plus a key-rotation cadence (90-day default; same-day on staff turnover) and a validation snippet that confirms scoping.
+4. **Logging audit clean.** Pattern sweep confirmed no `debugging()` / `error_log()` / `mtrace()` calls in `classes/` or `sse.php` emit user message, prompt, response, body, or query content. `audit_logger::log` records `message_length` (int) on `message_sent`, never message text. The chat-history table (`local_ai_course_assistant_msgs`) does store full conversations — that's the conversation feature itself, gated by `conversation_retention_days` and the privacy provider's GDPR Article 15 / 17 endpoints. Full data inventory now in `SECURITY.md`.
+5. **Emergency disable mechanism.** New `classes/emergency_control.php` (testable) + `admin/cli/emergency_disable.php` (CLI wrapper) + `.wiki/Security-Incident-Response.md` (runbook). The on-call admin runs `php admin/cli/emergency_disable.php` to take SOLA fully offline in seconds, or `--voice` / `--rag` / `--outreach` / `--chat` to scope to one subsystem. Each call writes an `emergency_disable` audit row with invoker + flags + reason. Reverse with `--restore`.
+
+## What's new
+
+- `classes/emergency_control.php` — `disable($flags, $reason, $invoker)` + `restore($flags, $reason, $invoker)` with backup-and-restore on voice and chat surfaces.
+- `admin/cli/emergency_disable.php` — thin CLI wrapper around emergency_control with `--all`, `--voice`, `--rag`, `--outreach`, `--chat`, `--restore`, `--reason=…` flags.
+- `.github/dependabot.yml` — npm + github-actions weekly scanning.
+- `.gitignore` — secret-file patterns (`.env*`, `*.pem`, `*.key`, etc.).
+- `.wiki/Security-Incident-Response.md` — full runbook with decision tree, time-bound steps, audit-log queries, post-mortem template.
+- `.wiki/Provider-Key-Scoping.md` — per-provider scoping guidance + rotation cadence + validation snippet.
+- `SECURITY.md` — refreshed from the stale v0.3.0 / Jan 2025 state to current v5.4.5+ with the production hardening checklist and the data-inventory table.
+- `tests/emergency_control_test.php` — 10 PHPUnit tests pinning every flag's effect, audit-row contract, voice + chat backup-and-restore round-trip, unknown-flag tolerance.
+
+## Total test footprint
+
+- **PHPUnit: 309 tests** (was 299, +10), 733 assertions.
+- Validators 36/36, Behat 20/20, Health check 8/8 PASS.
+
+## Backwards compatibility
+
+Drop-in upgrade from v5.4.4. New files only: emergency_control class, CLI, two wiki docs, test file, dependabot config, expanded gitignore, refreshed SECURITY.md. No schema changes, no string changes, no production code paths modified outside the new files.
+
+Plugin version `2026050945`, release `5.4.5`.
+
 ## v5.4.4 (2026-05-09)
 
 Provider benchmark — automated admin test that sends a fixed set of typical SOLA prompts to every configured AI provider and reports token usage, cost, latency, and a recommendation per capability (chat / analytics / voice / RAG).
