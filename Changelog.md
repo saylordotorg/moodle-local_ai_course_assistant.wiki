@@ -1,5 +1,49 @@
 # Changelog
 
+## v5.4.2 (2026-05-09)
+
+Post-deploy health check CLI. Designed for partner ops teams (Catalyst in particular) to wire into their deploy procedure as the last step — exit 0 means the upgrade is healthy, exit 1 means at least one check failed and the deploy should be investigated or rolled back.
+
+**Note: this release is post-v5.4.0 and will not be in the imminent Catalyst production cut.** It will be available for the next deploy.
+
+## What's new
+
+`admin/cli/health_check.php` — CLI wrapper that runs every check and prints pass/fail per line.
+
+`classes/health_check.php` — testable class with 8 individual checks:
+
+1. **plugin_version_vs_db_savepoints**: the version in `mdl_config_plugins` matches or exceeds `version.php`. Catches half-applied `db/upgrade.php` runs (the silent failure mode where the plugin file is updated but a savepoint never committed). **This check caught a real local stale state on first run** — my dev install had been getting rsync deploys all day without triggering the actual `admin/cli/upgrade.php`.
+2. **scheduled_tasks_registered**: every `classes/task/*.php` (excluding adhoc tasks) has a row in `mdl_task_scheduled`. A missing row means the task class exists but cron never fires it.
+3. **lang_strings_load**: a representative sample of 10 lang keys returns non-placeholder strings. Catches the v5.3.17-style "missing key prints `[[study_reminder]]`" bug.
+4. **privacy_provider_metadata**: the privacy provider returns at least one `database_table` item. Catches the v5.3.17-style GDPR Article 15/17 coverage gap.
+5. **no_cron_tasks_stuck**: no SOLA scheduled task has `faildelay > 3600s`. The exact failure mode that surfaced on degrees.saylor.org with `enrol_programs` cron — instant-fail loops grow the backoff until the maxfaildelay alert fires days later.
+6. **audit_log_writable**: insert + select + delete round-trip on the audit table. If audit is broken, the SOC2 control we depend on for incident review breaks silently.
+7. **no_falsy_default_get_config_pattern**: re-runs the v5.3.33 `?:` static analysis at runtime against the deployed `classes/`. Catches a hand-edit on the deployed server (rare but possible) that PHPUnit hasn't seen.
+8. **provider_resolves_when_enabled**: if the plugin is enabled and a provider is set, the factory must instantiate without throwing. Catches a deploy where the admin set `provider=` to an unknown id, or where the provider class file is missing post-upgrade.
+
+`tests/health_check_test.php` — 15 PHPUnit tests covering happy-path PASS on a fresh install plus targeted negative tests for: missing version row, DB-behind-version.php, unregistered task, stuck cron, plugin-enabled-with-no-provider, unknown-provider-id.
+
+## Usage
+
+```bash
+php admin/cli/health_check.php          # run, exit 0 on full pass
+php admin/cli/health_check.php --strict # warnings count as failures
+php admin/cli/health_check.php -v       # show one-line message per check, even passes
+```
+
+The `--strict` flag is the recommended setting for automated deploy gates.
+
+## Total test footprint
+
+- **PHPUnit: 268 tests** (was 253, +15), 612 assertions, ~132 seconds.
+- Validators 36/36 PASS, jailbreak 32/32 PASS, Behat 20/20 PASS.
+
+## Backwards compatibility
+
+Drop-in upgrade from v5.4.1. Three new files (`classes/health_check.php`, `admin/cli/health_check.php`, `tests/health_check_test.php`). No production code paths modified, no schema changes, no string changes. The CLI is opt-in — admins run it on demand.
+
+Plugin version `2026050842`, release `5.4.2`.
+
 ## v5.4.1 (2026-05-09)
 
 8 new Behat scenarios across two new feature files. Behat coverage went from 12 → 20 scenarios, 109 → 207 steps. All scenarios validated locally pre-tag in headless Chrome.
