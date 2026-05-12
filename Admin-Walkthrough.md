@@ -1,6 +1,6 @@
 # Admin Walkthrough
 
-Step-by-step reference for a site admin standing up SOLA from a fresh install, configuring each subsystem, and verifying the end-to-end path. Assumes Moodle 4.5 or newer and SOLA v3.9.16 or newer.
+Step-by-step reference for a site admin standing up SOLA from a fresh install, configuring each subsystem, and verifying the end-to-end path. Assumes Moodle 4.5 or newer and SOLA v5.4.5 or newer.
 
 Related wiki pages: [Installation](Installation), [Admin Settings](Admin-Settings), [Features](Features), [Architecture](Architecture), [Integrity Monitoring](Integrity-Monitoring).
 
