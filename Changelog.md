@@ -1,5 +1,27 @@
 # Changelog
 
+## v5.5.1 (2026-05-13)
+
+Golden tutor benchmark harness. Operationalizes the fast-path provider selection protocol from `.drafts/sola-multi-provider-optimization-plan.md` section 3.5. Purely additive: new files only, no behavior change.
+
+### What's new
+
+- `admin/cli/run_tutor_golden.php`: CLI with three modes. `--mode=run` sends 50 golden prompts through every (or filtered) `comparison_providers` row, recording response, prompt/completion tokens, TTFT, total latency, and computed cost. `--mode=judge` scores each captured response via a rubric LLM (default Claude Sonnet 4.6) on Socratic guidance, factual accuracy, and tone match. `--mode=report` joins the CSVs, computes the Pareto frontier on cost vs. quality, and applies the section 3.5 decision rule.
+- `tests/golden/tutor_prompts.json`: 50-prompt golden set across 5 categories (socratic_explanation, quiz_coach, illustration, anti_cheat, multilingual). Generic phrasing so the same set works for any pilot course; refresh from real `local_ai_course_assistant_msgs` samples for stronger week-N signal.
+- `.wiki/Provider-Benchmark-Harness.md`: admin-facing operations doc covering when to run, what the CSVs mean, how to interpret the report, and how to refresh the prompt set.
+
+### Backwards compatibility
+
+- Purely additive. No existing files modified except `version.php` and the changelog. No schema changes. No admin settings.
+- Default mode (`--mode=all`) chains run + judge + report. Each step can be invoked independently for iteration.
+
+### Tests
+
+- PHP lint clean on `admin/cli/run_tutor_golden.php`.
+- Smoke-tested locally against the `stub` provider with `--limit=3`: run CSV structure validated, judge CSV correctly recorded JSON-parse errors on stub responses, report Markdown rendered with the expected Pareto + decision-rule output.
+
+Plugin version `2026051310`, release `5.5.1`.
+
 ## v5.5.0 (2026-05-12)
 
 Per-call failover for the chat path. Today's failover only fires when a monthly spend cap is hit; this release adds a circuit-breaker layer that also rotates providers on per-call timeout or 5xx. Off by default; flip on once Saylor legal has confirmed FERPA addenda on each chain entry.
