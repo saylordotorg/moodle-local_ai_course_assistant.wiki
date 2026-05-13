@@ -1,5 +1,31 @@
 # Changelog
 
+## v5.5.0 (2026-05-12)
+
+Per-call failover for the chat path. Today's failover only fires when a monthly spend cap is hit; this release adds a circuit-breaker layer that also rotates providers on per-call timeout or 5xx. Off by default; flip on once Saylor legal has confirmed FERPA addenda on each chain entry.
+
+### What's new
+
+- `classes/provider/failover_chain.php`: new decorator implementing `provider_interface`. Wraps a primary plus an ordered list of fallbacks. On per-call exception, opens a 15-minute circuit on the failing label and rotates to the next entry. Emits an audit row (`failover_fallthrough`) per fall-through and another (`failover_circuit_open`) when a circuit opens. Both rows are the SOC 2 evidence of operational resilience.
+- `classes/spend_guard.php`: new `resolve_failover_chain(string $capability): array` method returning the entire ordered chain. `resolve_failover()` is preserved as a wrapper that returns the head of the list, so the existing budget-cap failover path is byte-for-byte unchanged.
+- `classes/provider/base_provider.php::create_from_config()`: when `failover_per_call_enabled` is on AND the chain has at least one resolvable fallback, wraps the primary in `failover_chain` with the configured timeout and audit context. Otherwise returns the primary as before.
+- New admin settings under Spend management: `failover_per_call_enabled` (checkbox, default off), `failover_timeout_chat` (default 8s), `failover_timeout_voice` (default 3s).
+- New MUC cache definition `failover_circuit` (TTL 900s) tracks per-label circuit state across requests.
+
+### Backwards compatibility
+
+- `failover_per_call_enabled` defaults to off. Existing installs see no behavior change on upgrade.
+- Budget-cap-triggered failover path (the existing v5.4.x behavior) is unchanged: `resolve_failover()` still returns the first matching entry, and `base_provider::create_from_config` still swaps the primary on `CAP_BLOCKED`.
+- Streaming: when per-call failover is on, falls over to the next entry ONLY if the current provider errors before emitting its first token. Once streaming has started, mid-stream errors propagate to the caller rather than triggering a fall-through (avoids disjointed conversation when the user has already seen tokens).
+
+### Tests
+
+- `tests/failover_chain_test.php`: 5 cases. Primary-success short-circuits the chain; primary-failure falls over to fallback and writes the audit row; all-paths-fail propagates the last error; circuit-open on the primary skips it on subsequent calls; mid-stream errors after first token propagate rather than falling over.
+- PHP lint clean on all 6 touched files (`base_provider.php`, `failover_chain.php`, `spend_guard.php`, `settings.php`, `db/caches.php`, `tests/failover_chain_test.php`, plus `version.php`).
+- Validator suite 36/36; jailbreak suite 32/32 (re-run pre-tag).
+
+Plugin version `2026051250`, release `5.5.0`.
+
 ## v5.4.6 (2026-05-12)
 
 Per-message RAG latency instrumentation. The capacity-planning doc's monitoring section calls for a `rag_retrieve_ms` signal; this release adds the column and the timing code so the query actually returns something.
