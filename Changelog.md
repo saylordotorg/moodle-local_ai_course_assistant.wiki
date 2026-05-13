@@ -1,5 +1,31 @@
 # Changelog
 
+## v5.5.2 (2026-05-13)
+
+Added optional 5th column (`base_url`) to `comparison_providers`. Lets a single row override the provider class's hardcoded base URL, which unlocks routing one provider class through alternate endpoints (e.g., `openrouter` rows pointed at different upstream gateways, or `custom` rows pointed at self-hosted OpenAI-compatible servers).
+
+### What's new
+
+- `comparison_providers` schema extended from `label | apikey | model | temperature` to `label | apikey | model | temperature | base_url`. The 5th field is optional and backward compatible; existing 4-field rows continue to work and use the provider class's default URL.
+- Admin UI (`classes/admin_setting_comparison_providers.php`) now shows a "Base URL" column with a placeholder of `https://... (optional)`.
+- `base_provider::lookup_comparison_row` returns the new `apibaseurl` field; `create_for_comparison` threads it into `$overrides['apibaseurl']` which the existing constructor already consumes (no provider-class changes needed).
+- `spend_guard::resolve_failover_chain` returns `apibaseurl` per entry; `base_provider::create_from_config` propagates it into each fallback provider in the v5.5.0 failover chain.
+- `admin/cli/run_tutor_golden.php` parses the 5th field and surfaces the base URL in the run log line for debugging.
+
+### Backwards compatibility
+
+- All existing 4-field rows continue to parse and run identically. No schema migration, no admin action needed on upgrade.
+- The 5th field defaults to empty everywhere; an absent or empty value means "use the provider class's hardcoded default URL."
+- JS serializer in the admin UI emits the minimum number of pipe-delimited fields needed (drops the trailing `|` when base URL is empty), keeping config diffs clean.
+
+### Tests
+
+- New `tests/comparison_providers_baseurl_test.php` covers: 4-field row uses class default; 5-field row overrides; empty 5th field falls through to default; spend_guard chain propagation correctly threads apibaseurl per entry.
+- PHP lint clean on all 5 modified files (`base_provider.php`, `spend_guard.php`, `admin_setting_comparison_providers.php`, `run_tutor_golden.php`, plus the new test).
+- Validator suite 36/36 pass; jailbreak suite 32/32 pass.
+
+Plugin version `2026051320`, release `5.5.2`.
+
 ## v5.5.1 (2026-05-13)
 
 Golden tutor benchmark harness. Operationalizes the fast-path provider selection protocol from `.drafts/sola-multi-provider-optimization-plan.md` section 3.5. Purely additive: new files only, no behavior change.
