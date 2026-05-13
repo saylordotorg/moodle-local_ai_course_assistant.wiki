@@ -1,5 +1,14 @@
 # Changelog
 
+## v5.4.6 (2026-05-12)
+
+Per-message RAG latency instrumentation. The capacity-planning doc's monitoring section calls for a `rag_retrieve_ms` signal; this release adds the column and the timing code so the query actually returns something.
+
+- New nullable `rag_latency_ms` column on `local_ai_course_assistant_msgs` (`db/install.xml` + upgrade savepoint `2026051246`). Wall-clock ms spent in `rag_retriever::retrieve` for the turn. Null when RAG is off or short-circuits.
+- `sse.php` (streaming path) and `classes/external/send_message.php` (non-stream path) now bracket the `retrieve` call with `microtime(true)` and thread the elapsed value into `conversation_manager::add_message`.
+- `conversation_manager::add_message` gained a trailing `?int $rag_latency_ms = null` parameter. Only attached to assistant rows — user messages pre-date the retrieve call, so attributing it there would be misleading.
+- Capacity-planning doc's monitoring section updated to query the new column directly instead of recommending a custom log line.
+
 ## v5.4.5 (2026-05-09)
 
 Production security hardening for the 30-course pilot. Five-part audit plus the missing artifacts the audit surfaced:
