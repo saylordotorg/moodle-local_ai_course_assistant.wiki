@@ -1,5 +1,14 @@
 # Changelog
 
+## v5.5.3 (2026-05-14)
+
+Tiny styling fix: model-name display in the rate-card / analytics view no longer uses a monospace font. Identifies code-like strings via a muted blue color instead. Aligns with the project's writing-style guidance to use color rather than monospace fonts for code identification where the font is selectable.
+
+- `styles.css`: `.aica-rate-item__model` now sets `color: #1e40af; font-weight: 500;` instead of `font-family: monospace`. The widget's rate-card list (admin / analytics views) renders model identifiers like `meta-llama/Llama-3.1-8B-Instruct-Lite` in muted blue rather than a monospace font.
+- No JS or PHP changes; CSS-only. Sandbox.php's Python code editor (the textarea + stdout/stderr `<pre>` blocks) retains monospace because that's functionally a code editor where character alignment matters. essay_feedback.php's star-rating column also retains monospace because the dots `●●●○` need fixed-width alignment for visual scoring.
+
+Plugin version `2026051410`, release `5.5.3`.
+
 ## v5.5.2 (2026-05-13)
 
 Added optional 5th column (`base_url`) to `comparison_providers`. Lets a single row override the provider class's hardcoded base URL, which unlocks routing one provider class through alternate endpoints (e.g., `openrouter` rows pointed at different upstream gateways, or `custom` rows pointed at self-hosted OpenAI-compatible servers).
