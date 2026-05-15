@@ -1,5 +1,26 @@
 # Changelog
 
+## v5.5.5 (2026-05-15) — Follow-up fix to v5.5.4 userrole resolution
+
+Tiny one-line follow-up to the v5.5.4 fix of the `$userrole` undefined-variable bug in sse.php. Behavioral verification on dev surfaced that the v5.5.4 expression passed `$doanything=false` (4th arg) to `has_capability`, which bypassed Moodle's siteadmin short-circuit. Result: site admins were evaluated as `'student'` rather than `'staff'` and would trigger an unnecessary `student_profile_manager::generate_profile` call on every admin chat session (~$0.01 of LLM tokens per call).
+
+The corrected expression:
+
+```
+$userrole = (is_siteadmin($USER->id)
+    || has_capability('local/ai_course_assistant:manage', $context, $USER->id))
+    ? 'staff' : 'student';
+```
+
+- Explicit `is_siteadmin($USER->id)` OR clause makes intent clear and short-circuits without depending on `$doanything` semantics.
+- `has_capability` call without the 4th arg uses the default `$doanything=true`, so editingteacher / manager / archetypes that grant `manage` resolve to `'staff'` correctly.
+
+Verified end-to-end on dev.sylr.org via SSM: admin user (uid 2) on course SOLATEST now resolves to `'staff'` and skips the profile-update branch; a demo student on the same course resolves to `'student'` and the branch fires (with `needs_update` checking the actual update gate before any LLM call).
+
+No other changes. Validator suite 36/36 pass; jailbreak suite not re-run (no chat-path delta beyond the one-line capability-check change).
+
+Plugin version `2026051520`, release `5.5.5`.
+
 ## v5.5.4 (2026-05-15) — Security hardening
 
 Security patch from a thorough red-team audit (five parallel scans covering auth + CSRF, SQL injection + XSS, SSRF + secret handling, SSE + LLM endpoint hardening, and AMD JS + uploads + race conditions). 11 fixes across 5 files. Zero Critical findings; one High (cross-course pageid coach-mode bypass) plus several Medium and Low items. Validator suite 36/36 and jailbreak suite 32/32 still pass.
