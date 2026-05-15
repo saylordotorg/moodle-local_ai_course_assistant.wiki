@@ -1,5 +1,47 @@
 # Changelog
 
+## v5.5.4 (2026-05-15) — Security hardening
+
+Security patch from a thorough red-team audit (five parallel scans covering auth + CSRF, SQL injection + XSS, SSRF + secret handling, SSE + LLM endpoint hardening, and AMD JS + uploads + race conditions). 11 fixes across 5 files. Zero Critical findings; one High (cross-course pageid coach-mode bypass) plus several Medium and Low items. Validator suite 36/36 and jailbreak suite 32/32 still pass.
+
+### High severity
+
+- **Cross-course pageid coach-mode bypass.** `sse.php:336` looked up the active quiz module by `cmid` alone, so a student in course A could pass a `pageid` belonging to a quiz in course B and activate coach-mode based on the wrong course's `quiz_config_manager` settings. The lookup is now constrained to `['id' => $pageid, 'course' => $courseid]`, returning null when the cmid belongs elsewhere. New test `tests/cross_course_pageid_test.php` regression-locks the constraint.
+
+### Medium severity
+
+- **SSE stream control-marker scrubbing.** `sse.php` previously emitted raw LLM chunks straight to the SSE client and only ran `filter_response_safety` on the assembled response after streaming completed. A compromised provider could therefore leak `[OFF_TOPIC]`, `[NEEDS_ESCALATION]`, or `[SOLA_NEXT]` markers (and embedded payloads) into the live stream. Each chunk now passes through a defensive scrubber with a 24-byte carry-over buffer so markers split across chunk boundaries are still caught.
+- **Pageid source-attribution URL leak.** `sse.php:502` called `get_coursemodule_from_id('', $pageid, 0, ...)` which would resolve a foreign cmid against any course. Now passes `$courseid` as the third argument so the lookup is course-scoped.
+- **PDF attachment filename injection.** `sse.php:444` interpolated the attached PDF's filename into the system prompt with raw quotes preserved. A crafted filename could break out of the quoted region and inject pseudo-instructions. Filename now passes through a small scrub that removes quotes, newlines, tabs, and backslashes and truncates to 200 chars.
+- **Redirect-based SSRF in transcript fetcher.** `classes/content_extractor.php:fetch_transcript()` set `CURLOPT_FOLLOWLOCATION => true` after only validating the initial URL through `security::is_safe_provider_url`. A 30x response could redirect to 127.0.0.1 / 169.254.169.254 (cloud metadata) / any internal endpoint. Replaced curl's auto-follow with a manual redirect loop that re-validates each `Location` target. Up to 5 hops, same SSRF allowlist on every hop.
+- **SSE client unbounded buffer.** `amd/src/sse_client.js` accumulated the decoded stream into `buffer` with no size cap; a provider streaming without newlines could exhaust client memory. Added a 1 MB total-buffer cap and a 256 KB per-`data:` line cap, both surfacing `onError` and canceling the reader when exceeded.
+
+### Low severity
+
+- **Undefined `$userrole` in sse.php post-response branch.** The student-profile auto-update at `sse.php:794` referenced an undefined variable so the branch never fired (functional bug surfaced by the audit). `$userrole` is now derived from `has_capability('local/ai_course_assistant:manage', ...)` after the capability check.
+- **Constant-time unsubscribe token comparison.** `reminder_manager.php:120` paired the existing DB lookup with a `hash_equals` post-check; miss path burns a constant amount of CPU so timing observations can't distinguish hit vs. miss. Token entropy (32 random bytes) already made the realistic attack infeasible; this is defense-in-depth.
+- **Welcome-panel and avatar-swatch innerHTML hardening.** `amd/src/ui.js:2840-2842` now `encodeURI`-escapes the avatar URL and HTML-entity-escapes the welcome title and subtitle. `amd/src/ui.js:3568-3573` rebuilds the preset-avatar `<img>` via `createElement` so the URL is set via the `src` property rather than interpolated into HTML.
+
+### Findings deferred to follow-up tickets (NOT in v5.5.4)
+
+These were identified by the audit but require deeper engineering work or are below the patch-release bar:
+
+- Failover circuit-state race in `classes/provider/failover_chain.php` (TTL-bounded; low realistic impact).
+- Server-side Realtime session timer (currently client-side `setTimeout` only; bounded by 60-second ephemeral token expiry and OpenAI's own session caps).
+- Server-side coach-mode hard gate that doesn't rely on the provider respecting the system prompt (a feature design discussion; the runtime validator pipeline `validators_runtime_mode` already exists for this but is off by default).
+- Encrypted API keys at rest (Moodle platform pattern; out of plugin scope).
+- Analytics dashboard `innerHTML` paths (admin-only; data sourced from server-side aggregations).
+- localStorage size guards on UI prefs/drag/bookmarks (defense-in-depth; requires existing XSS to exploit).
+- Spend-guard race-window between cap check and LLM call (bounded by 60-second cache TTL).
+
+### Tests
+
+- New `tests/cross_course_pageid_test.php` regression-locks the cross-course pageid constraint.
+- PHP lint clean on all 6 modified files plus the new test.
+- Validator suite 36/36; jailbreak suite 32/32; smoke run via stub provider.
+
+Plugin version `2026051510`, release `5.5.4`.
+
 ## v5.5.3 (2026-05-14)
 
 Tiny styling fix: model-name display in the rate-card / analytics view no longer uses a monospace font. Identifies code-like strings via a muted blue color instead. Aligns with the project's writing-style guidance to use color rather than monospace fonts for code identification where the font is selectable.
