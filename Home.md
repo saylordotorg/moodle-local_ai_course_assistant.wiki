@@ -24,6 +24,8 @@ Originally built by Tom Caswell and David Ta at Saylor University and released u
 | [Internationalization](Internationalization) | Supported languages (46 UI, 46 voice) |
 | [Self Update](Self-Update) | Built in update mechanism |
 | [Integrity Monitoring](Integrity-Monitoring) | Automated health checks |
+| [Provider Benchmark Harness](Provider-Benchmark-Harness) | Golden-tutor CLI: compare providers on cost + quality + latency |
+| [Security Incident Response](Security-Incident-Response) | Runbook for the emergency-disable CLI and incident triage |
 | [Build Process](Build-Process) | How to build JS and deploy |
 | [Changelog](Changelog) | Version history |
 | [Project Ideas](Project-Ideas) | Example projects to build with Claude Code |
