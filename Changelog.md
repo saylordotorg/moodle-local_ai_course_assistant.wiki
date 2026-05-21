@@ -1,5 +1,24 @@
 # Changelog
 
+## v5.5.6 (2026-05-21) — Admin UX polish from Tomi feedback
+
+Four small UX improvements bundled into a single patch. Three from Tomi Molnar's 2026-05-20 feedback walkthrough at University of Debrecen, one a related admin-page navigation improvement.
+
+### What's new
+
+- **"Plugin settings" tooltip on the chat widget gear icon renamed to "Course settings"** to match where it actually lands (the per-course settings page at `course_settings.php?courseid=N`). Updated in English (`lang/en/local_ai_course_assistant.php`) and Hungarian (`lang/hu/local_ai_course_assistant.php` -> "Kurzus beállítások"). Other 44 translations will follow in the next i18n sync.
+- **Per-message action icons (copy, bookmark, thumbs up/down, audio playback) always visible on the most-recent assistant message** rather than hover-only. Also visible on keyboard focus (a11y) and on touch devices (`@media (hover: none)`). Older messages keep the hover-reveal behavior so chat history stays visually quiet. Uses the `:has(~ ...)` selector to detect the last assistant message; browser support is universal in 2026.
+- **Admin settings TOC reordered** so Branding & UI sits ahead of Content & RAG and Safety & Moderation in the "Jump to section" navigator. First-install rebranding is a higher-frequency task than RAG tuning or off-topic-cap edits. The section blocks themselves stay in their current file locations; only the menu order changes.
+- **New "↓ Save" link in the TOC** that jumps to a new invisible `sec-save` anchor placed at the very end of the registered settings, right above where Moodle renders the actual Save button. Saves admins from scrolling through 2,000+ lines of settings to commit a single change.
+
+### Tests
+
+- PHP lint clean on all 3 modified files (`settings.php`, `lang/en/local_ai_course_assistant.php`, `lang/hu/local_ai_course_assistant.php`).
+- CSS-only change in `styles.css` for the icon-visibility update; no JS or PHP behavior change in that path.
+- Validator suite 36/36 pass. Jailbreak suite not re-run (no chat-path code change).
+
+Plugin version `2026052110`, release `5.5.6`.
+
 ## v5.5.5 (2026-05-15) — Follow-up fix to v5.5.4 userrole resolution
 
 Tiny one-line follow-up to the v5.5.4 fix of the `$userrole` undefined-variable bug in sse.php. Behavioral verification on dev surfaced that the v5.5.4 expression passed `$doanything=false` (4th arg) to `has_capability`, which bypassed Moodle's siteadmin short-circuit. Result: site admins were evaluated as `'student'` rather than `'staff'` and would trigger an unnecessary `student_profile_manager::generate_profile` call on every admin chat session (~$0.01 of LLM tokens per call).
