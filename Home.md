@@ -17,6 +17,7 @@ Originally built by Tom Caswell and David Ta at Saylor University and released u
 | [Installation](Installation) | How to install and configure |
 | [Admin Walkthrough](Admin-Walkthrough) | Step-by-step reference for a site admin |
 | [Admin Settings](Admin-Settings) | Global and per course configuration |
+| [RAG Guide](RAG-Guide) | Retrieval-augmented generation: when to enable, costs, monitoring, migration |
 | [Architecture](Architecture) | Technical architecture and key files |
 | [Database Schema](Database-Schema) | All tables and their purpose |
 | [Web Services API](Web-Services-API) | External service endpoints |

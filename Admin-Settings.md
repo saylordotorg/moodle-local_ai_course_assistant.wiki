@@ -59,17 +59,69 @@ Link to the dedicated starter configuration page where you define:
 - Conditional visibility rules
 - Prompt placeholders
 
+### How SOLA builds the system prompt
+
+Every chat turn assembles a structured system prompt from six sections, in this order:
+
+```
+[ system 1 ]  ->  [ course structure ]  ->  [ course content ]  ->  [ current page ]  ->  [ history ]  ->  [ system 2 ]
+```
+
+Each section serves a different role:
+
+| Section | What it carries | Source |
+|---|---|---|
+| **system 1** | Identity, role, course-aligned guardrails (the "you are SOLA" opener), course-structure summary headline | `classes/context_builder.php::build_identity()` |
+| **course structure** | Section + activity outline with titles and types; lets the model reason about navigation | course modinfo for the active course |
+| **course content** | Full text of each page/resource in the course, capped per section | course modinfo + `mdl_local_ai_course_assistant_chunks` if RAG is on |
+| **current page** | Full text of the page the learner is reading, capped by `current_page_content_maxchars` | the page record, sent fresh on every turn |
+| **history** | Last N user+assistant message pairs from this conversation, capped by `maxhistory` | `mdl_local_ai_course_assistant_msgs` |
+| **system 2** | Non-negotiable safety rules (jailbreak resistance, output-format markers, persona-vs-truth precedence), `[SOLA_NEXT]` instruction | `classes/context_builder.php::build_safety_block()` |
+
+The assembler organises sections by category (identity, course context, learner state, behaviour, markers, safety) and drops or truncates the **lowest-priority sections** when the budget is exceeded. Safety guidance is always preserved in full. Identity is preserved in full. The first thing to get truncated is the course-content section, then course-structure, then history. The current-page section gets clamped to `current_page_content_maxchars` *before* the budget check, so it always lands at its configured size up to that cap.
+
+### Budget knobs (Site Admin → Plugins → Local plugins → AI Course Assistant → AI Provider & Models)
+
+| Setting | Default | What it caps |
+|---|---:|---|
+| **System prompt character budget** (`prompt_budget_chars`) | 12,000 | Total system-prompt size before the user message. The structured builder drops or truncates lowest-priority sections when this budget is exceeded. Higher values let more course content land in-prompt at the cost of more input tokens per turn. |
+| **Current page content cap (characters)** (`current_page_content_maxchars`) | 12,000 | Max characters of the current page's text injected as the "Current Page Content" section. Default keeps the prior behaviour where the full page (up to that cap) is sent. Independent of `prompt_budget_chars`: this caps just the page section; the budget caps the whole prompt. Clamped to the range 500 to 12,000. |
+| **Max Conversation History** (`maxhistory`) | 20 | Number of recent message pairs (user + assistant) to include in the history section. Higher values give the model more conversational context; lower values cut input cost. |
+
+### Tuning recipes
+
+| Goal | Setting changes |
+|---|---|
+| **Reduce per-turn cost on a long course** | Drop `current_page_content_maxchars` to 4,000 (typical pages only need a few thousand chars to be answerable). Drop `prompt_budget_chars` to 8,000. Lower `maxhistory` to 10. Expect 30 to 50% lower per-turn input-token cost. |
+| **Improve answer quality on page-specific questions** | Leave `current_page_content_maxchars` at 12,000 (the default). Make sure RAG is on so the course-content section can pull in cross-page references via the chunks table. |
+| **Improve answer quality on cross-page questions** | Enable RAG (see RAG-Guide). Raise `rag_topk` to 7 or 8 so more relevant chunks land in-prompt. Keep `prompt_budget_chars` at 12,000+ so the chunks don't get truncated by the budget. |
+| **Reduce hallucinations on small courses** | Default settings are fine; the structured builder fits the whole course in 12,000 chars for small courses. |
+| **Add longer back-and-forth conversational memory** | Raise `maxhistory` from 20 to 40. Watch input-token cost grow proportionally. |
+
+### Why this is structured rather than a single text blob
+
+The structured-builder pattern replaced an earlier "one big templated string" approach. Two reasons:
+
+1. **Budget pressure is graceful**: dropping the lowest-priority section is safer than truncating the middle of a single blob, which could leave a partial sentence that confuses the model.
+2. **Safety guidance survives budget pressure**: identity and the non-negotiable safety rules always land in full, regardless of how much other context gets dropped.
+
 ### RAG / Semantic Search
+
+See [RAG-Guide](RAG-Guide) for the full decision tree (when to enable, when not to, what it costs, monitoring queries, common problems, when to migrate off the current MySQL + JSON storage).
+
+The settings in this section:
+
 | Setting | Description |
 |---------|-------------|
-| Enable RAG | Master toggle for retrieval augmented generation |
-| Embedding Provider | Provider for generating embeddings |
-| Embedding API Key | API key for embedding provider |
-| Embedding Model | Model for embeddings (e.g. `text-embedding-3-small`) |
-| Embedding Base URL | Custom embedding endpoint |
-| Dimensions | Embedding vector dimensions |
-| Top K Chunks | Number of chunks to retrieve per query |
-| Chunk Size | Size of content chunks for indexing |
+| Enable RAG (`rag_enabled`) | Master toggle. Off by default. Turn on per-course via the per-course settings page if you want it on for some courses but not others. |
+| Auto-reindex drifted RAG content (`rag_auto_reindex_drifted`) | Daily cron sweep that re-embeds only chunks whose source page changed since the last sweep. Default on; turn off only if your content rewriter triggers the drift sweep too aggressively. |
+| Embedding Provider (`embed_provider`) | Provider for generating embeddings. Default `openai`; supports any OpenAI-compatible embedding API. |
+| Embedding API Key (`embed_apikey`) | API key for the embedding provider. Defaults to the chat provider's key if blank. |
+| Embedding Model (`embed_model`) | Model name. Default `text-embedding-3-small` (1536-dim, $0.02 per million tokens with OpenAI). |
+| Embedding Base URL (`embed_apibaseurl`) | Override the embedding provider's endpoint if using a self-hosted or alternate-region endpoint. |
+| Dimensions (`embed_dimensions`) | Embedding vector dimensions. Default 1536. Change only if you switch to a model with a different dimension AND re-index everything. |
+| Top K Chunks (`rag_topk`) | Number of chunks to retrieve per query. Default 5. Lower for shorter prompts; raise for narrow-chunk courses where the top-5 keeps missing the right one. |
+| Chunk Size (`rag_chunksize`) | Size of content chunks for indexing, in characters. Default 400 (~100 tokens). Lower for quizzy content, raise for narrative content. Changing this requires a full re-index for the change to take effect on existing courses. |
 
 ### Off Topic Detection
 | Setting | Description |
