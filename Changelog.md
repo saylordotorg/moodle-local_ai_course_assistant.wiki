@@ -1,5 +1,42 @@
 # Changelog
 
+## v5.6.0 (2026-05-21) — Proportional prompt allocation + context-aware boost
+
+User-facing behavior change: every install upgrading to v5.6.0 sees more current-page text in the prompt on page-specific questions and more course content on course-level questions. The structured prompt assembly stops capping each section at a static character ceiling and starts allocating each section's share of the total budget by admin-tunable percentages, with an automatic context-aware boost that shifts allocation toward whichever bucket the learner's question is most likely grounded in.
+
+### What's new
+
+- **Proportional budget model.** The 12,000-char system-prompt budget now allocates across four buckets (`safety_identity`, `course_structure`, `course_content`, `current_page`) by percentage weights summing to 100. Defaults are 10 / 10 / 40 / 40, empirically tuned by the v5.6.0 weight-tuning benchmark (50 golden prompts, 5 candidate weight sets, gpt-4o-mini + rubric judge on the SOLATEST course). The winning set scored 12.02/15 on the 50-prompt rubric mean, beating the original memo baseline (15/15/30/40 → 11.66/15) by 3% relative.
+- **Automatic context-aware boost.** When a specific page is in scope (`pageid > 0` OR `quizmode='coach'`), the boost shifts 15 weight points from `course_structure` and `course_content` into `current_page` so the model sees more of the page text the learner is asking about. When no page is in scope, `current_page`'s 40% is redistributed 70/30 into `course_content` and `course_structure` so the model has more material to ground in for course-level questions. Boost mode defaults to `page_focus` (on by default per the v5.6.0 design decision).
+- **Per-coach-mode override.** Optional `prompt_section_weights_coach` JSON applies only during graded-quiz coach mode. Lets institutions force a heavier current_page allocation during quizzes without changing global defaults. Inherits base weights when blank.
+- **Admin settings.** Three new knobs in Site Admin → Plugins → Local plugins → AI Course Assistant → AI Provider & Models:
+  - `prompt_section_weights` (JSON textarea, blank uses defaults)
+  - `prompt_context_boost_mode` (select: off / page_focus / aggressive)
+  - `prompt_section_weights_coach` (JSON textarea, blank inherits base)
+- **`section_budgets()` API.** New public static method on `context_builder` returns per-bucket char budgets for any given total budget, pageid, and quizmode. Used by the assembler internally; callable by future tooling.
+- **`section::max_chars`.** New optional field. When set (>0), the assembler truncates the section to that cap before the existing drop-on-priority safety net runs. Legacy callers that don't set it see identical behavior to v5.5.x. Safety-category sections are exempt and always land in full.
+
+### Backwards compatibility
+
+- Existing installs that don't configure the new settings see the new empirically-tuned defaults (10/10/40/40 + page_focus boost). For most courses this means modestly better page-specific responses and modestly better cross-page-question responses. Admins who want exactly the old behavior can set `prompt_context_boost_mode=off` and `prompt_section_weights={"safety_identity":25,"course_structure":25,"course_content":25,"current_page":25}` to mimic the prior even-allocation pattern.
+- `prompt_budget_chars` (default 12,000) is unchanged; the new weights distribute across whatever that total is.
+- `current_page_content_maxchars` (default 12,000) is unchanged and still acts as a hard ceiling on the page section regardless of weight allocation.
+- `maxhistory` (default 20) is unchanged and continues to govern message-pair count independently of the system-prompt weights.
+
+### Tests
+
+- New `tests/section_budgets_test.php`: 8 cases covering boost on page-in-scope, redistribution when no page, coach-mode triggers boost, coach-mode override precedence, invalid weights fall back to defaults, boost=off passes weights through unchanged, builder truncates to max_chars, builder exempts safety sections from max_chars.
+- Validator suite 36/36 pass.
+- Jailbreak suite 32/32 pass (the safety_identity 10% floor preserves jailbreak-resistance markers in full).
+- Live benchmark on dev.sylr.org against SOLATEST course: 500 LLM calls across 5 candidate weight sets, 12.58¢ total spend. Winning set baked in as the v5.6.0 default.
+
+### Documentation
+
+- `.wiki/Admin-Settings.md` updated with the new section proportions table, bucket-to-section map, and boost behavior.
+- `.drafts/sola-prompt-proportions-design.md` (the design memo) remains as the source-of-truth design doc; the v5.6.0 implementation follows it with the 4-bucket simplification (history is not in the system prompt; `maxhistory` continues to govern it).
+
+Plugin version `2026052120`, release `5.6.0`.
+
 ## v5.5.6 (2026-05-21) — Admin UX polish from Tomi feedback
 
 Four small UX improvements bundled into a single patch. Three from Tomi Molnar's 2026-05-20 feedback walkthrough at University of Debrecen, one a related admin-page navigation improvement.

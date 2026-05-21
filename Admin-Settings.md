@@ -88,6 +88,31 @@ The assembler organises sections by category (identity, course context, learner 
 | **Current page content cap (characters)** (`current_page_content_maxchars`) | 12,000 | Max characters of the current page's text injected as the "Current Page Content" section. Default keeps the prior behaviour where the full page (up to that cap) is sent. Independent of `prompt_budget_chars`: this caps just the page section; the budget caps the whole prompt. Clamped to the range 500 to 12,000. |
 | **Max Conversation History** (`maxhistory`) | 20 | Number of recent message pairs (user + assistant) to include in the history section. Higher values give the model more conversational context; lower values cut input cost. |
 
+### Section proportions (v5.6.0)
+
+Allocates the system prompt budget across four buckets as percentages summing to 100. Defaults are empirically tuned (see the v5.6.0 release notes for the benchmark methodology).
+
+| Setting | Default | Purpose |
+|---|---:|---|
+| **Base section weights** (`prompt_section_weights`, JSON) | 10 / 10 / 40 / 40 | JSON object: `{"safety_identity": 10, "course_structure": 10, "course_content": 40, "current_page": 40}`. Leave blank to use defaults. Weights must sum to 100 (±5%). `safety_identity` has a floor of 10%; `current_page + course_content` must be ≥ 40%. Invalid weights silently fall back to defaults. |
+| **Context boost mode** (`prompt_context_boost_mode`) | `page_focus` | Automatic per-turn shift toward the current page when one is in scope, or toward course content when no page is selected. `page_focus` (default) shifts ~15 weight points; `aggressive` shifts ~25; `off` disables the shift. |
+| **Coach-mode override** (`prompt_section_weights_coach`, JSON) | empty (inherits base) | Optional JSON override applied only during graded-quiz coach mode (`quizmode='coach'`). Useful for forcing heavier `current_page` allocation during quizzes without changing normal-chat defaults. |
+
+How the buckets map to system-prompt sections:
+
+| Bucket | Sections it allocates to |
+|---|---|
+| `safety_identity` | `base_template`, `security`, `quiz_coach_mode`, `page_grounding_reminder` |
+| `course_structure` | `course_topics` |
+| `course_content` | `course_content` (full or RAG-retrieved chunks) |
+| `current_page` | `current_page_content` |
+
+History is not in this map; `maxhistory` continues to govern message-pair count independently. Learner-state sections (`personalization`, `learner_goals`, `student_profile`, etc.) and behavior sections (`role`, `house_style`, etc.) are not explicitly weighted because they are short and fixed-size; they pass through the assembler at their natural size and fall back to the drop-on-priority safety net under any residual budget pressure.
+
+How the boost works (for `page_focus`, default):
+- **pageid > 0 OR quizmode='coach'**: 3 points shifted from `course_structure` and 12 points shifted from `course_content` into `current_page`. Resulting allocation: 10 / 7 / 28 / 55.
+- **pageid == 0 AND quizmode != 'coach'**: `current_page`'s 40% is redistributed 70/30 into `course_content` and `course_structure`. Resulting allocation: 10 / 22 / 68 / 0.
+
 ### Tuning recipes
 
 | Goal | Setting changes |
