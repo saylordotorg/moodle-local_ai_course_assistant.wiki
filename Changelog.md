@@ -1,5 +1,16 @@
 # Changelog
 
+## v5.6.1 (2026-05-22) — CI fix: PHPDoc, cache-key, builder, falsy-default
+
+Restores green CI on `main` after v5.6.0 introduced two latent bugs and three style regressions caught by `moodle-plugin-ci`. No user-visible behavior change beyond the bug fixes below.
+
+- **Fix: failover circuit cache rejected hyphenated provider labels.** `db/caches.php` declared `failover_circuit` with `simplekeys=true`, which only allows `[a-zA-Z0-9_]`. Real failover labels routinely contain hyphens (`fireworks-llama8b`, etc.), so the first `cache->get('label_' . $label)` would throw a coding exception in PHPUnit and in any prod call that exercised the chain. Switched to `simplekeys=false`.
+- **Fix: builder's `$truncated` map was clobbered after max_chars enforcement.** The v5.6.0 max_chars loop wrote `$truncated[$name] = true`, then a later `$truncated = []` reset wiped it before the breakdown was emitted. Sections were correctly truncated but reported `truncated=false`. Reordered the declarations.
+- **Fix: `base_provider::create_from_config` used the v5.3.33-forbidden `?:` fallback pattern.** Replaced `(int) (get_config(...) ?: 8)` with the explicit `($raw === false || $raw === '') ? 8 : (int) $raw` shape that the cron_tasks_test + health_check_test audit enforces.
+- **Fix: Moodle PHPDoc Checker rejected complex parametric `@param` types.** Five functions (`failover_chain::__construct`, `failover_chain::audit_fallthrough`, `context_builder::apply_boost`, `run_one_call`, `percentile`) used `array{...}` shape syntax or `array<int, ...>` generics in `@param` annotations. The Moodle checker only accepts simple types. Moved shape information into the prose part of the docblocks.
+
+Plugin version `2026052200`, release `5.6.1`.
+
 ## v5.6.0 (2026-05-21) — Proportional prompt allocation + context-aware boost
 
 User-facing behavior change: every install upgrading to v5.6.0 sees more current-page text in the prompt on page-specific questions and more course content on course-level questions. The structured prompt assembly stops capping each section at a static character ceiling and starts allocating each section's share of the total budget by admin-tunable percentages, with an automatic context-aware boost that shifts allocation toward whichever bucket the learner's question is most likely grounded in.
