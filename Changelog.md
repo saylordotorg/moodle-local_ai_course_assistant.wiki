@@ -1,5 +1,18 @@
 # Changelog
 
+## v5.7.0 (2026-06-02) — Cross-course mastery rollup + mastery-aware starter
+
+SOLA now recognizes when a learner has already mastered a competency in another course and acts on it: it acknowledges the prior mastery in conversation instead of re-drilling, and it can personalize the opening "focus" starter to name the learner's weakest objective. All opt-in, all default off, no change to any stored mastery score.
+
+- **New: cross-course mastery rollup.** A learner who mastered "Interpret a balance sheet" in ACCT201 is no longer treated as a blank slate when the same objective appears in BUS101. Objectives are matched across courses two ways — exact Moodle competency reference (`external_ref`), and normalized/fuzzy title similarity (threshold 0.88) — so it works whether or not a site uses Moodle's competency framework. Matches are precomputed nightly into a new `local_ai_course_assistant_obj_links` table by the `rebuild_objective_links` scheduled task. The read-side resolver (`cross_course_mastery::get_transfer_evidence`) folds them into the system prompt as an advisory "Already demonstrated elsewhere" block: the assistant acknowledges prior competency and builds on it rather than re-teaching, but never quotes scores or says how it knows. Advisory only — a learner's mastery score in any course is never changed by another course.
+- **New: mastery-aware focus-next starter (Feature C).** When enabled, the "What should I focus on?" conversation starter is personalized to name the learner's weakest objective ("Practice: Cash flow statements"). `next_best_action::starter_label()` is the single source of the label; it falls back to the generic starter whenever mastery is off or there is no weak objective. Server-rendered, no extra round-trip, and it persists across language switches.
+- **New admin settings (both default off).** `Pedagogy defaults` gains *Cross-course mastery rollup* (`crossmastery`) and *Mastery-aware starter* (`mastery_starter`), each resolvable site-wide or per-course via the existing `feature_flags` order. Both are no-ops unless mastery tracking is also on for the course, so upgrades are a no-op until an admin opts in.
+- **New: on-demand "Rebuild links now" button.** The per-course objectives admin page shows a *Cross-course mastery links* card (only when cross-course mastery is enabled for the course) with a button that rebuilds the link table immediately and reports the counts (total / by reference / exact title / fuzzy title), so an instructor who just edited objectives does not have to wait for the nightly task.
+- **i18n.** The 10 new strings are translated into all 45 non-English languages; placeholders preserved, all lang files lint clean.
+- **Schema.** One additive table (savepoint `2026060100`), no changes to existing tables, no breaking changes. Coverage: `tests/cross_course_mastery_test.php` (19 tests) over title normalization/similarity, link rebuild (exact/fuzzy, cross-course-only, idempotent), transfer-evidence gating, prompt-injection integration, and the personalized starter. Full plugin suite 348/348, validators 36/0, jailbreak 32/32, `mastery_test` 20/20 all green.
+
+Plugin version `2026060100`, release `5.7.0`.
+
 ## v5.6.1 (2026-05-22) — CI fix: PHPDoc, cache-key, builder, falsy-default
 
 Restores green CI on `main` after v5.6.0 introduced two latent bugs and three style regressions caught by `moodle-plugin-ci`. No user-visible behavior change beyond the bug fixes below.
