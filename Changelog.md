@@ -1,5 +1,19 @@
 # Changelog
 
+## v5.8.0 (2026-06-02) — Forward learning-path awareness
+
+SOLA now looks *forward*: when a course belongs to a Saylor program (a Degree sequence or a Learn certificate), SOLA can tell the learner in conversation where the course leads next and how today's concepts bridge into later courses. This completes the cross-course arc that v5.7.0 opened by looking backward. Off by default; advisory only; no schema change.
+
+- **New: forward learning-path awareness.** An advisory prompt block names the learner's program, their position in it (course X of Y), the next course(s), and — where data allows — the specific objective bridging forward. Sourced from the Moodle Programs plugin via a `program_source_interface`; the live `db_program_source` adapter detects whichever table prefix is installed (production `enrol_programs_*`, dev `tool_muprog_*`) and is `\Throwable`-guarded so any schema difference degrades to silence.
+- **Honest about sequence; serves both Degrees and Learn.** A specific "next course" is asserted only where the program encodes one (an explicit prerequisite edge or an `allinorder` set). Any-order programs — common on Learn — degrade to membership + position rather than inventing a sequence. One feature, two program shapes.
+- **Concept bridges.** When a current-course objective links (via the v5.7.0 `obj_links` equivalency) to an objective in a forward course, the block names that bridge: "the work you're doing on X here is the foundation for X in {next course}."
+- **"Your path", honestly.** Built from the learner's own program **allocation**; SOLA only calls something "your path" when the learner is actually enrolled. Reads no other student's data.
+- **New pedagogy default `program_path`, off by default.** Per-course resolvable, respects the global emergency kill switch, and self-suppresses when no program plugin / allocation / forward edge exists — three off switches plus automatic silence.
+- **No new schema.** No table, no scheduled task; the small program tables are read live behind a request-scoped cache. Architecture isolates the third-party dependency behind an interface, so `program_path` logic is fully unit-tested via a stub.
+- Coverage: `tests/program_path_test.php` (16 tests). Full plugin suite 364/364, validators 36/0, jailbreak 32/32 (the block uses only the current learner's allocation). The two new strings are translated into all 45 non-English languages.
+
+Plugin version `2026060200`, release `5.8.0`.
+
 ## v5.7.0 (2026-06-02) — Cross-course mastery rollup + mastery-aware starter
 
 SOLA now recognizes when a learner has already mastered a competency in another course and acts on it: it acknowledges the prior mastery in conversation instead of re-drilling, and it can personalize the opening "focus" starter to name the learner's weakest objective. All opt-in, all default off, no change to any stored mastery score.
