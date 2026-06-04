@@ -9,7 +9,7 @@ SOLA now shows the learner their whole program at a glance and recognizes when t
 - **One aggregator, three surfaces.** A new `learning_path` class is the single source of truth: `readiness()` (cheap, current-course-only) feeds the page-load banner and the conversational line; `full_path()` feeds the panel web service. It composes v5.8.0 `program_path` (program, ordering, next course via a new flag-ungated `next_courses_for`), `objective_manager` (per-course objectives + mastery), and `cross_course_mastery`. Every read is `\Throwable`-guarded so the feature degrades to silence where no program applies.
 - **New pedagogy default `learning_path`, off by default**, per-course resolvable, plus a `learning_path_mastery_threshold` setting (default 80). Reads only the current learner's own program allocation; advisory only; never changes enrolment or mastery.
 - **Verified end-to-end on dev** against a real Moodle Programs (tool_muprog) Degree: the panel renders correct positions, statuses, ordering, objectives, and next courses, and the readiness nudge fires on mastery. Coverage: `learning_path_test` (readiness + full_path); full plugin suite 371/371, validators 36/0, jailbreak 32/32, a11y harness 19/19.
-- **i18n:** the 21 new English strings are in place; the 45 non-English translations land in a follow-up batch (Moodle falls back to English in the interim).
+- **i18n:** the 19 new strings are translated into all 45 non-English languages (placeholders preserved, all lang files lint clean).
 
 Plugin version `2026060500`, release `5.9.0`.
 
