@@ -1,5 +1,14 @@
 # Changelog
 
+## v5.8.1 (2026-06-03) — Accessibility fix + test-harness cleanup
+
+A small maintenance release. No behavior change to the learner-facing assistant.
+
+- **Accessibility (WCAG 2.1 SC 1.4.1, Use of Color).** Links embedded in muted helper text (`.text-muted` / `.form-text` / `.small`) on the plugin's admin and report pages relied on color alone to stand out from the surrounding grey, which axe-core flags as `link-in-text-block`. They are now underlined so they carry a non-color cue. Scoped to the plugin's own pages via the `page-local-ai_course_assistant-*` body id, so no links elsewhere in Moodle are restyled. Verified: the axe-core harness now reports 0 violations across all 19 audited pages (previously 3).
+- **Test harness: retired the dead pa11y-ci fallback.** The legacy `--pa11y` engine never drove Moodle's login form in a local `php -S` environment (its action-DSL login timed out on every page), and it was never exercised in CI. Re-verified that pa11y-ci 4.1.1 fails identically, so the fallback was removed: `tests/a11y/.pa11yci.json` deleted, the `--pa11y` branch dropped from `run.sh`, and `pa11y-ci` removed from `package.json`/lockfile. The puppeteer + axe-core runner (`axe-run.js`) is now self-contained — its audited URL list lives inline rather than being read from the deleted pa11y config.
+
+Plugin version `2026060300`, release `5.8.1`.
+
 ## v5.8.0 (2026-06-02) — Forward learning-path awareness
 
 SOLA now looks *forward*: when a course belongs to a Saylor program (a Degree sequence or a Learn certificate), SOLA can tell the learner in conversation where the course leads next and how today's concepts bridge into later courses. This completes the cross-course arc that v5.7.0 opened by looking backward. Off by default; advisory only; no schema change.
