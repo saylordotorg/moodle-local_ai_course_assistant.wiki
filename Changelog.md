@@ -1,5 +1,18 @@
 # Changelog
 
+## v5.9.0 (2026-06-04) — Learning path map + next-course nudge
+
+SOLA now shows the learner their whole program at a glance and recognizes when they are ready to move on. This completes the learning-path arc: v5.7.0 looked backward (cross-course mastery), v5.8.0 added a forward conversational hint, and v5.9.0 makes the path visual and adds a gentle "ready for the next course" nudge. Off by default; advisory only; uses the learner's own program allocation; no schema change.
+
+- **New: visual learning-path panel.** A "my path" button in the widget header opens an in-drawer panel showing the learner's program (Saylor Degree or Learn certificate) as a sequence of course nodes — done / current / upcoming, with ordering and "course X of Y". Each node expands to its objectives and the learner's mastery of them (including objectives already demonstrated in another course, via the v5.7.0 equivalency). Status and mastery carry a shape glyph plus a text label, never color alone (WCAG 1.4.1). The panel loads lazily from a new `get_learning_path` web service when opened.
+- **New: next-course readiness nudge.** When the learner has met the bar for the current course — Moodle course completion OR at least a configurable share of objectives mastered (default 80%), whichever first — SOLA surfaces a dismissible "ready for {next course}" banner (its "View my path" CTA opens the panel) and mentions it in conversation by extending the v5.8.0 program-path block. The banner dismissal persists per course. Gentle by design: it never pushes a learner ahead before they're ready.
+- **One aggregator, three surfaces.** A new `learning_path` class is the single source of truth: `readiness()` (cheap, current-course-only) feeds the page-load banner and the conversational line; `full_path()` feeds the panel web service. It composes v5.8.0 `program_path` (program, ordering, next course via a new flag-ungated `next_courses_for`), `objective_manager` (per-course objectives + mastery), and `cross_course_mastery`. Every read is `\Throwable`-guarded so the feature degrades to silence where no program applies.
+- **New pedagogy default `learning_path`, off by default**, per-course resolvable, plus a `learning_path_mastery_threshold` setting (default 80). Reads only the current learner's own program allocation; advisory only; never changes enrolment or mastery.
+- **Verified end-to-end on dev** against a real Moodle Programs (tool_muprog) Degree: the panel renders correct positions, statuses, ordering, objectives, and next courses, and the readiness nudge fires on mastery. Coverage: `learning_path_test` (readiness + full_path); full plugin suite 371/371, validators 36/0, jailbreak 32/32, a11y harness 19/19.
+- **i18n:** the 21 new English strings are in place; the 45 non-English translations land in a follow-up batch (Moodle falls back to English in the interim).
+
+Plugin version `2026060500`, release `5.9.0`.
+
 ## v5.8.1 (2026-06-03) — Accessibility fix + test-harness cleanup
 
 A small maintenance release. No behavior change to the learner-facing assistant.
