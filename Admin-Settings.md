@@ -88,6 +88,8 @@ The assembler organises sections by category (identity, course context, learner 
 | **Current page content cap (characters)** (`current_page_content_maxchars`) | 12,000 | Max characters of the current page's text injected as the "Current Page Content" section. Default keeps the prior behaviour where the full page (up to that cap) is sent. Independent of `prompt_budget_chars`: this caps just the page section; the budget caps the whole prompt. Clamped to the range 500 to 12,000. |
 | **Max Conversation History** (`maxhistory`) | 20 | Number of recent message pairs (user + assistant) to include in the history section. Higher values give the model more conversational context; lower values cut input cost. |
 | **Backend context window (tokens)** (`backend_context_tokens`) (v5.10.0) | 0 | The `max_model_len` of a self-hosted backend, in tokens. 0 means hosted/unlimited (no clamping). When set above 0, SOLA shrinks the character budget above so the prompt plus reserved output and history fit the window, even in token-dense languages. See [Deployment Sizing](Deployment-Sizing) for how this maps to concurrent users, plus the deployment-presets and backend self-test pages. |
+| **Backend retry attempts** (`backend_retry_attempts`) (v5.10.0) | 2 | Times to retry a transient backend error (HTTP 429 or 503) before showing the learner an error. Retries happen only before any response text has streamed, so output is never duplicated. Aimed at small self-hosted backends that reject under load. 0 disables. |
+| **Backend retry maximum wait (seconds)** (`backend_retry_max_wait`) (v5.10.0) | 5 | Upper bound on how long to honor a `Retry-After` header before retrying; otherwise a short exponential backoff is used. |
 
 ### Section proportions (v5.6.0)
 
@@ -301,6 +303,13 @@ Three standalone admin pages were added under the SOLA admin tree. All three req
 |---------|-------------|
 | Privacy notice override (HTML) | Optional HTML editor. When set, the learner-facing privacy notice at `/local/ai_course_assistant/privacy.php` renders this content in place of the default branded text. Lets operators drop in a Legal-reviewed notice without touching code. Leave blank to use the default. |
 
+## First-run consent and support escalation (v5.10.x)
+
+| Setting | Description |
+|---------|-------------|
+| First-run consent banner | The banner shown on a learner's first use (gated on the `aica_sola_consent_given` user preference) presents the notice in a scrollable region; the Accept button stays disabled until the learner scrolls to the bottom (v5.10.1, corrected in v5.10.2). It unlocks immediately when the notice is short enough to need no scrolling, and is keyboard-operable. The banner text now discloses that requesting human help may share the conversation with the support desk. |
+| **Require consent before support escalation** (`zendesk_require_consent`) (v5.10.1) | Default on. When on, SOLA escalates a conversation to the Zendesk support desk only after the learner has accepted the first-run consent notice (which discloses the support sharing). Turn it off only if you obtain that consent some other way; with it off, escalations send immediately. Has no effect unless Zendesk escalation is enabled. |
+
 ## New Admin Pages (v3.9.15 to v3.9.26)
 
 Standalone pages added since the v3.9.11–v3.9.14 batch. All admin pages require `moodle/site:config`.
@@ -317,6 +326,8 @@ Standalone pages added since the v3.9.11–v3.9.14 batch. All admin pages requir
 | Survey Editor | Admin tree → Survey Editor | Question editor for the in-chat survey. Drag-reorder, per-course overrides, live preview. |
 | Usability Testing Editor | Admin tree → Usability Testing Editor | Task set editor (action+rate, multiple choice, free response). |
 | Rubric Editor | Admin tree → Rubric Editor | Practice scoring rubric editor. |
+| Backend Self-Test | `/local/ai_course_assistant/backend_selftest.php` | On-demand live check of the configured AI backend (v5.10.0): a tiny chat round-trip, automatic detection of the context window via `/v1/models` and comparison to `backend_context_tokens`, the prompt-budget floor, and (when RAG is on) an embedding round-trip. Network calls run only when you press Run. |
+| Deployment Presets | `/local/ai_course_assistant/deployment_profile.php` | Apply a recommended bundle of settings (v5.10.0) for a self-hosted small-context backend or restore hosted large-context defaults. Apply-once: values are written into the normal settings and stay editable. |
 
 ## Adaptive Learning Engine surfaces (v3.9.33+, v4.0 cut pending)
 
