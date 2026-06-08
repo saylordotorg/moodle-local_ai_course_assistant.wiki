@@ -35,7 +35,7 @@ Halving the window roughly doubles the number of concurrent learners, and vice v
 
 ## Why document size forces RAG
 
-A page of text is very roughly 600 to 800 tokens (token-dense languages such as Hungarian run toward the higher end). So:
+A page of text is very roughly 600 to 800 tokens (token-dense languages run toward the higher end). So:
 
 - 3 pages: about 2,000 tokens (fits easily)
 - 10 pages: about 7,000 tokens (already fills an 8K window)
