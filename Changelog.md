@@ -1,5 +1,21 @@
 # Changelog
 
+## v5.10.0 (2026-06-08) — Self-hosted readiness: token-aware budgeting, backend retry, sizing tools
+
+Makes SOLA correct and self-diagnosing on a small self-hosted backend (the single-GPU vLLM scenario, e.g. an A30 24GB), and tidies the project for handoff. The prompt builder, the metrics tuner, and a new self-test all share one window-to-chars ceiling, so a small `max_model_len` can no longer be overflowed, even in token-dense languages. No schema change.
+
+- **New: token-aware prompt budgeting.** A new **Backend context window** setting (`backend_context_tokens`, default 0 = hosted/unlimited) lets operators declare their backend `max_model_len`. When set, `context_builder::effective_budget_chars` shrinks the system-prompt character budget so the prompt plus reserved output and history fit the window, using conservative per-language chars-per-token divisors (`token_estimator`) so estimates round high and never overflow. The old hardcoded 60K Claude-specific cap is now a fallback only.
+- **New: bounded pre-first-byte retry.** A saturated backend that rejects with HTTP 429 or 503 is retried up to `backend_retry_attempts` times (default 2), honoring `Retry-After` capped at `backend_retry_max_wait` (default 5s) or a short exponential backoff. Retries happen only before any token streams; a mid-stream transport error is never retried, so visible output is never duplicated. A header function swallows the error body so a transient rejection forwards nothing to the learner.
+- **New: deployment presets.** A `deployment_profile.php` admin page applies a recommended bundle for a self-hosted small-context backend (8192 window, 768 output, 6 history pairs, RAG top-k 4, retry 2) or restores hosted large-context defaults. Apply-once: values are written into the normal settings and stay editable.
+- **New: backend self-test page.** `backend_selftest.php` runs a live check on demand: a tiny chat round-trip, auto-detection of the backend window via `/v1/models`, comparison against the configured value, the prompt-budget floor, and (when RAG is on) an embedding round-trip. Kept out of `health_check::run_all()` so post-upgrade structural checks stay network-free.
+- **Fix: metrics tuner respects the window.** The `prompt_budget_auto_tune` recommendation (which raises `prompt_budget_chars` to clear truncation) is now capped at the backend window ceiling, so it can no longer push the prompt past `max_model_len`.
+- **Improved: truncation-aware not-found answers.** When the course-content section is dropped or truncated and the learner is not on a specific page, the system prompt instructs the model to say it could not search the whole course and to suggest opening the specific page, rather than asserting the topic is absent. More relevant now that small backends clamp the budget.
+- **Docs:** new [Deployment Sizing](Deployment-Sizing) wiki page (KV-cache-to-concurrency math, the A30 worked example, the lever list, settings mapping), cross-linked from Admin Settings, RAG Guide, and Home. CLAUDE.md refreshed to current reality.
+- **Coverage:** new unit tests for the estimator, the budget clamp, the metrics ceiling, the retry wrapper, the truncation predicate, the probe helpers, and the presets. `health_check` confirmed network-free.
+- **i18n:** the new English strings are admin-facing or LLM-instruction strings; 45-language translation runs through the lp-i18n pipeline (Moodle falls back to English for any not-yet-translated key in the interim).
+
+Plugin version `2026060800`, release `5.10.0`.
+
 ## v5.9.0 (2026-06-04) — Learning path map + next-course nudge
 
 SOLA now shows the learner their whole program at a glance and recognizes when they are ready to move on. This completes the learning-path arc: v5.7.0 looked backward (cross-course mastery), v5.8.0 added a forward conversational hint, and v5.9.0 makes the path visual and adds a gentle "ready for the next course" nudge. Off by default; advisory only; uses the learner's own program allocation; no schema change.
