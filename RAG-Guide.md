@@ -173,3 +173,7 @@ See `.drafts/sola-vector-db-evaluation.md` for the full decision matrix.
 Every chunk passes through `classes/security.php::sanitize_rag_chunk()` before insert into the chunks table. Prompt-injection markers (role delimiters, section markers, "ignore previous instructions"-style phrases) are replaced with `[redacted]`. The number of replacements is surfaced in the RAG Index stats per indexing run. This means a malicious or attacker-controlled course page cannot inject instructions into the system prompt via RAG retrieval. The current-page injection path runs the same sanitizer on its own input.
 
 If you see unusually high redaction counts on a particular course, investigate the source content; legitimate course material rarely trips these markers.
+
+## Self-hosted backends: why RAG is mandatory, not optional
+
+On a small self-hosted backend (for example a single GPU running vLLM), the context window is the binding constraint, and a large uploaded document (a 250-page PDF is roughly 160,000 tokens) cannot fit in the prompt at all. RAG is what makes those documents usable: it keeps each prompt small and bounded regardless of source size, which also keeps the backend in its high-concurrency band. See [Deployment Sizing](Deployment-Sizing) for the context-window-versus-concurrency math, the lever list, and how `rag_topk` and `rag_chunksize` interact with the backend window.

@@ -87,6 +87,7 @@ The assembler organises sections by category (identity, course context, learner 
 | **System prompt character budget** (`prompt_budget_chars`) | 12,000 | Total system-prompt size before the user message. The structured builder drops or truncates lowest-priority sections when this budget is exceeded. Higher values let more course content land in-prompt at the cost of more input tokens per turn. |
 | **Current page content cap (characters)** (`current_page_content_maxchars`) | 12,000 | Max characters of the current page's text injected as the "Current Page Content" section. Default keeps the prior behaviour where the full page (up to that cap) is sent. Independent of `prompt_budget_chars`: this caps just the page section; the budget caps the whole prompt. Clamped to the range 500 to 12,000. |
 | **Max Conversation History** (`maxhistory`) | 20 | Number of recent message pairs (user + assistant) to include in the history section. Higher values give the model more conversational context; lower values cut input cost. |
+| **Backend context window (tokens)** (`backend_context_tokens`) (v5.10.0) | 0 | The `max_model_len` of a self-hosted backend, in tokens. 0 means hosted/unlimited (no clamping). When set above 0, SOLA shrinks the character budget above so the prompt plus reserved output and history fit the window, even in token-dense languages. See [Deployment Sizing](Deployment-Sizing) for how this maps to concurrent users, plus the deployment-presets and backend self-test pages. |
 
 ### Section proportions (v5.6.0)
 
