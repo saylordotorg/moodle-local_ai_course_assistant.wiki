@@ -1,5 +1,30 @@
 # Changelog
 
+## v5.10.2 (2026-06-08) — Fix: consent scroll-gate unlocking while the drawer is closed
+
+Patch fixing a defect in the v5.10.1 first-run consent scroll-gate. No schema change.
+
+- **Fixed: premature unlock.** The gate read scrollHeight/clientHeight at page load, but the chat drawer starts closed, so the notice region had 0 height and the "scrolled to bottom" check (`0 >= scrollHeight - 4`) evaluated true, unlocking the Accept button before the learner opened or scrolled the notice. The scroll requirement is now skipped until the region has real layout; the existing ResizeObserver re-check then evaluates the notice once the drawer opens (unlocks immediately if it fits, stays locked until scrolled if it overflows).
+- **New regression harness:** `tests/a11y/consent-gate-check.js`, a Puppeteer driver that opens the real widget and asserts the Accept button is disabled until the notice is scrolled to the bottom, then enabled and dismissable. This is the harness that drove out the bug.
+- v5.10.1 reached dev only, so this is the first correct consent-gate build promoted toward production.
+
+Plugin version `2026060802`, release `5.10.2`.
+
+## v5.10.1 (2026-06-08) — Security-audit remediation, consent scroll-gate, and full i18n
+
+Implements the 2026-06-08 Security and PII audit remediation, a first-run consent improvement, and the 45-language translation of all v5.10.x strings. No schema change.
+
+- **email_optout privacy coverage.** The per-recipient email opt-out table is now declared in the privacy provider and purged on erasure (the two delete handlers plus the `user_deleted` hook), including user-global rows with a null courseid that a course-keyed delete would otherwise orphan.
+- **Avatar viewer ownership.** `talking_avatar_viewer.php` now verifies the avatar session belongs to the current user (`talking_avatar_session_manager::user_owns_session()`), so a leaked or guessed session id/token cannot be replayed by another logged-in user.
+- **Escalation consent.** Zendesk escalation (which shares name, email, and transcript with the support desk) is gated on the learner's disclosed first-run consent via `zendesk_client::should_send_now()`, with a `zendesk_require_consent` admin toggle (default on); the consent banner now discloses support sharing, and a clear message is shown instead of sending when consent is absent.
+- **De-anonymized analytics export** is now audit-logged with the requesting IP.
+- **Consent UX:** the first-run consent notice is presented in a scrollable region with the Accept button disabled until the learner scrolls to the bottom (keyboard-accessible; unlocks immediately when the notice fits). (Refined in v5.10.2.)
+- **i18n:** all 36 new/changed v5.10.x strings plus the consent scroll hint are translated into all 45 non-English languages; all 46 lang files lint clean.
+- **Audit items reviewed without change:** learner-profile read access (single caller uses the learner's own id; not exploitable) and the integrity review-queue snippet (gated by the appropriate course-level analytics capability) were verified and closed; CSP/security headers were already present; unsubscribe-token hashing was deferred (would break existing unsubscribe links for marginal benefit).
+- **Testing:** full plugin suite 405/405, validators 36/0, jailbreak 32/32, lang-completeness green, Moodle Plugin CI green across PHP 8.1/8.2/8.3 with mariadb/pgsql.
+
+Plugin version `2026060801`, release `5.10.1`.
+
 ## v5.10.0 (2026-06-08) — Self-hosted readiness: token-aware budgeting, backend retry, sizing tools
 
 Makes SOLA correct and self-diagnosing on a small self-hosted backend (the single-GPU vLLM scenario, e.g. an A30 24GB), and tidies the project for handoff. The prompt builder, the metrics tuner, and a new self-test all share one window-to-chars ceiling, so a small `max_model_len` can no longer be overflowed, even in token-dense languages. No schema change.
