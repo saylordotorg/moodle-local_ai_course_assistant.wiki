@@ -1,5 +1,24 @@
 # Changelog
 
+## v6.0.0 (2026-06-10) — Operational-maturity milestone: built-in cost anomaly detector + spend-alert self-test CLI
+
+Major version bump signalling the v5.11 → v5.12 → v5.13 → v6.0 sequence is now "production-grade" for at-rest operation. v6.0 ships the last piece of the "leave it alone" safety net.
+
+- **New:** `classes/cost_anomaly_detector.php` + `classes/task/cost_anomaly_check.php` — daily scheduled task aggregates today's site-wide SOLA spend in USD (tokens × rate-card), computes rolling 7-day median, emails `spend_notify_emails` recipients when today exceeds `cost_anomaly_multiplier × median` (default 2.0). Off by default; opt in via `cost_anomaly_enabled`. Idempotent per day. Insufficient-history shape for first 7 days after enabling. Alert email includes top 10 courses by spend that day. Catches three failure modes the existing 80/95/100% cap thresholds miss: runaway course, accidental premium-tier enable, provider misroute. Runs at 09:05 daily.
+- **New:** `admin/cli/send_spend_alert_test_email.php` — self-test CLI that exercises the same recipient resolution + delivery path as `spend_guard::check()` and `cost_anomaly_detector::maybe_send_alert()`. Lets admins verify alert delivery BEFORE relying on it. `--dry-run` for inspection without send; non-zero exit on any send failure.
+- **Carried over from v5.13.0:** `spend_cap_per_course_default` cap fallback, `emergency_control --chat` real-kill-switch fix, Saylor-defaults Mistral removal.
+- **Carried over from v5.11/v5.12:** classifier off chat tier, Voyage embeddings + rerank, OpenAI cache visibility, Claude Opus 4.7+ temperature deny-list, premium escalation router.
+- **14 new PHPUnit tests** (`tests/cost_anomaly_detector_test.php`): median + day-start arithmetic + state machine (disabled / insufficient-history / ok / anomaly) + multiplier handling + daily-spend aggregation + per-day idempotency.
+- **Operational config on dev (out-of-code):** `spend_notify_emails = tom.caswell@saylor.org`; `cost_anomaly_enabled` to be flipped by admin per Part 3 of the release walkthrough.
+
+Full test sweep on v6.0.0: validators 36/36, jailbreak 32/32, PHPUnit 441/441 (1 skip), Puppeteer axe-core a11y 19/19 WCAG2AA, consent-gate pass, Behat 20/20 scenarios (207/207 steps incl all 14 @javascript).
+
+i18n: 6 new English strings (`settings:cost_anomaly_*` + `task:cost_anomaly_check`); 45-lang batch deferred to the next lp-i18n pipeline cycle (will combine with v5.11/v5.12/v5.13 backlog, ~29 strings total).
+
+No schema change. No breaking changes from v5.13. Major-version bump is a positioning signal, not a compatibility break.
+
+Plugin version `2026060903`, release `6.0.0`.
+
 ## v5.13.0 (2026-06-09) — Defensive defaults: per-course cap fallback, emergency_control --chat fix, Mistral removed from Saylor defaults
 
 Three changes:
