@@ -1,5 +1,17 @@
 # Changelog
 
+## v5.12.1 (2026-06-09) — CI-only docblock hotfix on v5.12.0
+
+Cherry-pick of commit a80644b onto v5.12.0. Adds two missing `@param string $promptsfile` lines to `admin/cli/run_tutor_golden.php` docblocks (`mode_run`, `mode_judge`) so the tagged release passes `moodle-plugin-ci phpdoc --max-warnings 0`. Zero behaviour change vs v5.12.0; `$plugin->version` unchanged at `2026060901`. Sites on v5.12.0 will not see this as an upgrade. Failed run was 27245200343.
+
+Plugin version `2026060901`, release `5.12.1`.
+
+## v5.11.1 (2026-06-09) — CI-only docblock hotfix on v5.11.0
+
+Cherry-pick of commit a80644b onto v5.11.0. Same fix as v5.12.1 but for sites that are not yet ready to take the v5.12.0 premium-escalation-router upgrade. Adds two missing `@param string $promptsfile` lines to `admin/cli/run_tutor_golden.php` docblocks. Zero behaviour change vs v5.11.0; `$plugin->version` unchanged at `2026060900`. Sites on v5.11.0 will not see this as an upgrade. Failed run was 27246452269.
+
+Plugin version `2026060900`, release `5.11.1`.
+
 ## v5.12.0 (2026-06-09) — Premium escalation tier routing (A.10 follow-on)
 
 Implements the A.10 bake-off verdict from v5.11.0: per-turn router escalates multi-step STEM prompts to Claude Opus 4.8 instead of the workhorse chat tier. Two trigger paths: admin-configured regex list (default ships with the A.10 curated STEM markers) and a course allowlist for STEM-heavy courses where every turn auto-escalates. Off by default; expected ~$700/month at 100k Saylor MAU when on at 5% escalation rate. No schema change.
