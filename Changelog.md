@@ -1,5 +1,15 @@
 # Changelog
 
+## v6.1.1 (2026-06-10) — Fix: flashcards review page fatal on Moodle 5.x
+
+One-fix patch over v6.1.0. No schema change.
+
+- **Fix: `flashcards.php` fataled on Moodle 5.0+ when flashcards was not enabled for the course.** The not-enabled guard called `print_error('flashcards_disabled', ...)` — `print_error()` was removed in Moodle 5.0, so the review page raised "Call to undefined function print_error()" on the Moodle 5.x sites instead of a clean error page. It was the only `print_error()` left in the plugin (siblings already use `moodle_exception`). The referenced string key was also wrong (`flashcards_disabled`); the intended `flashcards:disabled` existed in all 45 translations but was missing from English. Now throws `\moodle_exception('flashcards:disabled', ...)` with the English string added, so the page renders a proper "Flashcards are not enabled for this course" notice. The enabled review flow (due cards, reveal, Again/Hard/Easy self-grade, SM-2 scheduling) is unchanged.
+
+Testing: validators 36/36, jailbreak 32/32, PHP lint clean on the two changed files, all 46 locales carry `flashcards:disabled`; flashcard machinery verified on local Moodle 4.5; not-enabled + enabled review flow verified on the live runtime of dev500 (Moodle 5.0), dev501 (5.1), and dev503 (5.3dev).
+
+Plugin version `2026061002`, release `6.1.1`.
+
 ## v6.1.0 (2026-06-10) — Admin-UX: web emergency panel, cache visibility, analytics category fix, settings regrouping
 
 Second half of the five-agent review (security half shipped as v6.0.1). Theme: make existing behaviour observable and operable from the web UI.
