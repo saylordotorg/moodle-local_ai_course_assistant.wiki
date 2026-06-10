@@ -1,5 +1,20 @@
 # Changelog
 
+## v6.0.1 (2026-06-10) — Security + hardening hotfix from five-agent review
+
+One real security fix and three hardening items found by a parallel code/security/perf/UX/test review of the v5.11.0-v6.0.0 work:
+
+1. **SECURITY: premium-router telemetry leaked into learner chat history + LLM context.** `conversation_manager::get_messages()` returned `role='system'` telemetry rows (`[PremiumRouter] trigger:<regex>`, `[Rerank]`, `[Embedding]`) alongside real chat turns. Those rows reached the learner-facing history web service AND `get_history_for_api()` (the LLM context builder). Fixed with a `role IN ('user','assistant')` filter; telemetry stays in the DB for analytics.
+2. `admin/cli/send_spend_alert_test_email.php` now honours `email_optout::TYPE_SPEND_ALERT` like the production alert paths (was bypassing the unsubscribe contract).
+3. New composite `(role, timecreated)` index on the msgs table so the v6.0.0 `cost_anomaly_check` daily scan doesn't degrade to a full table scan at scale. install.xml + idempotent upgrade hook `2026061000`.
+4. N+1 fix: `cost_anomaly_detector::per_course_spend_for_day()` bulk-fetches course shortnames in one query.
+
+14 new regression tests (`conversation_manager_filter_system_test` ×4, `claude_provider_temperature_denylist_test` ×10). Full sweep: validators 36/36, jailbreak 32/32, PHPUnit 455/455 (1 skip), Puppeteer a11y 19/19, consent-gate pass, Behat 20/20 (207/207 steps).
+
+Admin-UX findings from the same review (settings regrouping, premium_route/cached_tokens analytics surfacing, cross-links, web emergency panel) ship next as v6.1.0.
+
+Plugin version `2026061000`, release `6.0.1`.
+
 ## v6.0.0 (2026-06-10) — Operational-maturity milestone: built-in cost anomaly detector + spend-alert self-test CLI
 
 Major version bump signalling the v5.11 → v5.12 → v5.13 → v6.0 sequence is now "production-grade" for at-rest operation. v6.0 ships the last piece of the "leave it alone" safety net.
