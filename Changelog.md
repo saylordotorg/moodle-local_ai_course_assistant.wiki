@@ -1,5 +1,20 @@
 # Changelog
 
+## v5.12.0 (2026-06-09) — Premium escalation tier routing (A.10 follow-on)
+
+Implements the A.10 bake-off verdict from v5.11.0: per-turn router escalates multi-step STEM prompts to Claude Opus 4.8 instead of the workhorse chat tier. Two trigger paths: admin-configured regex list (default ships with the A.10 curated STEM markers) and a course allowlist for STEM-heavy courses where every turn auto-escalates. Off by default; expected ~$700/month at 100k Saylor MAU when on at 5% escalation rate. No schema change.
+
+- **Premium escalation router** (`classes/premium_router.php`). Per-turn `decide(message, courseid)` returns `{escalate, reason, provider, model}`. Course-tag path takes precedence; regex evaluated only when course-tag misses. Falls back to workhorse on any router or instantiation failure.
+- **Six new admin settings under "Premium escalation tier (A.10)" heading.** `premium_escalation_enabled` (default off), `premium_escalation_provider` (default `claude`), `premium_escalation_model` (default `claude-opus-4-8`), `premium_escalation_triggers` (textarea, blank = curated default from A.10 — derive / prove that / step by step / LaTeX `$...$` / fenced code / big-O / integrals / optimization / thermodynamics / LaTeX macros), `premium_escalation_course_tags` (textarea of shortname/idnumber prefixes; case-insensitive).
+- **Telemetry**: every escalation decision writes a `[PremiumRouter]` row into `local_ai_course_assistant_msgs` with the trigger reason for Learning Radar / Redash monitoring.
+- **Wired into `sse.php`** between standard provider construction and the chat-completion call. Admin-LLM-picker overrides always win.
+- **Fix**: v5.11.0's `rag_retriever::retrieve()` used the forbidden `(int)(get_config(...) ?: 50)` falsy-default pattern for `rerank_candidates` (caught by the `check_no_falsy_default_get_config_pattern` health check). Now uses the explicit-default ternary pattern, consistent with other plugin settings.
+- **Testing**: 16 new PHPUnit tests for the router (36 assertions); validators 36/36; jailbreak 32/32; full plugin suite green except pre-existing email_optout privacy-metadata fail.
+- **i18n**: 8 new English strings (`settings:premium_escalation_*`); 45-lang translation deferred to next lp-i18n pipeline cycle (will batch with the 13 v5.11.0 strings).
+- **a11y**: no learner-facing UI changes; admin settings inherit Moodle WCAG compliance.
+
+Plugin version `2026060901`, release `5.12.0`.
+
 ## v5.11.0 (2026-06-09) — Vendor-rec optimizations: classifier routing, Voyage embed/rerank, OpenAI cache visibility, Opus 4.7+ temperature fix
 
 Vendor-recommendation optimizations from the 2026-06-09 review. Wires the per-turn mastery classifier through a cheap structured-output model, adds Voyage AI as a first-class embedding provider plus optional Voyage rerank-2.5 two-stage retrieval, captures OpenAI auto-prefix cache-hit counts, and patches a production bug where Claude Opus 4.7/4.8 reject `temperature`. No schema change. Default-off across the board (except the classifier routing, which upgrades existing sites via an idempotent upgrade hook).
