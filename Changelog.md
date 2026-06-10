@@ -1,5 +1,20 @@
 # Changelog
 
+## v5.13.0 (2026-06-09) — Defensive defaults: per-course cap fallback, emergency_control --chat fix, Mistral removed from Saylor defaults
+
+Three changes:
+1. New `spend_cap_per_course_default` admin setting (default `0`). When set, every course without an explicit per-course override gets this dollar amount as its monthly cap; the existing 80% / 95% / 100% notification email pipeline carries through unchanged. Saylor production should set this to `$30` to bound any single course's spend.
+2. Fix: `emergency_control --chat` was a SILENT NO-OP from v5.4.5 through v5.12.x. It wrote `spend_cap_site=0` thinking 0 = paused, but `spend_guard::get_cap()` treats 0 as unlimited. v5.13 adds a dedicated `emergency_chat_disabled` flag that `spend_guard::check()` consults first, so `--chat` now actually blocks chat traffic. Round-trip verified; 10/10 existing emergency_control PHPUnit tests still pass.
+3. Saylor default failover chain on dev is now `chat:openai` only (was `chat:openai\nchat:mistral` in the v5.11 vendor doc spec). Mistral provider class stays available so non-Saylor sites can select it; Saylor's deferral is documented in `.drafts/sola-v5.11.0-external-actions.md`.
+
+Plus: 6 new PHPUnit tests covering the default-fallback path; CLAUDE.md refresh to v5.12.1 current with vendor stack snapshot; new `.drafts/sola-redash-cost-anomaly-2026-06-09.md` daily cost-anomaly query that catches three failure modes the existing cap thresholds miss (runaway course, accidental premium-tier enable, provider misroute).
+
+Full test sweep on v5.13.0: validators 36/36, jailbreak 32/32, PHPUnit 427/427 (1 skip), Puppeteer axe-core a11y 19/19 WCAG2AA, consent-gate-check pass, Behat 20/20 (207/207 steps incl all 14 @javascript scenarios).
+
+i18n: 2 new English strings (`settings:spend_cap_per_course_default*`); 45-lang translation deferred to next lp-i18n pipeline cycle (will batch with v5.11/v5.12 strings, 23 total).
+
+Plugin version `2026060902`, release `5.13.0`.
+
 ## v5.12.1 (2026-06-09) — CI-only docblock hotfix on v5.12.0
 
 Cherry-pick of commit a80644b onto v5.12.0. Adds two missing `@param string $promptsfile` lines to `admin/cli/run_tutor_golden.php` docblocks (`mode_run`, `mode_judge`) so the tagged release passes `moodle-plugin-ci phpdoc --max-warnings 0`. Zero behaviour change vs v5.12.0; `$plugin->version` unchanged at `2026060901`. Sites on v5.12.0 will not see this as an upgrade. Failed run was 27245200343.
