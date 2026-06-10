@@ -6,9 +6,13 @@ Cherry-pick of commit a80644b onto v5.12.0. Adds two missing `@param string $pro
 
 Plugin version `2026060901`, release `5.12.1`.
 
-## v5.11.1 (2026-06-09) — CI-only docblock hotfix on v5.11.0
+## v5.11.1 (2026-06-09) — CI-only hotfix on v5.11.0 (docblock + falsy-default)
 
-Cherry-pick of commit a80644b onto v5.11.0. Same fix as v5.12.1 but for sites that are not yet ready to take the v5.12.0 premium-escalation-router upgrade. Adds two missing `@param string $promptsfile` lines to `admin/cli/run_tutor_golden.php` docblocks. Zero behaviour change vs v5.11.0; `$plugin->version` unchanged at `2026060900`. Sites on v5.11.0 will not see this as an upgrade. Failed run was 27246452269.
+Two single-file fixes cherry-picked from v5.12.0 onto the v5.11.0 baseline:
+1. `admin/cli/run_tutor_golden.php` — adds two missing `@param string $promptsfile` lines to `mode_run` + `mode_judge` docblocks (the parameter itself was added in v5.11.0 for the A.10 bake-off's `--prompts=FILE` flag). PHPDoc Checker required it.
+2. `classes/rag_retriever.php` line 135 — replaces the `(int) (get_config(...) ?: 50)` falsy-default pattern with the standard `($raw === false || $raw === '') ? 50 : (int) $raw` form. `health_check::check_no_falsy_default_get_config_pattern` flagged it; PHPUnit ran with `--fail-on-warning`. Both fixes were already bundled into v5.12.0; this hotfix splits just the rag_retriever hunk onto the v5.11 baseline.
+
+Zero behaviour change vs v5.11.0; `$plugin->version` unchanged at `2026060900`. Sites on v5.11.0 will not see this as an upgrade. Failed runs: 27246452269 (PHPDoc), 27248124718 (PHPUnit health check).
 
 Plugin version `2026060900`, release `5.11.1`.
 
