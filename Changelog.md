@@ -1,5 +1,21 @@
 # Changelog
 
+## v6.1.0 (2026-06-10) — Admin-UX: web emergency panel, cache visibility, analytics category fix, settings regrouping
+
+Second half of the five-agent review (security half shipped as v6.0.1). Theme: make existing behaviour observable and operable from the web UI.
+
+- **New `emergency_admin.php`**: per-subsystem kill switches (Chat / Voice / RAG / Outreach / MASTER KILL) mirroring the CLI flags, with state badges, confirm checkbox, audit-log reason, one-click restore. Same `emergency_control` class as the CLI so the paths cannot drift. Linked in red from the settings quicklinks bar; previously incident response required SSH.
+- **Prompt-cache visibility end to end**: new nullable `cached_tokens` column (upgrade hook `2026061001`); `sse.php` normalizes OpenAI `prompt_tokens_details.cached_tokens` + Anthropic `cache_read_input_tokens` into it at write time; token-analytics shows a "Cached Tokens (N% of prompt)" card. v5.11 captured these in memory but never persisted them.
+- **Fix: token-analytics category breakdown silently excluded all RAG cost rows** — the query filtered `role='assistant'` but embedding/rerank cost logs are `role='system'`, so the RAG category was always empty. Now included; `rerank` joins the RAG bucket and v5.12 premium-router decisions surface as a "Premium routing (escalation decisions)" category (count = escalations in window).
+- **Settings regrouping**: rerank block gets its own heading (was orphaned); the four `mastery_classifier_*` settings are contiguous (premium-escalation block no longer splits them); premium escalation follows as its own group.
+- a11y harness now audits 20 pages (emergency panel added).
+- 4 new PHPUnit tests (`cached_tokens_persistence_test`): assistant-row storage, null-when-unreported, never-on-user-rows, zero-vs-null.
+- Deferred (logged): settings page split into multiple admin pages, tabbed per-course analytics, course-scoped Radar chips, Voyage mocked-HTTP tests, regex-DoS guard for admin trigger input.
+
+Full sweep: validators 36/36, jailbreak 32/32, PHPUnit 459/459 (1 skip), Puppeteer a11y 20/20, consent-gate pass, Behat 20/20 (207/207 steps).
+
+Plugin version `2026061001`, release `6.1.0`.
+
 ## v6.0.1 (2026-06-10) — Security + hardening hotfix from five-agent review
 
 One real security fix and three hardening items found by a parallel code/security/perf/UX/test review of the v5.11.0-v6.0.0 work:
