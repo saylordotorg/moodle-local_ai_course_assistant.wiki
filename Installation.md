@@ -12,7 +12,7 @@
 2. In Moodle, go to **Site Administration > Plugins > Install plugins**
 3. Upload the zip file and follow the prompts
 4. Complete the database upgrade when prompted
-5. Configure the plugin under **Site Administration > Plugins > Local plugins > AI Course Assistant**
+5. Configure the plugin under **Site Administration > Plugins > Local plugins > AI Course Assistant** (direct URL: `https://<your-moodle-site>/admin/category.php?category=local_ai_course_assistant`)
 
 ## Install via Command Line
 

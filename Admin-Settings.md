@@ -3,6 +3,9 @@
 Since v3.4.5, settings are organized into 7 pages under a single **AI Course Assistant** category:
 **Site administration > Plugins > Local plugins > AI Course Assistant**.
 
+**Direct URL:** `https://<your-moodle-site>/admin/category.php?category=local_ai_course_assistant`
+(replace `<your-moodle-site>` with your Moodle base URL). You must be logged in as a site administrator.
+
 The 7 settings pages are:
 
 | Page | What it configures |
