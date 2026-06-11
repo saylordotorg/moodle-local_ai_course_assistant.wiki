@@ -1,5 +1,41 @@
 # Changelog
 
+## v6.3.0 (2026-06-11) — Selfhosted Whisper STT + full i18n catch-up batch
+
+- **Selfhosted Whisper STT provider**: new "Selfhosted transcription (Whisper)" settings (server URL, model, optional API key). Any OpenAI compatible transcription server works (whisper-server Docker, speaches/faster-whisper, whisper.cpp server). When a URL is configured selfhosted becomes the default STT path; an explicit paid label in Active STT provider still overrides it, so hosted OpenAI/xAI STT remain fully supported. URL normalization accepts a bare base, a `/v1` base, or a full endpoint path. Private network / plain http servers must be allowlisted in SSRF trusted endpoints (same pattern as selfhosted LLM backends). Selfhosted STT bypasses the voice spend guard (it is free) and logs the standard `[STT Transcription]` telemetry row at $0.
+- `transcribe.php`: Authorization header only sent when a key is configured (selfhosted servers are typically keyless); model name passed through from the registry (empty defaults to `whisper-1`). Composes with the v6.2.2 MIME fix: real browser recordings pass validation AND can now transcribe on selfhosted hardware.
+- **i18n catch-up batch**: 100 string keys (everything added v5.11.0 through v6.3.0 — rerank, selfhosted STT, emergency panel, email unsubscribe, prompt proportions, prompt debug view, mastery classifier, premium escalation, per-course cap default, cost anomaly) translated into all 45 non-English languages. Together with the v6.2.0 batch (#47), 46/46 locales now pass the completeness check with zero missing keys.
+- Validation work alongside: A.10 judge spot check (20 rescored, 80% exact agreement, Opus 4.8 verdict stands); prod upgrade runbook v5.4.5 → v6.3.0 with the one-jump upgrade path tested end to end (schema check ok, data survives, new column/index/tasks created); RAG fixture benchmark harness `admin/cli/run_rag_fixture_benchmark.php` + 40 labeled fixtures (embedding-only recall@3 55%; rerank arm blocked on a Voyage key; CONDITIONAL GO).
+- New PHPUnit suite `voice_registry_selfhosted_test` (10 tests). True E2E: real faster-whisper server + real browser session through `transcribe.php` returned an exact transcription.
+
+No schema change. With `stt_selfhosted_url` empty, STT behavior is identical to v6.2.2.
+
+Plugin version `2026061007`, release `6.3.0`.
+
+## v6.2.2 (2026-06-11) — Fix: voice STT/TTS did nothing when enabled and configured
+
+- **STT (critical)**: `transcribe.php` validated uploads with an audio/*-only finfo allowlist, but MediaRecorder containers sniff as video/webm, video/mp4, application/ogg, or octet-stream — every real browser recording was rejected with HTTP 415. New `security::is_allowed_audio_upload()` accepts the container types real recordings produce, trusting a generic sniff only when the browser-declared type is audio.
+- **TTS**: the speaker button's `ttsurl` was gated on the legacy single-key check, never the voice_providers registry — sites on a non-OpenAI chat provider with registry-configured TTS silently fell back to the browser voice. New config-only `voice_registry::is_configured()` (no spend-guard cost) gates the button.
+- **TTS robustness**: `tts.php` no longer returns non-audio 200 bodies as base64 audio; rejects with 502 so fallback is intentional and loggable.
+
+Unit tests 8/8; validators 36/36. Voice remains off by default. Plugin version `2026061006`, release `6.2.2`. (Shipped via PR #49; changelog entry backfilled with v6.3.0.)
+
+## v6.2.1 (2026-06-11) — Fix: raw-endpoint CSP broke full Moodle pages
+
+- `flashcards.php` (and essay-feedback, sandbox, instructor-dashboard, vendor-dpa) applied the strict raw-endpoint CSP via `send_security_headers()`, breaking YUI/requirejs (no `unsafe-eval`) and blocking the MathJax CDN. New `$fullmoodlepage` parameter: full pages get only the non-CSP hardening headers (matching Moodle core); raw output endpoints (SSE, TTS, transcribe, webhooks, media viewer) keep the full lockdown.
+- Header building extracted to pure `build_security_headers()` with unit tests; new `tests/a11y/flashcard-click-check.js` (0 JS errors, reveal + grade + SM-2 reschedule verified).
+
+Plugin version `2026061005`, release `6.2.1`. (Shipped via PR #48; changelog entry backfilled with v6.3.0.)
+
+## v6.2.0 (2026-06-11) — RAG-relevance prompt budgeting
+
+- **Indexing robustness**: reindex no longer reports a silent "0 indexed" when the embedding provider is misconfigured — `content_indexer` surfaces the fatal reason / first embed error, and a transient embedding outage no longer wipes a previously good index (stale chunks pruned only on a clean run). `rag_admin` gains an "Embedding provider (required for RAG)" status row.
+- **Relevance floor + current-page bias**: `rag_retriever::filter_and_rank()` applies a cosine relevance floor (`rag_min_similarity`, default 0.25) so weak chunks are dropped instead of padding the prompt, and a small ordering boost (`rag_currentpage_boost`, default 0.05) prefers the current page's chunks among near-ties. Floor applies before the Voyage reranker.
+- Prompt structure thinning, large-page caps, page+structure RAG fallback; history selection mode settings (semantic/recency).
+- i18n: the 12 new strings translated into all 45 non-English languages (#47, build `2026061004`).
+
+Plugin version `2026061004`, release `6.2.0`. (Shipped via PRs #46/#47; changelog entry backfilled with v6.3.0.)
+
 ## v6.1.1 (2026-06-10) — Fix: flashcards review page fatal on Moodle 5.x
 
 One-fix patch over v6.1.0. No schema change.
