@@ -1,5 +1,16 @@
 # Changelog
 
+## v6.4.1 (2026-06-11) — RAG chunk-selection debug
+
+- **Debug log records the selected chunks**: when `prompt_debug_enabled` is on, the per-turn prompt-debug log writes a `RETRIEVED CHUNKS` block listing each selected chunk with its relevance score, source (cmid), module type, and content. Previously chunks appeared only as bare `[c:N]` labels inside the assembled prompt with no scores, so the selection could not be reviewed.
+- **Debug viewer renders a "Retrieved chunks (RAG selection)" card** with a count badge, on the same page as the assembled prompt and per-section breakdown — verify on one page whether the retriever picked the best passages. Since RAG-on already replaces the page dump with chunks, the view shows the chunks instead of full page content.
+- **Prompt Playground live-retrieval test**: enter a course and a test question; the playground runs the real retriever and shows the top-k chunks it selects with scores — chunk selection can be tested without a live chat turn.
+- The default retrieval count (`rag_topk = 5`) is unchanged; this release adds visibility, not behavior. The 2 new strings shipped in all 45 non-English languages.
+
+No schema change, no learner-facing change; both surfaces are admin-only (`moodle/site:config`) and the debug log stays off by default.
+
+Plugin version `2026061010`, release `6.4.1`.
+
 ## v6.4.0 (2026-06-11) — Signed policy bundles: behavior updates without a code deploy
 
 - **Signed policy bundle mechanism**: a daily scheduled task (`policy_bundle_sync`, 06:20) fetches a JSON envelope from `policy_bundle_url` and applies the contained behavior settings only when the Ed25519 signature verifies against `policy_bundle_pubkey`, every key is on the hard-coded 42-setting allowlist (routing, prompt budgeting/proportions, history selection, mastery classifier, premium escalation, RAG floor/boost/rerank, spend caps + anomaly policy — never API keys, URLs, webhooks, emails, SSRF, consent, or emergency settings), and the payload version is strictly newer than the last applied (replay/rollback protection). Fail closed: any violation rejects the whole bundle. Every application writes an audit row with old/new values; the settings page shows last sync outcome and applied version.
