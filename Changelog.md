@@ -1,5 +1,18 @@
 # Changelog
 
+## v6.4.0 (2026-06-11) — Signed policy bundles: behavior updates without a code deploy
+
+- **Signed policy bundle mechanism**: a daily scheduled task (`policy_bundle_sync`, 06:20) fetches a JSON envelope from `policy_bundle_url` and applies the contained behavior settings only when the Ed25519 signature verifies against `policy_bundle_pubkey`, every key is on the hard-coded 42-setting allowlist (routing, prompt budgeting/proportions, history selection, mastery classifier, premium escalation, RAG floor/boost/rerank, spend caps + anomaly policy — never API keys, URLs, webhooks, emails, SSRF, consent, or emergency settings), and the payload version is strictly newer than the last applied (replay/rollback protection). Fail closed: any violation rejects the whole bundle. Every application writes an audit row with old/new values; the settings page shows last sync outcome and applied version.
+- **Authoring CLI** `admin/cli/policy_bundle_tool.php`: `--keygen` / `--sign` (pre-flights the same checks the site runs) / `--verify` / `--status` / `--sync`.
+- Data, never code: no PHP/JS/templates can travel through a bundle. Off by default; inert when disabled.
+- Strategy doc: `.drafts/sola-upgrade-independence-2026-06-11.md` (reducing managed-hosting engagements; includes a ready-to-send note to Catalyst).
+- i18n: the 12 new strings shipped in all 45 non-English languages (46/46 locales complete).
+- New PHPUnit suite `policy_bundle_test` (14 tests) plus a live E2E (keygen → sign → host → sync applied with audit → replay skipped → tamper rejected).
+
+No schema change. Three new settings (off/empty by default) and one new scheduled task.
+
+Plugin version `2026061008`, release `6.4.0`.
+
 ## v6.3.0 (2026-06-11) — Selfhosted Whisper STT + full i18n catch-up batch
 
 - **Selfhosted Whisper STT provider**: new "Selfhosted transcription (Whisper)" settings (server URL, model, optional API key). Any OpenAI compatible transcription server works (whisper-server Docker, speaches/faster-whisper, whisper.cpp server). When a URL is configured selfhosted becomes the default STT path; an explicit paid label in Active STT provider still overrides it, so hosted OpenAI/xAI STT remain fully supported. URL normalization accepts a bare base, a `/v1` base, or a full endpoint path. Private network / plain http servers must be allowlisted in SSRF trusted endpoints (same pattern as selfhosted LLM backends). Selfhosted STT bypasses the voice spend guard (it is free) and logs the standard `[STT Transcription]` telemetry row at $0.
