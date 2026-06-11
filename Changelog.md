@@ -1,5 +1,13 @@
 # Changelog
 
+## v6.4.2 (2026-06-11) — dev deploy tooling fix
+
+- **deploy_dev.py passes `--allow-unstable` on development-Moodle targets** (new `UNSTABLE_OK_TARGETS` set, currently dev503 on 5.3dev). Previously every deploy to dev503 synced files but the plugin DB upgrade silently no-oped until run by hand. The flag only bypasses the unstable-version refusal; stable targets unaffected.
+- Tooling + docs only: no plugin code, schema, settings, or learner-facing change. Includes the Catalyst production deployment request draft (v5.4.5 to v6.4.2).
+- Release gate on the tag: full PHPUnit suite 505/505, validators 36/36, jailbreak 32/32 (live), i18n 46/46 locales, CI matrix green, live 5-site dev deploy with BUS101 smoke OK.
+
+Plugin version `2026061011`, release `6.4.2`.
+
 ## v6.4.1 (2026-06-11) — RAG chunk-selection debug
 
 - **Debug log records the selected chunks**: when `prompt_debug_enabled` is on, the per-turn prompt-debug log writes a `RETRIEVED CHUNKS` block listing each selected chunk with its relevance score, source (cmid), module type, and content. Previously chunks appeared only as bare `[c:N]` labels inside the assembled prompt with no scores, so the selection could not be reviewed.
