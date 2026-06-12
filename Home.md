@@ -6,6 +6,21 @@ The AI Course Assistant is an AI powered learning coach that lives inside Moodle
 
 Originally built by Tom Caswell and David Ta at Saylor University and released under GPLv3 for any institution to deploy and brand. See [CREDITS](https://github.com/saylordotorg/moodle-local_ai_course_assistant/blob/main/CREDITS.md). Saylor-specific deployment notes live on the [Saylor Deployment Notes](Saylor-Deployment-Notes) page.
 
+## Finding the admin pages
+
+Everything lives under one hub: **Site administration > Plugins > Local plugins > AI Course Assistant**. Bookmark the hub directly:
+
+`https://<your-moodle-site>/admin/category.php?category=local_ai_course_assistant`
+
+The hub lists every settings page and tool (Analytics, RAG Index, Prompt Debug Log, Emergency Controls, the Starter/Survey/Rubric editors, and more). Other quick ways in:
+
+- **Site administration search**: type "AI Course" in the search box at the top of Site administration; every page is findable by name.
+- **Main settings page** (provider, model, API key): `/admin/settings.php?section=local_ai_course_assistant_general`
+- **Per-course settings** (staff with the manage capability): `/local/ai_course_assistant/course_settings.php?courseid=<id>`
+- **Course analytics** (staff with the view-analytics capability): `/local/ai_course_assistant/instructor_dashboard.php?courseid=<id>`
+
+Note: Moodle does not show a "Settings" link for local plugins on the Plugins overview page (admin/plugins.php) — that column is reserved for other plugin types, so use the hub bookmark or admin search instead.
+
 ## Quick Links
 
 | Page | Description |
