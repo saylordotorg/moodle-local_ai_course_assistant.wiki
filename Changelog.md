@@ -1,5 +1,15 @@
 # Changelog
 
+## v6.6.0 (2026-06-12) — A/B experiment readout + prompt debug tests
+
+- **A/B experiment comparison card** on the analytics dashboard: two course pickers, ten engagement metrics side by side with B vs A deltas (enrolled, active users, usage rate, sessions, messages, avg per session, session length, returning users, TTS plays, TTS per active user). The readout for the avatar probe and any future per-course experiment.
+- New `analytics::get_experiment_metrics()`; TTS plays counted from `openai_tts`/`xai_tts` interaction types.
+- **Fix:** `get_session_stats()` undercounted sessions (rows keyed by userid were collapsed by `get_records_sql`); now keyed by message id.
+- **Prompt debug logic extracted** to `classes/prompt_debug.php` (formatter from sse.php, parser from prompt_debug_view.php, rotation, playground sim-chunk splitter) — one tested definition, byte-compatible format.
+- 12 new PHPUnit tests pin the debug log format contract (round trip, chunks block, section states, rotation, ordering/limits).
+- i18n: 17 new strings in all 45 non-English languages.
+- Release gate: validators 36/36, jailbreak 100%, PHPUnit + Behat green, live Puppeteer verification of the card.
+
 ## v6.5.0 (2026-06-11) — avatar animation probe (Stage 0)
 
 - **SVG avatar idle blink** (pure CSS) for learners who have chosen a generated avatar.
