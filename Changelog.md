@@ -1,6 +1,16 @@
 # Changelog
 
-## v6.6.0 (2026-06-12) — A/B experiment readout + prompt debug tests
+## v6.6.0 (2026-06-12) — A/B experiment readout + prompt debug tests + security hardening
+
+**Security/hardening (full code review):**
+- Redash export: removed wildcard CORS (now opt-in single origin via `redash_allowed_origin`, default off); feedback/survey blocks now honour the anonymize flag (drop user agent, page URL, device fingerprint, raw userid).
+- IDOR fix: message rating requires the message to belong to the caller's own conversation.
+- XSS: admin chat greeting rendered via textContent; AI essay feedback HTML-escaped; inline i18n JSON emitted with JSON_HEX_TAG.
+- Stability: new `(courseid, role, timecreated)` index on msgs; policy-bundle apply wrapped in a transaction; content-indexer error handling widened to `\Throwable` + streamed stale-chunk cleanup; heavy analytics text scans bounded to a recent-message sample.
+- Conventions: duplicate web-service definitions removed; `$plugin->supported` declared; `thirdpartylibs.xml` added (Chart.js MIT).
+- Security report for Catalyst: `.drafts/SOLA-Security-Review-2026-06-12.pdf`.
+
+**Features (as before):**
 
 - **A/B experiment comparison card** on the analytics dashboard: two course pickers, ten engagement metrics side by side with B vs A deltas (enrolled, active users, usage rate, sessions, messages, avg per session, session length, returning users, TTS plays, TTS per active user). The readout for the avatar probe and any future per-course experiment.
 - New `analytics::get_experiment_metrics()`; TTS plays counted from `openai_tts`/`xai_tts` interaction types.
