@@ -1,5 +1,15 @@
 # Changelog
 
+## v6.5.0 (2026-06-11) — avatar animation probe (Stage 0)
+
+- **SVG avatar idle blink** (pure CSS) for learners who have chosen a generated avatar.
+- **New `avatar_animation_enabled` setting (default on)** gating blink, TTS mouth-sync (Web Audio + CSS fallback), and the speaking pulse-glow as one unit; default preserves current behavior.
+- **Per-course A/B override** `avatar_animation_course_<courseid>` for the Stage 0 demand measurement (talking-avatar decision doc).
+- `avatar_animation_enabled` added to the signed policy bundle allowlist (now 43 keys).
+- `prefers-reduced-motion` now also stops the requestAnimationFrame mouth-sync (CSS animations were already covered).
+- i18n: 2 new strings in all 45 non-English languages (46/46 complete).
+- Release gate: validators 36/36, jailbreak 100%, PHPUnit + Behat green, live three-state Puppeteer verification (on / off / course override).
+
 ## v6.4.2 (2026-06-11) — dev deploy tooling fix
 
 - **deploy_dev.py passes `--allow-unstable` on development-Moodle targets** (new `UNSTABLE_OK_TARGETS` set, currently dev503 on 5.3dev). Previously every deploy to dev503 synced files but the plugin DB upgrade silently no-oped until run by hand. The flag only bypasses the unstable-version refusal; stable targets unaffected.
