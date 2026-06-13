@@ -1,5 +1,14 @@
 # Changelog
 
+## v6.6.2 (2026-06-12) — Admin discoverability + clearer starters
+
+- **Course "More" menu links**: per-course **Course AI Settings** (`:manage`) and **AI Tutor Analytics** (`:viewanalytics`) now appear in course navigation, gated by the same capabilities the target pages enforce. Addresses admin feedback that the settings/analytics pages were hard to find. New `local_ai_course_assistant_extend_navigation_course` callback in `lib.php`; reuses existing strings (no new i18n).
+- **Home button relabelled "Conversation starters"** (was "Start over"): the header home icon brings the starter chips back without clearing the chat; the new label (existing `chat:starters_label`, translated in all 45 languages) makes that obvious. Zero new i18n.
+- **Docs**: README + wiki "Finding the admin pages" section (hub bookmark `admin/category.php?category=local_ai_course_assistant`, admin search, course More menu). Moodle cannot show a Settings link for local plugins on admin/plugins.php (core hardcodes it null for the local type).
+- **Stability**: `prompt_debug::write_entry` now `clearstatcache()`s before the rotation check (stale per-process stat cache meant the debug log could grow unbounded); analytics experiment-form template example context fixed (empty `action` failed Mustache Lint).
+
+No schema change, no learner-data change. Plugin version `2026061017`, release `6.6.2`.
+
 ## v6.6.0 (2026-06-12) — A/B experiment readout + prompt debug tests + security hardening
 
 **Security/hardening (full code review):**
