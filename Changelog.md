@@ -1,5 +1,39 @@
 # Changelog
 
+## v6.8.0 (2026-06-16) — Full white-label rebranding
+
+- **Four admin settings rebrand the entire product** with no code or string-file edits: `institution_name` (default "Saylor University"), `institution_short_name` ("Saylor"), `display_name` ("Saylor Online Learning Assistant"), `short_name` ("SOLA").
+- **`classes/branding.php` token engine**: `apply($text)` resolves `[[uniname]]` / `[[unishort]]` / `[[tutorname]]` / `[[tutorshort]]`; `str($key)` = `apply(get_string())`; `token_map()` / `token_map_json()` feed the browser.
+- **All 46 lang files tokenized** (literal Saylor/SOLA names replaced with tokens; copyright headers, the `SOLA_NEXT` protocol token, and lowercase `saylor.org` emails/URLs intentionally left alone). Tokens resolve at every output boundary: system prompt (`context_builder` applies after the `{{...}}` substitution; the old incomplete `str_replace('You are SOLA'...)` is gone, so every mention rebrands), widget JS strings + greeting (token map on the widget root), the one mustache `{{#str}}` brand label (pre-rendered `chat_open_label`), admin settings copy (every brand-bearing `get_string` wrapped, including the dynamic pedagogy + talking-avatar persona loops), scheduled-task names, and the standalone pages/emails.
+- **Settings defaults aligned to Saylor/SOLA**: `settings.php` previously defaulted these four to generic placeholders ("Assistant" / "Your Institution"); the product only showed "SOLA" because the lang strings hardcoded it. Now that those strings resolve through `branding::`, the defaults were set to the canonical Saylor/SOLA values so a default install renders identically. Existing installs that set these explicitly are unaffected; a different institution rebrands by changing the four settings.
+- **Leak-guard test** (`tests/branding_test.php`) asserts no English lang string retains an unresolved `[[token]]` after `apply()` (1416 strings, 0 leaks), alongside `apply()` / `token_map()` / `str()` coverage.
+- Release gate: validators 36/36, CI matrix green, i18n 46/46; end-to-end verified on local Moodle (defaults render SOLA/Saylor with zero token leaks on the widget, server pages, and all admin settings; a test rebrand to Acme/ASB propagates completely including the system prompt). The jailbreak suite (live LLM) should be re-run on dev; the generated prompt is verified substantively identical for Saylor defaults.
+
+Plugin version `2026061601`, release `6.8.0`.
+
+## v6.7.2 (2026-06-16) — Voice mode reserved-token fix
+
+- **Fix**: OpenAI Realtime rejected `session.instructions` containing a reserved special token and failed voice at session start with "Invalid 'session.instructions': instructions contain a reserved special token". The system prompt's jailbreak-defense line cites the literal `<|im_start|>` as an example of text to ignore; the chat APIs tolerate it, but Realtime validates strictly. `get_realtime_token.php` now neutralizes any `<|...|>` token in the assembled realtime instructions (→ `[special token]`). The instruction keeps its meaning; the chat path is unchanged.
+
+Plugin version `2026061600`, release `6.7.2`.
+
+## v6.7.1 (2026-06-15) — Soapbox ESL (intermediate) level
+
+- **Completes the Soapbox ESL level set**: General speech / presentation, ESL (beginner), **ESL (intermediate)** (new), ESL (advanced). Each level sets the AI coaching register and a default sample rubric, selectable per course; the per-course level select and the rubric-admin "Load a sample rubric" picker show the new option automatically. The intermediate preset adds a five-criterion sample rubric (Pronunciation & Clarity, Fluency & Pace, Grammar, Vocabulary, Organization & Coherence).
+- One new label string translated into all 45 non-English languages (46/46 complete). No schema change.
+
+Plugin version `2026061501`, release `6.7.1`.
+
+## v6.7.0 (2026-06-15) — Soapbox speech practice (with ESL levels)
+
+- **New Soapbox tool** for speech and ESL courses (off by default; enable per course). A learner optionally sets a name, topic, and target length, records a longer spoken presentation, which is transcribed and scored against a per-course speaking rubric with concrete tips. A personal score history is kept; **audio and transcript text are never stored**, only the scores, feedback, and the name/topic/target.
+- **Three transcription tiers** via `soapbox_stt_mode` (server / browser): self-hosted Whisper (free, via `voice_registry`), hosted OpenAI Whisper, or in-browser Web Speech API (free, no server; Chrome/Safari).
+- **ESL as well as speech courses**: a per-course "Course type / speaking level" setting (General / ESL beginner / ESL advanced) picks a sample rubric and tailors the coaching register; a "Load a sample rubric" picker on the rubric admin page seeds the editor with any sample.
+- New `speech` rubric type in `rubric_manager` (fully editable per course); nullable `session_meta` column on `_practice_scores` (upgrade savepoint `2026061500`) holding only the name/topic/target blob; covered by the privacy provider (metadata + export + erasure). Long-form STT endpoint has a 25 MB cap, 300s timeout, and a dedicated rate bucket.
+- Full i18n: all new Soapbox strings translated into all 45 non-English languages (46/46 complete).
+
+Plugin version `2026061500`, release `6.7.0`.
+
 ## v6.6.2 (2026-06-12) — Admin discoverability + clearer starters
 
 - **Course "More" menu links**: per-course **Course AI Settings** (`:manage`) and **AI Tutor Analytics** (`:viewanalytics`) now appear in course navigation, gated by the same capabilities the target pages enforce. Addresses admin feedback that the settings/analytics pages were hard to find. New `local_ai_course_assistant_extend_navigation_course` callback in `lib.php`; reuses existing strings (no new i18n).
