@@ -1,5 +1,40 @@
 # Changelog
 
+## v6.8.5 (2026-06-18): Voice reliability, configurable footer link, settings cleanup
+
+- **Voice (realtime) reliability**: the session now opens with one short greeting that asks how it can help, then waits (mic gated until the greeting completes, so startup noise/echo cannot trigger an unprompted response). Fixed the "buffer too small ... 0.00ms" error on interrupt by removing the client-side `input_audio_buffer.commit` + `response.create` that raced server VAD's auto-commit; server VAD now solely owns turn-taking. Stopped a leaked `[SOLA_NEXT]` control tag flashing a bare `[` into the transcript (holdback of partial tag prefixes).
+- **Configurable widget footer**: an optional "explore courses" link under the Feedback link (`footer_courses_text` / `footer_courses_url`; clear text to hide). Default footer label is now "Send feedback"; the Feedback link label (`feedback_link_label`) and the panel intro (`feedback_panel_intro`) are admin-customizable. Custom label flows via `data-feedbacklabel` so it survives language switches.
+- **Self-hosted Whisper toggle**: new `stt_selfhosted_enabled` master switch (default on; unset treated as on for upgrade safety) gating `voice_registry::selfhosted_stt_config()`.
+- **Settings page cleanup**: talking-avatar provider fields moved directly under the talking-avatar pedagogy toggle; cross-course mastery / mastery-starter / program-path / learning-path defaults grouped under Mastery tracking; Soapbox given its own section after the self-hosted Whisper area, with a direct "Open rubric editor" link (`rubric_admin.php?type=speech`).
+
+No system-prompt or security-path changes; validators 36/36. Plugin version `2026061801`, release `6.8.5`.
+
+## v6.8.4 (2026-06-18): Soapbox error messages
+
+- UX hotfix: Soapbox attempt failures (speech too short, AI scorer unreachable, response unparseable, feature disabled, transcription failed) now map to clear, friendly learner messages instead of a generic alert with an opaque status code; the raw transcription error is kept in a `code` tag for diagnosis. Builds on v6.8.3. No security or schema change.
+
+Plugin version `2026061800`, release `6.8.4`.
+
+## v6.8.3 (2026-06-17): CONTRIB-10574 remediation complete (29/29)
+
+Finishes the two remaining MEDIUM directory-review items on top of v6.8.2. No security or behavior change; no new DB migrations.
+
+- **#78 Templates / Output API**: `instructor_dashboard.php` (the last admin page rendering HTML procedurally) now builds a template-data array and renders `templates/instructor_dashboard.mustache` through the Output API (nav, controls, tiles, mastery, topics, confusion, ratings, engagement gap, needs-review queue); inline styles moved to `styles.css`.
+- **#79 Hard-coded strings**: `amd/src/analytics_dashboard.js` no longer hard-codes its 23 stat-card/chart/status labels; `analytics.php` resolves them server-side (new `analytics_js:*` strings) and passes them into the JS init config.
+- This is the Moodle plugin-directory release (29/29 resubmission). Directory listing version and a deployer's pin need not match.
+
+Plugin version `2026061703`, release `6.8.3`.
+
+## v6.8.2 (2026-06-17): Plugin-directory review remediation + hardening
+
+Bundles the v6.8.1 CONTRIB-10574 remediation (all 29 reviewer findings, #68 to #96) plus post-merge hardening, on the v6.8.0 branding base. No new DB migrations since v6.7.1; learner-facing behavior unchanged.
+
+- **Remediation**: capability + context validation on every external service; PARAM_RAW tightened; guest guards on pages; no `mkdir(0777)`; hardened PDF/lint command execution; `$_SESSION` moved to a MUC session cache; privacy `add_external_location_link()` for the AI provider, voice STT/TTS, Zendesk escalation, and the Learning Radar webhook; all outbound HTTP routed through Moodle's `\curl`; `LICENSE` added; frankenstyle-prefixed global functions; configuration API instead of direct `config_plugins`; class autoloading; File API temp dirs; `consent.php`/`radar_cite.php` replaced by the `record_consent`/`get_radar_citation` web services; vendor-DPA and privacy pages plus three AMD modules moved to Mustache/core templates; inline admin CSS moved to `styles.css`; `cdn/` and `services/` build sources excluded from the package.
+- **Hardening**: the standalone CDN bundle builds the audio play/pause glyph via the DOM (it has no `core/templates`); the instructor-dashboard nav link is relabeled "AI Tutor Dashboard" for teachers and admins; the live-API smoke test skips transient REST timeouts and 5xx instead of filing false positives.
+- One-jump v5.4.5 to v6.8.2 supported. This is the build sent to Catalyst for the Saylor prod upgrade.
+
+Plugin version `2026061700`, release `6.8.2`.
+
 ## v6.8.0 (2026-06-16) — Full white-label rebranding
 
 - **Four admin settings rebrand the entire product** with no code or string-file edits: `institution_name` (default "Saylor University"), `institution_short_name` ("Saylor"), `display_name` ("Saylor Online Learning Assistant"), `short_name` ("SOLA").
