@@ -817,7 +817,7 @@ End of the v5.3.31 → v5.4.0 testing-and-fix sweep. Two final pieces:
 - `tests/runtime_guard_test.php` — new file, 8 tests covering mode-off / mode-annotate / mode-block behaviour, the new feature flag's on/off behaviour, and audit-logging of validator names.
 - `tests/realtime_token_test.php` — 6 new tests for OpenAI happy path, legacy `value` field fallback, 401 error mapping, 500 error fallback, empty-token rejection, clean_returnvalue round-trip on the OpenAI path.
 
-## v5.3.31 → v5.4.0 sweep totals (single day)
+## Sweep totals (single day, v5.3.31 → v5.4.0)
 
 | | Start of day | End of day | Delta |
 |---|---|---|---|
