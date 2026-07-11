@@ -1,5 +1,52 @@
 # Changelog
 
+## v6.8.32 (2026-07-11): Soapbox slides + slide vision, WSCUC outcomes, full i18n
+
+First tagged release since v6.8.6, covering v6.8.7 - v6.8.32. The Soapbox video/audio build (v6.8.12 - v6.8.20, see below) is joined by slides, slide-aware feedback, WSCUC-aligned outcomes reporting, document-scoped RAG, and a full 46-language translation catch-up.
+
+**Soapbox slides + slide vision (Phase 2, v6.8.21 - v6.8.31)**
+
+- **Slides** (v6.8.21 - v6.8.26): slides data model + timeline normalizer, PDF deck upload/finalize, in-recording slide viewer with advance capture, server-side deck rasterization via Ghostscript, student-page wiring, and synced slide playback beside the recording.
+- **Slide-aware scoring** (v6.8.27): per-slide text and the advance timeline feed the rubric so feedback addresses slide design, slide-to-speech alignment, and pacing.
+- **Slide vision** (v6.8.31): an optional single gpt-4o-mini vision pass over the rendered slide images adds one short visual-design note. Off by default and dual-gated (site toggle + per-assignment opt-in); no slide images are stored.
+
+**WSCUC outcomes and mastery (v6.8.28 - v6.8.30)**
+
+- **Per-outcome achievement report** (v6.8.28): faculty-set benchmark per outcome (default 70%), reporting the percentage of learners meeting it, with an accreditation export. Generic across quizzes and Soapbox.
+- **Partial-credit mastery** (v6.8.29): a 0-1 score contributes fractionally to the Bayesian mastery estimate instead of a binary right/wrong.
+- **Rubric criterion to outcome mapping** (v6.8.30): a scored presentation records a partial-credit attempt against the mapped outcome, feeding the same outcomes report as quizzes.
+
+**i18n and compliance (v6.8.32)**
+
+- **Translation catch-up**: 115 keys added since the v6.3.0 sync translated into all 45 non-English languages; 46/46 locales complete, placeholders and branding tokens preserved (validated zero drift).
+- **Soapbox DPIA**: `.drafts/sola-soapbox-dpia-2026-07-11.md` documents the video/audio/slides processing, recipients (incl. the transient slide-vision pass), lawful basis, minimization, retention, and SAR/erasure coverage. Signed off by the CDO as acting data-protection authority.
+
+Plugin version `2026071103`, release `6.8.32`.
+
+## v6.8.20 (2026-07-10): Soapbox video and audio presentations
+
+Soapbox grows from spoken-practice into a full **video and audio presentation activity**, built across v6.8.12 - v6.8.20. This entry also catches up the RAG and privacy fixes shipped since v6.8.5.
+
+**Soapbox video/audio presentations**
+
+- **Per-assignment framework** (v6.8.12): `sbx_assign` / `sbx_topic` / `sbx_rec` tables; admin caps (max length default 12 min, max recordings per student default 3, retention default 7 days clamped to 28, video-quality preset low_360p / standard_480p / high_720p); `soapbox_config` clamp shared by editor and upload validator; reuses the course `:manage` capability.
+- **Instructor editor** (v6.8.13): create/edit assignments (video or audio mode, informative/persuasive type, length range, attempts, stored attempts, visibility) and student-selectable topics with an optional uploaded PDF case; custom rubric per assignment.
+- **Presigned upload pipeline** (v6.8.14): direct browser-to-S3 upload via an AWS SigV4 presigned URL (no AWS SDK; signer pinned to AWS's published test vector); the PHP server never handles the bytes. Bucket/region/prefix/credentials are admin settings, defaulting to the shared archive bucket under a `soapbox/` prefix.
+- **Browser recorder** (v6.8.15): `getUserMedia` + `MediaRecorder` at a capped bitrate, MP4 preferred with WebM fallback, min/max timer with a hard stop, resumable upload with retry.
+- **Student page** (v6.8.16): topic picker, recorder, and a My recordings list with presigned view/download links and the retention notice.
+- **Scoring** (v6.8.17): an adhoc task transcribes via the configured Whisper path (self-hosted preferred) and scores the transcript against the course speech rubric with the assignment's presentation type, reusing `score_speech`.
+- **Retention + pruning** (v6.8.18): a daily task deletes recording objects past their retention window and prunes to the stored-attempts cap; transcript and score are kept. A bucket lifecycle rule on the prefix is the backstop.
+- **Course links** (v6.8.19): course-nav links (instructor manager; per-assignment learner links) and a copyable student URL per assignment.
+- **Privacy + audio polish** (v6.8.20): `sbx_rec` (including the stored transcript) covered by the privacy provider — metadata, context discovery, export, and erasure (erasure also deletes the storage object); audio-only assignments show a pulsing mic indicator with a "camera not used" label.
+
+**RAG and privacy fixes since v6.8.5**
+
+- **RAG document-scoped retrieval** (v6.8.7 - v6.8.8): retrieval defaults to the current document, falling back to course-wide only when the page has nothing relevant (new `rag_scope` setting); the non-streaming path honors the same scoping; the reindex screen warns about documents that index to nothing.
+- **Embedding width fix** (v6.8.10): an unset embedding width now means provider-native instead of a hard 1536 (which broke Voyage embeddings); Voyage output width guarded against invalid values.
+- **Article 15 export fix** (v6.8.11): mastery attempts and struggle signals, already erasable, are now also included in a subject-access export.
+
+Notes: the new Soapbox-video strings are English-only pending a 45-language translation batch. The record → score loop needs a self-hosted Whisper endpoint and object-storage credentials configured. Embeddings remain on OpenAI (measured A/B: Voyage did not beat OpenAI on our corpus); Voyage rerank remains the opt-in win pending its DPA. Plugin version `2026071009`, release `6.8.20`.
+
 ## v6.8.5 (2026-06-18): Voice reliability, configurable footer link, settings cleanup
 
 - **Voice (realtime) reliability**: the session now opens with one short greeting that asks how it can help, then waits (mic gated until the greeting completes, so startup noise/echo cannot trigger an unprompted response). Fixed the "buffer too small ... 0.00ms" error on interrupt by removing the client-side `input_audio_buffer.commit` + `response.create` that raced server VAD's auto-commit; server VAD now solely owns turn-taking. Stopped a leaked `[SOLA_NEXT]` control tag flashing a bare `[` into the transcript (holdback of partial tag prefixes).
