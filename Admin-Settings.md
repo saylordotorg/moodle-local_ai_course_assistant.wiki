@@ -152,7 +152,7 @@ The settings in this section:
 | Embedding Base URL (`embed_apibaseurl`) | Override the embedding provider's endpoint if using a self-hosted or alternate-region endpoint. |
 | Dimensions (`embed_dimensions`) | Embedding vector dimensions. Default 1536. Change only if you switch to a model with a different dimension AND re-index everything. |
 | Top K Chunks (`rag_topk`) | Number of chunks to retrieve per query. Default 5. Lower for shorter prompts; raise for narrow-chunk courses where the top-5 keeps missing the right one. |
-| Chunk Size (`rag_chunksize`) | Size of content chunks for indexing, in characters. Default 400 (~100 tokens). Lower for quizzy content, raise for narrative content. Changing this requires a full re-index for the change to take effect on existing courses. |
+| Chunk Size (`rag_chunksize`) | Target chunk size in **words**, default **400** (about 530 tokens), with a 50-word overlap between adjacent chunks. Chunking is paragraph-aware (`classes/content_chunker.php`): text is split on blank lines, paragraphs are merged up to the target, and each chunk is prefixed with `[Section] Title:` for retrieval context. Lower (200 to 300) for tightly-scoped quizzy content; raise (500 to 800) for narrative content. Changing this requires a full re-index to take effect on existing courses. |
 
 ### Off Topic Detection
 | Setting | Description |

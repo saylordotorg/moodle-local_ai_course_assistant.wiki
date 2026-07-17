@@ -49,7 +49,7 @@ The wall-clock cost of step 2 is recorded per assistant message in the `rag_late
 | Learners use SOLA almost exclusively from one page at a time | The current-page text is the right primary source. RAG would add a retrieval call per turn for no quality gain. |
 | No embedding API key provisioned | RAG can't function without one. Don't toggle it on hoping it will work. |
 | Course content is in a state of constant flux | RAG indexes are stale until the auto-reindex cron picks up the change (daily by default). Heavy edits create temporary mismatches between what SOLA cites and what's on the page. Wait for the content to stabilize. |
-| You are operating under a strict spend cap and have not yet measured the indexing cost | A 1,000-page course at default chunk size produces ~2,500 chunks at ~100 tokens each = 250k embedding tokens = $0.005 one-time. Tiny but worth knowing before flipping on for 30 courses at once. |
+| You are operating under a strict spend cap and have not yet measured the indexing cost | A 1,000-page course at default chunk size produces on the order of a few thousand chunks at ~530 tokens each; e.g. ~2,500 chunks ≈ 1.3M embedding tokens ≈ $0.026 one-time. Tiny but worth knowing before flipping on for 30 courses at once. |
 
 ## How to enable RAG (admin walkthrough)
 
@@ -58,7 +58,7 @@ The wall-clock cost of step 2 is recorded per assistant message in the `rag_late
 3. **Embedding provider, model, API key:** these default to OpenAI + `text-embedding-3-small` + the API key configured in the AI Provider & Models page. Override only if you want a different embedding provider.
 4. **Dimensions:** leave at 1536 (matches `text-embedding-3-small`). Change only if you switch to a model with a different embedding dimension and re-index everything.
 5. **Top K Chunks (rag_topk):** default 5. Lower to 3 if you want shorter prompts and lower cost; raise to 8 if courses have many narrowly-scoped chunks and the top-5 keeps missing the right one.
-6. **Chunk Size (rag_chunksize):** default 400 characters. Lower (200 to 300) for tightly-scoped quizzy content; raise (500 to 800) for narrative content where you want each chunk to carry more context.
+6. **Chunk Size (rag_chunksize):** default 400 words (about 530 tokens), with a 50-word overlap; chunking is paragraph-aware. Lower (200 to 300) for tightly-scoped quizzy content; raise (500 to 800) for narrative content where you want each chunk to carry more context.
 7. **Save changes.** SOLA does not auto-index on save; the first index runs on the next cron tick or you can trigger it manually.
 8. **Trigger an initial index:** Site Admin → SOLA → RAG Index → click "Reindex all courses" (one-time, ~30 to 90 minutes depending on course count).
 9. **Per-course toggle:** if you want RAG on only for specific courses, leave the site-wide toggle on and use the per-course override (config key `rag_enabled_course_<id>`, accessible via the per-course settings page).
@@ -69,16 +69,16 @@ The wall-clock cost of step 2 is recorded per assistant message in the `rag_late
 
 For each new or re-indexed course:
 
-- Each chunk = ~100 tokens of input to the embedding API.
-- 1,000 page-chars / 400-char chunk size = 2.5 chunks per page.
-- A typical course of 500 pages → ~1,250 chunks → ~125k embedding tokens → ~$0.0025 with OpenAI `text-embedding-3-small`.
-- A heavy ESL course of 5,000 pages → ~12,500 chunks → ~$0.025.
+- Each chunk ≈ 530 tokens of input to the embedding API (400-word target plus a 50-word overlap).
+- A content page of ~800 words / 400-word chunk size ≈ 2 chunks per page.
+- A typical course of 500 pages → ~1,000 chunks → ~530k embedding tokens → ~$0.011 with OpenAI `text-embedding-3-small`.
+- A heavy ESL course of 5,000 pages → ~10,000 chunks → ~5.3M tokens → ~$0.11.
 
 ### Per-chat-turn retrieval
 
 - Embed the query: ~50 input tokens → ~$0.000001 per turn (negligible).
 - Pull all course chunks from DB, decode JSON, compute cosine in PHP, sort: 5 to 250 ms per turn depending on chunk count (see the latency table below).
-- Inject top K chunks into the system prompt: increases prompt-token count by `rag_topk * rag_chunksize` chars, typically 2,000 to 4,000 extra characters. At gpt-4o-mini's $0.15/MTok input this is +$0.0001 per chat turn.
+- Inject top K chunks into the system prompt: increases prompt size by roughly `rag_topk` × 530 tokens, about 2,600 to 3,000 extra tokens (~12,000 characters) at defaults. At gpt-4o-mini's $0.15/MTok input this is about +$0.0004 per chat turn.
 
 ### Drift sweep
 
