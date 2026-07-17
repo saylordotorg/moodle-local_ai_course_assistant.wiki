@@ -288,6 +288,15 @@ Three standalone admin pages were added under the SOLA admin tree. All three req
 | Per-course `digest_email_enabled_course_<id>` | off | Weekly instructor digest emails (Monday 09:00 server time, HTML + plain text). |
 | Per-course `socratic_mode_course_<id>` | off | Assistant leads with guiding questions instead of direct answers. |
 
+## Outcomes reporting (WSCUC, v6.8.28)
+
+| Setting | Default | Description |
+|---------|--------:|-------------|
+| Outcome benchmark, site default (`outcomes_benchmark_default`) | 70 | Percentage of mastery an assessed student must reach to count as having "met" a course outcome in the outcomes report. This is the reporting standard, distinct from `mastery_threshold` (0.75), which drives in-tutor coaching. |
+| Per-outcome benchmark override (`outcomes_benchmark_obj_<id>`) | (site default) | Optional per-outcome override; falls back to the site default when unset. |
+
+The report is at `/local/ai_course_assistant/outcomes_report.php?courseid=<id>` (course-nav link, requires `local/ai_course_assistant:viewanalytics`): a per-outcome table of benchmark, students assessed, students who met it, and percent met, with a CSV export for accreditation reporting. It reads the same objective/mastery signal as the instructor dashboard and is fed by quizzes and rubric-scored Soapbox presentations alike. See [Mastery Tracking](Mastery-Tracking).
+
 ## Pedagogy and accessibility (v3.9.21 to v3.9.26)
 
 | Setting | Default | Description |

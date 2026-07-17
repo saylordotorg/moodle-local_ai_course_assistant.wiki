@@ -175,6 +175,17 @@ What learners and instructors actually see when mastery is on.
 - **Objectives Admin** at `/local/ai_course_assistant/objectives_admin.php?courseid=<id>` — define, edit, reorder, set prerequisites. Multi-select prereqs picker added in v3.9.25.
 - **Auto-extraction** of objectives from existing course content via four strategies (manual, Moodle competencies, course summary, section content, LLM extraction) — `objective_manager::detect_best_source` picks the strongest available source.
 
+## Outcomes report (WSCUC, v6.8.28)
+
+Mastery tracking is the substrate; the outcomes report is the accreditation-facing readout built on top of it. It answers the question a WSCUC reviewer asks: for each course outcome, what percentage of assessed students met the benchmark?
+
+- **Page:** `/local/ai_course_assistant/outcomes_report.php?courseid=<id>`, course-nav link, gated on `local/ai_course_assistant:viewanalytics`. Backend: `classes/outcomes_report.php`.
+- **Benchmark, not the coaching threshold.** Each outcome is scored against a faculty-set benchmark — admin default `outcomes_benchmark_default` (70%), with an optional per-outcome override (`outcomes_benchmark_obj_<id>`). This is deliberately distinct from `mastery_threshold` (0.75): the benchmark is the *reporting* standard, the mastery threshold is the *coaching* trigger.
+- **What it computes.** Per outcome: students assessed (≥1 attempt on that objective), students whose mastery score met the benchmark, and the percent met. Both read from the same `obj_att` mastery signal above, aggregated across the cohort on read (no materialized cohort table).
+- **Generic across evidence sources.** Any signal that writes `obj_att` feeds the report — quiz answers, practice, chat-derived (down-weighted), and, since v6.8.30, rubric-scored Soapbox presentations (a rubric criterion mapped to an outcome records a partial-credit attempt). A spoken presentation counts toward outcome achievement exactly like a quiz item.
+- **Accreditation export.** `?export=csv` streams a per-outcome CSV (outcome code, outcome, benchmark %, students assessed, met benchmark, percent met) for accreditation reporting.
+- **Scope today.** The report is course-scoped. Aggregating course outcomes up to program (degree-level) outcomes is not yet built.
+
 ## Operational notes
 
 - `compute_mastery` is read-side only; writing happens in `record_attempt`. No write-time mastery calculation; no batch jobs.

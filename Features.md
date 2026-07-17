@@ -172,6 +172,14 @@
 - **Instructor & Instructional Designer Dashboard** (v3.9.19): per-course page at `/local/ai_course_assistant/instructor_dashboard.php?courseid=<id>`. Aggregate-only by default; a "Show real names" toggle binds the engagement-gap sample list to learners and writes a FERPA audit row each time it is enabled. Sections: header tiles, mastery aggregate, most-asked topics, confusion heatmap (modules ranked by question volume), helpful/unhelpful rates, engagement gap.
 - **Prerequisite-aware coaching** (v3.9.25): `build_prompt_injection` adds a "Prerequisite gaps detected" block when a weak objective has a weak upstream prereq, steering the assistant back to the prereq instead of pushing deeper.
 
+## Outcomes reporting (WSCUC-aligned, v6.8.28)
+
+- **Per-outcome achievement report**: `/local/ai_course_assistant/outcomes_report.php?courseid=<id>` — for each course outcome, the percentage of assessed learners who met a faculty-set benchmark (site default 70%, per-outcome override). Requires `viewanalytics`; course-nav link.
+- **Reporting benchmark distinct from the coaching threshold**: the benchmark is the accreditation reporting standard; the separate mastery threshold (0.75) drives in-tutor coaching.
+- **Fed by quizzes and presentations alike**: any signal recorded against an objective counts — quiz answers, practice, and (v6.8.30) rubric-scored Soapbox presentations via rubric-criterion → outcome mapping.
+- **Accreditation CSV export**: one-click per-outcome CSV (code, outcome, benchmark, assessed, met, percent). Aligned to WSCUC practice.
+- **Course-scoped today**: program (degree-level) rollup is not yet built.
+
 ## Pedagogy features (v3.9.20 to v3.9.26)
 
 - **Socratic mode** (v3.9.20, per-course): when on, the assistant leads with guiding questions instead of direct answers.

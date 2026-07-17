@@ -71,6 +71,13 @@ Each item is **action → expected outcome**. If the outcome differs in any way,
 
 - During the entire run, the browser console must show no `Uncaught` errors, no 4xx/5xx XHRs (except deliberate ones — for example, the abort during a fast send-then-clear), and no `Mustache` rendering warnings.
 
+### 10. Outcomes report (if the test course has objectives + mastery enabled)
+
+- As admin (or a user with `viewanalytics`), open `/local/ai_course_assistant/outcomes_report.php?courseid=2`.
+- The page loads with a per-outcome table: each row shows the outcome, its benchmark %, students assessed, met, and percent met. No console errors.
+- Click "Export CSV" → a CSV downloads with a header row and one row per outcome; the filename ends in the date.
+- If the course has no objectives defined, the empty-state notice renders instead — that is a pass.
+
 ---
 
 ## Extended (only when the area changed)
