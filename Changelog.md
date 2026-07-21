@@ -1,5 +1,13 @@
 # Changelog
 
+## v6.9.2 (2026-07-21): Parent-document retrieval on the policy-bundle allowlist
+
+- **Added `rag_return_scope`, `rag_window_size`, and `rag_parent_max_chars` to the signed-policy-bundle `ALLOWED_KEYS`** (`classes/policy_bundle.php`), so parent-document retrieval (window/page expansion, PR #150) can be turned on fleet-wide via a signed bundle rather than only per-site admin config. No behavior change on its own: the settings still default to `chunk` (off) until a bundle or an admin enables them. Rerank stays per-site (it needs a Voyage key). Context: the 2026-07-21 RAG judge benchmark found rerank + `rag_return_scope=window` was the top retrieval arm on conversational queries (nDCG@10 0.954 vs 0.928 baseline); the before/after harness arms and reproducible conversational fixtures landed in PRs #155/#156.
+
+## v6.9.1 (2026-07-18): Soapbox STT pre-warm
+
+- **Pre-warm the self-hosted transcription server on record start** (off by default). When enabled, starting a Soapbox recording fires a lightweight, best-effort "warm-up" ping to the configured self-hosted Whisper server, so a scale-to-zero host (e.g. Cloud Run) boots while the student is still recording — hiding the cold-start delay from the transcription that runs on submit. New off-by-default setting `stt_selfhosted_warm` (Selfhosted transcription section) and a `local_ai_course_assistant_warm_stt` external function called from `soapbox_recorder.js` on record start. No effect unless a self-hosted server URL is set.
+
 ## v6.8.32 (2026-07-11): Soapbox slides + slide vision, WSCUC outcomes, full i18n
 
 First tagged release since v6.8.6, covering v6.8.7 - v6.8.32. The Soapbox video/audio build (v6.8.12 - v6.8.20, see below) is joined by slides, slide-aware feedback, WSCUC-aligned outcomes reporting, document-scoped RAG, and a full 46-language translation catch-up.
