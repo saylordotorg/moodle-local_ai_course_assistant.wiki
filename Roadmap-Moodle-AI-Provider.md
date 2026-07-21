@@ -1,6 +1,28 @@
-# v3.5 Plan: Moodle `\core_ai` Provider Integration
+# Moodle `\core_ai` Provider Integration
 
-**Status:** Proposed &nbsp;|&nbsp; **Target:** v3.5 &nbsp;|&nbsp; **Effort:** ~1 week dev + ongoing upstream tracking
+**Status:** Implemented (dual mode) &nbsp;|&nbsp; **Shipped:** `coreai` provider + `auto` default &nbsp;|&nbsp; **Ongoing:** track `\core_ai` upstream
+
+## Current status: implemented and shipping
+
+SOLA supports **both** its own multi-provider layer and Moodle `\core_ai`, chosen per site (and per course):
+
+- **`coreai` is a selectable chat provider** ("Moodle AI (core_ai subsystem)"): `classes/provider/coreai_provider.php` routes chat through `\core_ai\manager::process_action(generate_text)` using the site's centrally-configured provider and key. Non-streamed (buffered to one chunk), history flattened to a single prompt, token usage captured for SOLA analytics.
+- **`auto` is the shipped default chat provider.** It resolves at call time: a configured SOLA chat key routes to a direct provider; otherwise, if `\core_ai` is available with a configured provider, it routes to `coreai`; otherwise a direct provider (surfacing the usual "add a key" prompt). So a fresh install works out of the box either on a site that already set up Moodle AI (no SOLA key needed) or with a SOLA-managed key. An explicit provider choice always overrides.
+- **Availability detection** (`coreai_provider::is_available()`) is version-defensive: it checks for the `\core_ai` classes plus a configured provider via the `{ai_providers}` table (Moodle 5.0+) or enabled `aiprovider` plugins (4.5). The backend self-test reports what `auto` currently resolves to.
+- **Version-defensive response parsing.** `\core_ai`'s response-data key names shifted across 4.5 to 5.3; the adapter tries the known variants (`generatedcontent`/`content`/`response`/...) and guards accessor methods. Covered by `tests/coreai_provider_test.php`.
+
+### Why native providers still exist (note for plugin-directory reviewers)
+
+SOLA keeps its direct providers because `\core_ai` today lacks capabilities SOLA depends on: **SSE streaming**, **embeddings** (RAG), **reranking**, **realtime voice** (WebSocket), and provider-specific features (structured outputs, prompt caching). `\core_ai` is offered as an optional, first-class chat provider for institutions using centralized AI key management; it is not a bypass. As `\core_ai` gains these capabilities upstream, SOLA will progressively delegate more (see the deprecation path below).
+
+### Open questions, resolved
+
+- **Cost tracking:** works. `coreai_provider` reads prompt/completion tokens (with key fallbacks) from the response and feeds SOLA's analytics.
+- **Per-course override:** works for selecting `coreai` vs a direct provider per course; steering `\core_ai` to a specific site provider remains a `\core_ai` site-level decision.
+
+---
+
+*The original design analysis below is retained as historical rationale and the forward-looking deprecation path.*
 
 ## Background
 

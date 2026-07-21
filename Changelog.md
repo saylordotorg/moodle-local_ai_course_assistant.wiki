@@ -1,5 +1,12 @@
 # Changelog
 
+## v6.9.3 (2026-07-21): Dual-mode AI providers - "Auto" default + hardened core_ai adapter
+
+- **New `auto` chat provider, shipped as the default.** Resolves at call time: a configured SOLA chat key routes to a direct provider; otherwise, if Moodle `\core_ai` is available with a configured provider, chat routes through it; otherwise a direct provider. A fresh install now works out of the box either on a site with centralized Moodle AI set up (no SOLA key needed) or with a SOLA-managed key. Any explicit provider choice overrides. (`base_provider::resolve_auto_provider`.)
+- **Hardened the `coreai` adapter for cross-version `\core_ai` (Moodle 4.5 to 5.3).** Version-defensive response parsing (tries `generatedcontent`/`content`/`response`/... and guards accessor methods) and token-usage capture; new `coreai_provider::is_available()` detects a configured provider via the `{ai_providers}` table (5.0+) or enabled `aiprovider` plugins (4.5).
+- **Backend self-test** now reports Moodle core_ai availability and what `auto` resolves to.
+- Tests: `tests/coreai_provider_test.php`. Docs: Roadmap-Moodle-AI-Provider (marked implemented, dual-mode, with a plugin-directory reviewer note on why native providers coexist with core_ai).
+
 ## v6.9.2 (2026-07-21): Parent-document retrieval on the policy-bundle allowlist
 
 - **Added `rag_return_scope`, `rag_window_size`, and `rag_parent_max_chars` to the signed-policy-bundle `ALLOWED_KEYS`** (`classes/policy_bundle.php`), so parent-document retrieval (window/page expansion, PR #150) can be turned on fleet-wide via a signed bundle rather than only per-site admin config. No behavior change on its own: the settings still default to `chunk` (off) until a bundle or an admin enables them. Rerank stays per-site (it needs a Voyage key). Context: the 2026-07-21 RAG judge benchmark found rerank + `rag_return_scope=window` was the top retrieval arm on conversational queries (nDCG@10 0.954 vs 0.928 baseline); the before/after harness arms and reproducible conversational fixtures landed in PRs #155/#156.
