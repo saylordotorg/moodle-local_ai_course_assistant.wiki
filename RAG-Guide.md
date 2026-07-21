@@ -62,6 +62,7 @@ The wall-clock cost of step 2 is recorded per assistant message in the `rag_late
 7. **Save changes.** SOLA does not auto-index on save; the first index runs on the next cron tick or you can trigger it manually.
 8. **Trigger an initial index:** Site Admin → SOLA → RAG Index → click "Reindex all courses" (one-time, ~30 to 90 minutes depending on course count).
 9. **Per-course toggle:** if you want RAG on only for specific courses, leave the site-wide toggle on and use the per-course override (config key `rag_enabled_course_<id>`, accessible via the per-course settings page).
+10. **(Optional, later) Turn on advanced retrieval:** once RAG is indexed and working, consider `rerank_enabled` and `rag_return_scope=window` for a quality lift on conversational questions. Both are off by default; see [Advanced retrieval tuning](#advanced-retrieval-tuning-rerank-and-parent-document) for the benchmark, costs, and when it is worth it. Demo tip: ask the same multi-part question with `rag_return_scope=chunk` then `window` and compare how complete the answer reads.
 
 ## Cost characteristics
 
@@ -97,6 +98,29 @@ A daily cron task (`task/auto_reindex_rag_drifted`) re-embeds only the chunks wh
 | 30,000 | ~1.5s |
 
 The static in-request cache helps once a learner is mid-conversation (second and subsequent turns skip the JSON decode). The numbers above are first-message-of-session.
+
+## Advanced retrieval tuning: rerank and parent-document
+
+Two optional refinements sit on top of the base cosine search. Both are **off by default**; enable them once RAG is working and you want better answer quality.
+
+### Rerank (two-stage retrieval)
+
+`rerank_enabled` adds a second stage: cosine returns the top `rerank_candidates` (default 50), then a cross-encoder (Voyage rerank-2.5) re-scores each (query, chunk) pair for a relevance-ordered top-k. It needs a rerank API key (`rerank_apikey`, or it reuses the Voyage embedding key). In the 2026-07-21 judge benchmark this was the single biggest quality gain (nDCG@10 0.906 to 0.935 on terse queries; also positive on conversational). Cost is usage-based (about $0.05 per million tokens reranked). If the key is missing or the call fails, retrieval falls back to plain cosine automatically, so turning it on is low-risk.
+
+### Parent-document retrieval (`rag_return_scope`)
+
+By default RAG injects the single matched ~400-word chunk (`chunk`). Parent-document retrieval keeps that precise selection but, as a final step, expands each hit back to its surrounding context using the chunk's page (`cmid`) and position (`chunkindex`):
+
+- `window` (with `rag_window_size`, default 1): the matched chunk plus N neighbouring chunks on each side.
+- `page`: the whole module page the match belongs to.
+
+Expanded passages are deduplicated by page and capped at `rag_parent_max_chars` (default 6000), falling back window then single-chunk if a page is too large. The model then receives coherent, complete passages instead of fragments, which matters most when an answer spans a page.
+
+When it helps: the benchmark found `window` neutral on terse keyword questions but the top-ranked arm on conversational, multi-part questions (nDCG@10 0.954 vs 0.928 baseline) - the kind real learners actually ask. `window` and `page` tie on ranking, so `window` is the lighter choice. Reproduce with `admin/cli/run_rag_fixture_benchmark.php --judge --questions=tests/golden/rag_fixtures_conversational_bus101_pol101.json`.
+
+### Recommended defaults
+
+Leave both **off** (`rag_return_scope=chunk`, `rerank_enabled=0`) unless you have measured a reason to change - which is why the plugin ships this way. window/page raise per-query token cost and rerank needs an extra API key; neither should surprise a fresh install. Turn them on deliberately for conversational-heavy courses once RAG is indexed and you have watched the token and latency impact. (Saylor runs rerank + window on its dev fleet, enabled via the signed policy bundle after measuring the lift.)
 
 ## Monitoring
 

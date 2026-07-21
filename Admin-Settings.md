@@ -153,6 +153,12 @@ The settings in this section:
 | Dimensions (`embed_dimensions`) | Embedding vector dimensions. Default 1536. Change only if you switch to a model with a different dimension AND re-index everything. |
 | Top K Chunks (`rag_topk`) | Number of chunks to retrieve per query. Default 5. Lower for shorter prompts; raise for narrow-chunk courses where the top-5 keeps missing the right one. |
 | Chunk Size (`rag_chunksize`) | Target chunk size in **words**, default **400** (about 530 tokens), with a 50-word overlap between adjacent chunks. Chunking is paragraph-aware (`classes/content_chunker.php`): text is split on blank lines, paragraphs are merged up to the target, and each chunk is prefixed with `[Section] Title:` for retrieval context. Lower (200 to 300) for tightly-scoped quizzy content; raise (500 to 800) for narrative content. Changing this requires a full re-index to take effect on existing courses. |
+| Retrieval return scope (`rag_return_scope`) | What to inject for each retrieved hit: `chunk` (default) the matched ~400-word chunk; `window` the matched chunk plus neighbouring chunks from the same page; `page` the whole module page. window/page give the model coherent, complete passages and help most on conversational, multi-part questions, at the cost of a larger prompt (more tokens). **Default `chunk` (off).** See RAG-Guide for the benchmark and when to enable. |
+| Retrieval window size (`rag_window_size`) | For `window` scope: neighbouring chunks to include on each side of a match. Default 1. |
+| Parent passage cap (`rag_parent_max_chars`) | Max characters for an expanded window/page passage; an over-cap page falls back to a window, then to the single chunk. Default 6000. |
+| Enable rerank (`rerank_enabled`) | Two-stage retrieval: re-score the top cosine candidates with a cross-encoder (Voyage rerank-2.5) for a relevance-ordered top-k. **Off by default**; needs a rerank API key (`rerank_apikey`, or reuses the Voyage embedding key). The single biggest quality gain in our benchmark; falls back to plain cosine if the key is missing or the call fails. |
+| Rerank model (`rerank_model`) | Cross-encoder model. Default `rerank-2.5` (Voyage). |
+| Rerank candidate pool (`rerank_candidates`) | How many cosine top-N candidates to re-rank. Default 50. Larger pools catch more but cost more per query. |
 
 ### Off Topic Detection
 | Setting | Description |

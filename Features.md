@@ -101,6 +101,7 @@
 - **Token cost analytics**: Track API spend across providers
 - **Configurable conversation starters**: Admin defined starter chips with icons and conditional visibility
 - **RAG semantic search**: Embedding based retrieval grounded in course content (optional)
+- **RAG retrieval tuning** (optional, off by default): two-stage rerank (Voyage rerank-2.5) and parent-document retrieval (`rag_return_scope` = window/page) that expands each matched chunk back to coherent surrounding context. See RAG-Guide for the benchmark and when to enable.
 - **Self update mechanism**: Check for and install updates from GitHub releases
 - **Integrity monitoring**: 10 automated daily health checks with email reporting
 - **SOC2 audit logging**: Action audit trail with IP, user agent, and details
