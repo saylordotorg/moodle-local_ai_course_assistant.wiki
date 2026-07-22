@@ -2,6 +2,8 @@
 
 ## v6.9.3 (2026-07-21): Dual-mode AI providers - "Auto" default + hardened core_ai adapter
 
+- **Privacy notice URL fix:** the Saylor privacy policy link now points to https://www.saylor.org/privacypolicy/ (was the hyphenated /privacy-policy/, which 404s).
+
 - **New `auto` chat provider, shipped as the default.** Resolves at call time: a configured SOLA chat key routes to a direct provider; otherwise, if Moodle `\core_ai` is available with a configured provider, chat routes through it; otherwise a direct provider. A fresh install now works out of the box either on a site with centralized Moodle AI set up (no SOLA key needed) or with a SOLA-managed key. Any explicit provider choice overrides. (`base_provider::resolve_auto_provider`.)
 - **Hardened the `coreai` adapter for cross-version `\core_ai` (Moodle 4.5 to 5.3).** Version-defensive response parsing (tries `generatedcontent`/`content`/`response`/... and guards accessor methods) and token-usage capture; new `coreai_provider::is_available()` detects a configured provider via the `{ai_providers}` table (5.0+) or enabled `aiprovider` plugins (4.5).
 - **Backend self-test** now reports Moodle core_ai availability and what `auto` resolves to.
