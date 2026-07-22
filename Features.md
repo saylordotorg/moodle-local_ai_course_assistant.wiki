@@ -2,7 +2,8 @@
 
 ## AI Chat
 
-- **Multi provider backend**: Claude (Anthropic), OpenAI, DeepSeek, Ollama, Minimax, Mistral AI, Groq, OpenRouter, xAI (Grok), Google Gemini, or any custom OpenAI compatible endpoint (11 providers)
+- **Multi provider backend**: Claude (Anthropic), OpenAI, DeepSeek, Ollama, Minimax, Mistral AI, Groq, OpenRouter, xAI (Grok), Google Gemini, or any custom OpenAI compatible endpoint (11 direct providers), plus the Moodle `core_ai` subsystem
+- **Provider flexibility (Auto default)**: SOLA can manage LLM keys itself or route through Moodle's built-in AI subsystem (`core_ai`). The `Auto` default uses a configured SOLA key if present, otherwise Moodle core AI if configured, otherwise a direct provider — so a fresh install works whether or not the site centralizes AI credentials in Moodle. Any explicit provider choice overrides. (Availability and what Auto resolves to are reported by the backend self-test.)
 - **SSE streaming**: Real time token by token response delivery
 - **Conversation history**: Persistent across sessions with 50 pair cap
 - **Smart suggestion chips (SOLA_NEXT)**: AI generates contextual follow up suggestions after each response

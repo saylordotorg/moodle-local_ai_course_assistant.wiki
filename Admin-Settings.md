@@ -30,14 +30,16 @@ Admin display names carry no institution specific prefix so the plugin reads cle
 ### AI Provider & Conversation
 | Setting | Description |
 |---------|-------------|
-| Provider | One of 11 providers (see table below) |
-| API Key | Provider API key |
+| Provider | `Auto` (default) plus 11 direct providers and `Moodle AI (core_ai subsystem)` — see table below. **Auto** resolves at call time: it uses your SOLA-configured key if one is set; otherwise, if Moodle's core AI subsystem is available and configured, it routes through that; otherwise a direct provider. Any explicit choice overrides. |
+| API Key | Provider API key. Leave blank with `Auto` selected to let SOLA route through Moodle's core AI subsystem (for sites that centralize LLM credentials in Moodle). |
 | Model | Leave blank to use the provider's default (see table below). Override only when needed. If a model is misspelled or deprecated, the plugin automatically falls back to the default. |
 
 #### Provider Defaults & Costs
 
 | Provider | Default Model | Input $/M tokens | Output $/M tokens | Free Tier? |
 |----------|--------------|------------------:|-------------------:|:----------:|
+| **Auto (default)** | resolves per call (SOLA key → direct; else Moodle core AI; else direct) | — | — | — |
+| Moodle AI (core_ai subsystem) | site's core AI provider/key | Varies | Varies | — |
 | OpenAI | `gpt-4o` | $2.50 | $10.00 | No |
 | Claude (Anthropic) | `claude-sonnet-4-20250514` | $3.00 | $15.00 | No |
 | DeepSeek | `deepseek-chat` | $0.14 | $0.28 | No |
