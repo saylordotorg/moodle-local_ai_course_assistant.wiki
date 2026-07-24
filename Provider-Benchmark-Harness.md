@@ -1,5 +1,7 @@
 # Provider Benchmark Harness
 
+> **Recommended chat model (reconfirmed 2026-07-24): Gemini 2.5 Flash.** A thorough re-run against the newer Gemini Flash models (3.6-flash, 3.5-flash-lite), scored on quality + cost + latency + compliance (32-test jailbreak, 3 runs each, against the v6.9.4 hardened prompt), found gemini-2.5-flash the most compliant Gemini (86% jailbreak vs 79% for 3.5-flash-lite and 62% for 3.6-flash) and the cheapest (0.056 c/call vs 0.117 for lite; 3.6-flash ~10x list price), with quality effectively tied across the three. gpt-4o-mini is the most compliant overall (98%) but the tutor-quality laggard, and stays the OpenAI failover / Auto fallback. Newer Flash models were rejected on safety + cost. Full report: `.drafts/sola-chat-model-benchmark-2026-07-24.md`.
+
 The golden-tutor benchmark CLI (`admin/cli/run_tutor_golden.php`, shipped in v5.5.1) is the fast-path for selecting the best-value LLM provider for SOLA. Implements section 3.5 of `.drafts/sola-multi-provider-optimization-plan.md`.
 
 It runs a fixed 50-prompt set through every row in `comparison_providers`, records cost / TTFT / total latency / token use, then asks a rubric LLM to score each response on Socratic guidance, factual accuracy, and tone match. Final report shows the Pareto frontier on cost vs. quality and applies the section 3.5 decision rule.
