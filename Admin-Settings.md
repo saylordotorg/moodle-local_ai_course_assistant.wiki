@@ -146,7 +146,7 @@ The settings in this section:
 
 | Setting | Description |
 |---------|-------------|
-| Enable RAG (`rag_enabled`) | Master toggle. Off by default. Turn on per-course via the per-course settings page if you want it on for some courses but not others. |
+| Enable RAG (`rag_enabled`) | Master toggle, **on by default** (`settings.php` ships it as 1). Turn it off per-course via the per-course settings page if you want it off for some courses but not others. Because it is on by default, a site that has never touched this setting is indexing content and therefore incurring embedding spend, which is worth knowing when reading the RAG line in the spend panel. |
 | Auto-reindex drifted RAG content (`rag_auto_reindex_drifted`) | Daily cron sweep that re-embeds only chunks whose source page changed since the last sweep. Default on; turn off only if your content rewriter triggers the drift sweep too aggressively. |
 | Embedding Provider (`embed_provider`) | Provider for generating embeddings. Default `openai`; supports any OpenAI-compatible embedding API. |
 | Embedding API Key (`embed_apikey`) | API key for the embedding provider. Defaults to the chat provider's key if blank. |
@@ -160,7 +160,8 @@ The settings in this section:
 | Parent passage cap (`rag_parent_max_chars`) | Max characters for an expanded window/page passage; an over-cap page falls back to a window, then to the single chunk. Default 6000. |
 | Enable rerank (`rerank_enabled`) | Two-stage retrieval: re-score the top cosine candidates with a cross-encoder (Voyage rerank-2.5) for a relevance-ordered top-k. **Off by default**; needs a rerank API key (`rerank_apikey`, or reuses the Voyage embedding key). The single biggest quality gain in our benchmark; falls back to plain cosine if the key is missing or the call fails. |
 | Rerank model (`rerank_model`) | Cross-encoder model. Default `rerank-2.5` (Voyage). |
-| Rerank candidate pool (`rerank_candidates`) | How many cosine top-N candidates to re-rank. Default 50. Larger pools catch more but cost more per query. |
+| Rerank candidate window (`rerank_candidates`) | How many cosine top-N candidates feed the rerank stage. **Default 20** (was 50 before v6.9.5). Measured over 1,008 queries: 20 matches 30 on recall (R@3 89.0% vs 89.3%) for a third less cost, and 50 costs 2.5x with no measurable gain. Below 10 recall degrades. Cost scales linearly with this value. |
+| Rerank ambiguity threshold (`rerank_margin_threshold`) | Rerank only when the cosine margin between the top-1 and top-3 candidates is below this value, i.e. only when retrieval is ambiguous. Default 0.086, which skips about 30% of queries with no measurable recall loss (and avoids displacing an already-correct top result). Set to 0 to rerank every query. |
 
 ### Off Topic Detection
 | Setting | Description |
@@ -243,9 +244,14 @@ When a CDN URL is configured, the plugin loads its frontend JS and CSS from the 
 | Edit Tasks | Link to the task editor page where you can customize tasks (action+rate, multiple choice, free response), reorder them, set per course overrides, and preview |
 
 ### Analytics Export
-| Setting | Description |
-|---------|-------------|
-| Redash API Key | API key for external analytics platforms. Provides read only access to usage data, feedback, and cost analytics via `/redash_export.php`. Leave blank to disable. |
+| Setting | Default | Description |
+|---------|--------:|-------------|
+| Redash API Key (`redash_api_key`) | empty | API key for external analytics platforms. Provides read only access to usage data, feedback, and cost analytics via `/redash_export.php`. Leave blank to disable. Stored as a password field, so rotations are masked in `mdl_config_log`. |
+| **Export lookback window (days)** (`redash_export_window_days`) (v6.9.5) | 90 | How far back `redash_export.php` reaches when the caller does not pass a `since` timestamp. Before v6.9.5 an absent `since` meant every row ever recorded, so a data source that forgot the parameter pulled the full history on every run. A caller can still request any window it wants, and an explicit `since=0` still means all time. Set this to 0 to restore all-time as the default. |
+| **Allow de-anonymized export** (`redash_allow_deanonymized`) (v6.9.5) | off | When off, a request carrying `anonymize=0` is refused with HTTP 403 and learners always appear as pseudonyms. Turn it on only if an external report genuinely needs real learner names. |
+| Allowed CORS origin (`redash_allowed_origin`) | empty | Leave empty, which is the recommended setting: the export is fetched server to server and needs no browser CORS header. Set a single exact origin (for example `https://redash.example.org`) only if a browser-based dashboard must read the export directly. Never a wildcard, which would let any web page fetch bulk learner data if it learned the key. |
+
+The de-anonymized toggle deserves a second look before you enable it: the export authenticates with a shared API key, not with a signed-in administrator, so anyone holding that key can retrieve real learner names once the toggle is on. De-anonymized requests are audit-logged with the requesting IP whether the toggle is on or off.
 
 ## Data Retention (v3.9.12)
 
@@ -285,6 +291,28 @@ Three standalone admin pages were added under the SOLA admin tree. All three req
 | LLM Optimizer weights | Composite cost-and-quality ranking. Default weights bias toward cost; raise the quality weight to favour providers with higher thumbs-up rates. Monthly spend projection visible on the Token Cost page. |
 | Comparison providers list | Per-provider model + temperature override used by the LLM picker and the cost rankings. |
 | Voice provider registry | Active provider chosen separately for Realtime, TTS, and STT (was a single field pre-v3.9.5). |
+
+## RAG spend cap enforcement (v6.9.5)
+
+The RAG cap (`spend_cap_rag`, falling through to `spend_cap_site` when unset) now enforces rather than only reporting. Two things stop when the cap is exceeded:
+
+| Path | Behaviour once the cap is exceeded |
+|------|-------------------------------------|
+| Retrieval (`classes/rag_retriever.php`) | Query embedding and the rerank pass are skipped, so retrieval returns no context. Chat keeps answering, it just answers without citations. This is the same degraded path already taken when the index is empty or an embedding call fails. |
+| Indexing (`classes/content_indexer.php`) | The run stops embedding. A cap-stopped run deliberately does **not** prune the existing index: the run is incomplete, so pruning would delete chunks that are still valid. |
+
+Two things worth knowing before you read this as a behaviour change on your site:
+
+- It is inert unless a cap is actually set. An unset cap reads as 0, and 0 means unlimited.
+- Before v6.9.5 the RAG line in the admin spend panel always read $0.00 no matter how much indexing had run, because the query behind that figure could never match a row. If your RAG spend suddenly looks non-zero on this release, that is the reporting defect being fixed, not new spend.
+
+## Credential settings and the config log (v6.9.5)
+
+| Setting | Change |
+|---------|--------|
+| **Soapbox storage access key ID** (`soapbox_storage_key`) | Changed from a plain text field to a password field (`admin_setting_configpasswordunmask`). Moodle only writes `********` into `mdl_config_log` for password-type settings, so as a text field every value this setting had ever held stayed readable in a table that is never purged. Its sibling `soapbox_storage_secret` was already declared correctly. The same defect was fixed for `redash_api_key` in PR #174. |
+
+No action is required on your side beyond being aware that historical values written before this release are still in `mdl_config_log` in the clear. Treat any access key ID saved on an earlier version as exposed and rotate it.
 
 ## Mastery and instructor analytics (v3.9.17 to v3.9.20)
 

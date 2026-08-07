@@ -101,8 +101,8 @@
 - **AI Insights**: One click AI analysis of all feedback, survey, and usability testing data; returns structured report with key issues, feature requests, and prioritized recommendations
 - **Token cost analytics**: Track API spend across providers
 - **Configurable conversation starters**: Admin defined starter chips with icons and conditional visibility
-- **RAG semantic search**: Embedding based retrieval grounded in course content (optional)
-- **RAG retrieval tuning** (optional, off by default): two-stage rerank (Voyage rerank-2.5) and parent-document retrieval (`rag_return_scope` = window/page) that expands each matched chunk back to coherent surrounding context. See RAG-Guide for the benchmark and when to enable.
+- **RAG semantic search**: Embedding based retrieval grounded in course content. On by default (`rag_enabled` ships as 1), so a site that has not touched the setting is indexing and incurring embedding spend. Since v6.9.5 embeddings are also stored as packed float32 in an `embedding_bin` column, which retrieval prefers, making the retrieval load phase roughly twice as fast (the JSON column is retained as a per-row fallback, so no reindex is needed; backfill via `admin/cli/backfill_embedding_bin.php`)
+- **RAG retrieval tuning** (optional, off by default): two-stage rerank (Voyage rerank-2.5) and parent-document retrieval (`rag_return_scope` = window/page) that expands each matched chunk back to coherent surrounding context. Since v6.9.5 the rerank is selective rather than per-query: it runs only when the cosine margin between the top-1 and top-3 candidates is below `rerank_margin_threshold` (default 0.086), which skips about 30% of queries with no measurable recall loss. The candidate pool default is 20 (`rerank_candidates`). See RAG-Guide for the benchmark and when to enable.
 - **Self update mechanism**: Check for and install updates from GitHub releases
 - **Integrity monitoring**: 10 automated daily health checks with email reporting
 - **SOC2 audit logging**: Action audit trail with IP, user agent, and details
@@ -123,7 +123,7 @@
 
 - **Zendesk**: Optional support ticket integration
 - **FAQ**: Configurable FAQ content panel
-- **Redash analytics export**: JSON API endpoint for external dashboards (course hotspots, user feedback, token costs)
+- **Redash analytics export**: JSON API endpoint for external dashboards (course hotspots, user feedback, token costs). A `sections` allow-list lets a consumer pull only what it needs (for example usage, feedback and cost) rather than the whole payload including raw transcript excerpts. An absent `since` defaults to a 90 day lookback window (`redash_export_window_days`) rather than all time; pass `since=0` for all time. De-anonymized export (`anonymize=0`) returns 403 unless an admin enables "Allow de-anonymized export", and is audit logged when used.
 
 ## Data privacy and retention (v3.9.11 to v3.9.14)
 
@@ -159,9 +159,10 @@
 
 ## Cost controls and provider economics (v3.9.5 to v3.9.9)
 
-- **Spend Guard**: Period-aligned site, course, and per-capability caps; 60s MUC cache; 80/95/100% email alerts; failover chain when the active provider hits its cap. Status surface on the Token Cost page.
+- **Spend Guard**: Period-aligned site, course, and per-capability caps (chat, voice, RAG, analytics); 60s MUC cache; 80/95/100% email alerts; failover chain when the active provider hits its cap. Status surface on the Token Cost page. Since v6.9.5 the RAG cap actually enforces (before that it displayed a figure that was always $0.00 and stopped nothing): exceeding it stops query embedding, reranking (retrieval degrades to no context, chat still answers without citations) and indexing.
 - **LLM Optimizer**: Ranks providers by composite cost-and-quality score (thumbs-up rate as the quality signal). Configurable weights. Monthly spend projection card on the Token Cost page.
 - **Cost-by-Category**: Token Cost table breaks out chat, voice realtime + TTS + STT, RAG, and analytics spend separately via `interaction_type` CASE.
+- **Background RAG spend counted** (v6.9.5): embedding and rerank cost, previously omitted from every spend surface (token analytics per-model table, Learning Radar Tokens (30d) chip, LLM Optimizer, cost-anomaly detector and digest, Redash export), now counts everywhere, so a runaway reindex is visible to the anomaly alert. Voyage AI embedding and reranker rates are in the rate card, so RAG spend reports dollars rather than "unknown".
 - **Multi-provider voice registry**: Active provider chosen separately for Realtime, TTS, and STT. Adds Grok voice via Cloudflare Worker proxy.
 - **Per-provider temperature**: Comparison providers list lets each driver carry its own temperature override for the LLM picker.
 - **Course AI Settings shortcut**: Global settings TOC links straight back to a chosen course's per-course settings page for one-click pivot.

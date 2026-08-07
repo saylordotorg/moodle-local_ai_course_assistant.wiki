@@ -1,6 +1,6 @@
 # RAG Guide
 
-**Applies to:** SOLA v5.5.5+ (the per-message `rag_latency_ms` column shipped in v5.4.6, the per-call failover decorator in v5.5.0, and the rest of the patches through v5.5.5).
+**Applies to:** SOLA v6.9.5+ (the per-message `rag_latency_ms` column shipped in v5.4.6, the per-call failover decorator in v5.5.0, and the v6.9.5 retrieval-performance, spend-cap and cost-visibility work described below).
 
 Retrieval-Augmented Generation in SOLA is an opt-in feature that pulls the most relevant course-content chunks into the system prompt for each chat turn, instead of (or in addition to) the full current-page text. This page covers when to turn it on, when not to, what it costs, and how to monitor it.
 
@@ -8,11 +8,19 @@ For the architecture and migration-cost analysis, see `.drafts/sola-vector-db-ev
 
 ## Summary
 
-- RAG is off by default. The default-on path (current-page injection + course-structure summary) handles 80% of tutoring questions correctly without it.
+- RAG is **on by default** (`settings.php` ships `rag_enabled` as 1). Earlier revisions of this page said the opposite, which mattered: a site that has never touched the setting is indexing content and incurring embedding spend, and from v6.9.5 that spend is visible in the RAG line of the cost panel. The lighter path it sits on top of (current-page injection plus course-structure summary) still handles roughly 80% of tutoring questions on its own, so turning RAG off is a legitimate choice rather than a downgrade.
 - Turn RAG on when a course has more than ~500 pages of content OR when you expect students to ask cross-page questions ("where in the course did we cover X?").
 - Leave RAG off when courses are small, when learners stay on one page at a time, or when you have not yet provisioned an embedding API key.
-- Per-course chunk count under 1,000 is fine on the current MySQL + JSON embedding storage. Between 1,000 and 3,000 chunks per course is the watch zone. Past 3,000 chunks per course, plan a pgvector or MySQL VECTOR migration before the next semester.
+- Per-course chunk count under 1,000 is fine on the current MySQL storage with cosine computed in PHP. Between 1,000 and 3,000 chunks per course is the watch zone. Past 3,000 chunks per course, plan a pgvector or MySQL VECTOR migration before the next semester.
 - Monitor with the `rag_latency_ms` column (v5.4.6+) and the chunk-count query at the end of this page.
+
+### What changed in v6.9.5
+
+- **Reranking is now gated on ambiguity.** It runs only when the top-1 / top-3 cosine margin is below `rerank_margin_threshold` (default 0.086), which skips about 30% of queries with no measurable recall loss. See [Rerank (two-stage retrieval)](#rerank-two-stage-retrieval).
+- **The rerank candidate pool default dropped from 50 to 20.** Same recall, a third less cost than 30 and 2.5x less than 50.
+- **Vectors are also stored packed (float32) in a new `embedding_bin` column**, which retrieval prefers. The upgrade is safe with no extra step; run the backfill CLI when convenient for the speed-up. See [Packed float32 vectors and the backfill CLI](#packed-float32-vectors-and-the-backfill-cli).
+- **A stale in-process vector cache is fixed.** It mattered most in long-running CLI processes (reindex, benchmark harnesses, scheduled tasks). See [The in-process vector cache](#the-in-process-vector-cache).
+- **The `rag` spend cap now actually enforces**, and RAG spend is finally visible in cost reporting. See [Spend caps and cost visibility](#spend-caps-and-cost-visibility).
 
 ## What RAG actually does in SOLA
 
@@ -25,7 +33,7 @@ A chat turn without RAG looks like:
 A chat turn with RAG looks like the above PLUS:
 
 1. SOLA embeds the user's message using the configured embedding model (default `text-embedding-3-small`).
-2. SOLA fetches all chunks belonging to the active course from `local_ai_course_assistant_chunks`, decodes the JSON-stored embeddings, computes cosine similarity to the query embedding, sorts, and returns the top K (`rag_topk`, default 5).
+2. SOLA fetches all chunks belonging to the active course from `local_ai_course_assistant_chunks`, decodes the stored embeddings (packed float32 from `embedding_bin` where present, JSON from `embedding` otherwise), computes cosine similarity to the query embedding, sorts, and returns the top K (`rag_topk`, default 5).
 3. The top K chunks get injected into the system prompt under a "Relevant Course Content (RAG)" section, ahead of the current-page text.
 4. The system prompt is sent to the LLM as usual.
 
@@ -78,14 +86,14 @@ For each new or re-indexed course:
 ### Per-chat-turn retrieval
 
 - Embed the query: ~50 input tokens → ~$0.000001 per turn (negligible).
-- Pull all course chunks from DB, decode JSON, compute cosine in PHP, sort: 5 to 250 ms per turn depending on chunk count (see the latency table below).
+- Pull all course chunks from DB, decode the stored vectors, compute cosine in PHP, sort: 5 to 250 ms per turn depending on chunk count (see the latency table below). The decode half of that is roughly halved once vectors are backfilled into `embedding_bin`.
 - Inject top K chunks into the system prompt: increases prompt size by roughly `rag_topk` × 530 tokens, about 2,600 to 3,000 extra tokens (~12,000 characters) at defaults. At gpt-4o-mini's $0.15/MTok input this is about +$0.0004 per chat turn.
 
 ### Drift sweep
 
 A daily cron task (`task/auto_reindex_rag_drifted`) re-embeds only the chunks whose source page changed since the last sweep. Typical drift sweep handles 0-50 chunks per course per day, embedding cost negligible.
 
-## Latency table (current MySQL + JSON storage, cold cache)
+## Latency table (MySQL + PHP cosine, cold cache, JSON vectors)
 
 | Per-course chunk count | Cold-query RAG latency added per chat turn |
 |---|---|
@@ -97,7 +105,15 @@ A daily cron task (`task/auto_reindex_rag_drifted`) re-embeds only the chunks wh
 | 10,000 | ~500ms |
 | 30,000 | ~1.5s |
 
-The static in-request cache helps once a learner is mid-conversation (second and subsequent turns skip the JSON decode). The numbers above are first-message-of-session.
+These are cold numbers, which is what a learner actually experiences: the vector cache lives inside one PHP process, and each chat turn is its own web request, so every turn pays the decode. The cache only avoids repeat work within a single request, or across a long-running CLI run. Backfilling `embedding_bin` is the lever that moves these numbers (see [Packed float32 vectors and the backfill CLI](#packed-float32-vectors-and-the-backfill-cli)).
+
+### The in-process vector cache
+
+`rag_retriever` caches decoded chunk vectors for the life of the PHP process. Before v6.9.5 nothing invalidated that cache, so retrieval could keep scoring against vectors for chunks that had since been reindexed or deleted. In a web request the exposure was one page load. It was materially worse in long-running processes: the reindex CLI, the benchmark harnesses and scheduled tasks hold a single PHP process across many operations, so a reindex mid-run left every subsequent retrieval scoring the pre-reindex index. Any benchmark that reindexed and then measured was silently measuring the old vectors.
+
+v6.9.5 adds `rag_retriever::flush_cache()` and calls it from every indexer path that inserts or deletes chunks. Nothing to configure; the note matters if you are reading benchmark numbers produced before v6.9.5, which may have been measured against a stale index.
+
+Relatedly, `hydrate_content()` now drops rows whose chunk vanished between the scoring query and the text-fetch query (a concurrent reindex) rather than returning them with empty text. An empty passage reaching the prompt is worse than one fewer passage.
 
 ## Advanced retrieval tuning: rerank and parent-document
 
@@ -105,7 +121,30 @@ Two optional refinements sit on top of the base cosine search. Both are **off by
 
 ### Rerank (two-stage retrieval)
 
-`rerank_enabled` adds a second stage: cosine returns the top `rerank_candidates` (default 50), then a cross-encoder (Voyage rerank-2.5) re-scores each (query, chunk) pair for a relevance-ordered top-k. It needs a rerank API key (`rerank_apikey`, or it reuses the Voyage embedding key). In the 2026-07-21 judge benchmark this was the single biggest quality gain (nDCG@10 0.906 to 0.935 on terse queries; also positive on conversational). Cost is usage-based (about $0.05 per million tokens reranked). If the key is missing or the call fails, retrieval falls back to plain cosine automatically, so turning it on is low-risk.
+`rerank_enabled` adds a second stage: cosine returns the top `rerank_candidates` (default 20), then a cross-encoder (Voyage rerank-2.5) re-scores each (query, chunk) pair for a relevance-ordered top-k. It needs a rerank API key (`rerank_apikey`, or it reuses the Voyage embedding key). In the 2026-07-21 judge benchmark this was the single biggest quality gain (nDCG@10 0.906 to 0.935 on terse queries; also positive on conversational). Cost is usage-based (about $0.05 per million tokens reranked). If the key is missing or the call fails, retrieval falls back to plain cosine automatically, so turning it on is low-risk.
+
+#### The ambiguity gate (`rerank_margin_threshold`, v6.9.5)
+
+Reranking no longer runs on every query. It runs only when the cosine margin between the top-1 and the top-3 candidate is below `rerank_margin_threshold` (default 0.086), which is the case where the embedding stage is genuinely unsure which passage wins.
+
+Measured over all 1,008 fixtures through the real retrieval path, the gate at its default:
+
+- skips about 30% of queries with no measurable recall loss, and
+- avoids the cases where reranking displaced an already-correct top result.
+
+So the gate is both a cost saving and a small quality safeguard. Set `rerank_margin_threshold` to 0 to disable the gate and rerank every query, which is the pre-v6.9.5 behaviour. The gate needs a third candidate to compute a margin; when fewer than three candidates survive the relevance floor, the signal is unmeasurable rather than confident, so reranking runs.
+
+#### Candidate pool size (`rerank_candidates`, default 20 as of v6.9.5)
+
+The default was 50; it is now 20. Measured over the same 1,008 queries:
+
+| `rerank_candidates` | Recall@3 | Cost relative to 20 |
+|---|---|---|
+| 20 (default) | 89.0% | 1x |
+| 30 | 89.3% | ~1.5x |
+| 50 | no measurable gain over 30 | 2.5x |
+
+Rerank cost scales linearly with this value, so 20 buys the same recall as 30 for a third less spend, and 50 buys nothing. Below 10 recall starts to degrade, so do not trim further.
 
 ### Parent-document retrieval (`rag_return_scope`)
 
@@ -121,6 +160,43 @@ When it helps: the benchmark found `window` neutral on terse keyword questions b
 ### Recommended defaults
 
 Leave both **off** (`rag_return_scope=chunk`, `rerank_enabled=0`) unless you have measured a reason to change - which is why the plugin ships this way. window/page raise per-query token cost and rerank needs an extra API key; neither should surprise a fresh install. Turn them on deliberately for conversational-heavy courses once RAG is indexed and you have watched the token and latency impact. (Saylor runs rerank + window on its dev fleet, enabled via the signed policy bundle after measuring the lift.)
+
+When you do turn rerank on, leave `rerank_candidates` and `rerank_margin_threshold` at their v6.9.5 defaults (20 and 0.086). Both were measured at the same recall as the wider pre-v6.9.5 settings, and they compound: a 20-wide pool costs 40% of a 50-wide one, and the ambiguity gate then skips about 30% of queries entirely. There is no reason to widen either before you have a measurement of your own.
+
+## Packed float32 vectors and the backfill CLI
+
+`json_decode` on the stored vectors was 40 to 46% of every cold `retrieve()` call, which on a large course is the single biggest cost in the retrieval path. v6.9.5 also stores each vector as packed little-endian float32 in a new `embedding_bin` column, and retrieval prefers it. Measured on dev, decoding 793 chunks took 262 ms from JSON versus 65 ms from packed binary, and the stored size fell from 22.3 MB to 4.6 MB. In practice that roughly halves the load phase of a cold retrieval.
+
+There is no precision cost. Provider embeddings are already float32, so the round trip reproduces every element exactly. Verified on dev by backfilling all 10,897 chunks and re-decoding every one against its JSON original: 0 mismatches, and a max cosine-score delta of 0.0 over 500 real chunks. Ranking and recall are unaffected.
+
+### Why the JSON column is still there
+
+The JSON `embedding` column is retained and still written on every index. Two reasons:
+
+1. **Rollback.** Because both forms are written, this release can be rolled back to the previous one without a reindex.
+2. **Partial backfill.** Retrieval falls back to JSON per row, so a half-converted index works correctly: converted rows take the fast path, the rest behave exactly as before.
+
+A later release will drop the JSON column once every deployment has converted.
+
+### Running the backfill
+
+Conversion is a separate, resumable CLI rather than an upgrade-time loop, deliberately: converting a large catalogue inside the upgrade step would block the site. It makes no embedding API calls, so it costs nothing; it is a pure re-encoding of vectors already stored.
+
+```bash
+# What is outstanding? Changes nothing.
+php admin/cli/backfill_embedding_bin.php --dry-run
+
+# Convert everything (resumable: re-run it after an interruption).
+php admin/cli/backfill_embedding_bin.php
+
+# One course at a time, larger batches.
+php admin/cli/backfill_embedding_bin.php --courseid=11 --batch=500
+
+# Re-decode every converted row and confirm it matches the JSON original.
+php admin/cli/backfill_embedding_bin.php --verify
+```
+
+**Operational recommendation:** the upgrade is safe without running the backfill at all, so it does not belong on the upgrade critical path. Run it when convenient (out of hours if the catalogue is large) to collect the speed-up, then `--verify` once.
 
 ## Monitoring
 
@@ -168,6 +244,29 @@ Thresholds:
 - 1,000 to 3,000: watch.
 - Over 3,000: plan a pgvector or MySQL VECTOR migration before next semester. See `.drafts/sola-vector-db-evaluation.md`.
 
+`embedding_mb` above measures the JSON column only. Add `SUM(LENGTH(c.embedding_bin))` if you also want the packed size, or a `COUNT(c.embedding_bin)` to see how far the backfill has got (the CLI's `--dry-run` reports the same thing more directly).
+
+## Spend caps and cost visibility
+
+### The `rag` spend cap now enforces (v6.9.5)
+
+The `rag` capability cap was previously impossible to satisfy, so it never fired. It now stops both sides of RAG:
+
+- **Retrieval.** Once the cap is exceeded, `retrieve()` returns before embedding the query, so there is no query-embedding call and no rerank call. Retrieval returns no context, which is the identical path taken when the index is empty or the embedding call fails: chat still answers, it just loses its citations.
+- **Indexing.** The indexer refuses to start a run that is already over the cap (`rag_admin` shows the reason), and re-checks per chunk as the run proceeds, so a long reindex stops when it crosses the cap rather than only being refused up front.
+
+One detail worth knowing, because it is what makes a cap-stopped run safe: **a run stopped by the cap does not prune stale chunks.** Pruning keys off "hashes not seen during this run", so pruning after a partial run would have read every chunk the run never reached as stale and deleted it, taking out the existing index. Cap-blocked runs therefore leave the index exactly as it was, same as runs that hit embedding errors.
+
+All of this is inert unless an admin has actually configured a `rag` cap: an unset cap reads as 0, which the spend guard treats as unlimited.
+
+### RAG spend is now visible in cost reporting (v6.9.5)
+
+Embedding and rerank spend is written to the msgs table with `role='system'`. Every surface that summed spend previously filtered on `role='assistant'`, so RAG spend was excluded everywhere: the "RAG" line in the admin spend panel read $0.00 no matter how much indexing had run, and the `rag` cap could never be reached. Spend totals now share one predicate (`analytics::spend_rows_predicate()`), which matches assistant rows plus `embedding` and `rerank` interaction types.
+
+Voyage AI rates are also in the rate card now, so RAG spend reports dollars instead of "unknown" against correct token counts.
+
+**Read per-course cost figures with this in mind:** embedding and rerank rows are booked against `SITEID`, not the course whose content was indexed. RAG spend therefore appears in whole-site totals and not in any per-course figure. That is why the site total legitimately exceeds the sum of the per-course totals, and the difference is the RAG bill.
+
 ## Common problems and fixes
 
 | Symptom | Likely cause | Fix |
@@ -179,10 +278,15 @@ Thresholds:
 | RAG returns irrelevant chunks | Query is too short ("explain this") to embed well | This is a known limitation of bag-of-words-style retrieval; expand prompt-template guidance to nudge students toward fuller questions. Or raise `rag_topk` so the right chunk lands in the top-K window. |
 | Embedding cost surprising | Daily drift sweep re-embedding more than expected | Check `mdl_local_ai_course_assistant_chunks.timemodified`. If a content-rewrite cron is touching every page nightly, the drift sweep re-embeds everything. Throttle the upstream cron. |
 | `rag_latency_ms` column always null on assistant rows | Per-course `rag_enabled_course_<id>` is 0 even though site-wide is 1 | Check the per-course override in the per-course settings page. |
+| Reindex reports "Indexing did not run: the RAG spend cap for this period has been reached" | A `rag` capability cap is configured and this period's spend is over it | Raise the cap or wait for the next period. The existing index is untouched, and a partially completed run did not prune anything. |
+| Answers lost their citations sitewide, chat otherwise fine | The `rag` cap is exceeded, so query embedding is skipped and retrieval returns nothing | Check the RAG line in the admin spend panel against the cap. Same symptom as an empty index, so confirm which one it is before reindexing. |
+| Rerank spend lower than expected after upgrading to v6.9.5 | Expected. `rerank_candidates` dropped 50 to 20 and the ambiguity gate skips about 30% of queries | Nothing to fix. Recall was measured unchanged. Set `rerank_margin_threshold=0` to restore always-rerank if you need to compare. |
+| Site-wide spend total exceeds the sum of per-course totals | Expected. Embedding and rerank rows are booked against `SITEID` | The difference is the RAG bill. See [Spend caps and cost visibility](#spend-caps-and-cost-visibility). |
+| Debug log says "unreadable embedding_bin, falling back to JSON" | A packed vector blob is corrupt or truncated. Retrieval is still correct via the JSON fallback, just slower for those rows | `php admin/cli/backfill_embedding_bin.php --verify` to find the affected chunks, then reindex that course. |
 
-## When to migrate off MySQL + JSON
+## When to migrate off MySQL + PHP cosine
 
-The current storage pattern (chunks table with JSON-encoded embeddings, cosine computed in PHP) works fine at pilot scale. It degrades past ~3,000 chunks per course (per the latency table above) and is genuinely broken past ~10,000 chunks per course.
+The current storage pattern (chunks table holding the vectors, cosine computed in PHP) works fine at pilot scale. It degrades past ~3,000 chunks per course (per the latency table above) and is genuinely broken past ~10,000 chunks per course. The v6.9.5 packed-vector column pushes those thresholds out somewhat by halving the decode, but it does not change the shape of the problem: every retrieval still scores every chunk in the course.
 
 Migration options, in order of least disruption:
 

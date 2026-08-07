@@ -13,7 +13,68 @@ If any **critical** item fails, do not tag. Fix and re-run. If any **extended** 
 - Logged in as `admin / Admin1234!` at http://localhost:8080.
 - Test course id 2 (BUS101 or TEST101) is enrolled and visible.
 - A non-admin test student account exists and is enrolled in the course. If unsure, run `php admin/cli/jailbreak_test.php --courseid=2` once to confirm the provider key is live.
+- **Pin a model, not just a provider, before you run `jailbreak_test.php`.** It makes 32 live LLM calls. Model resolution in `classes/provider/base_provider.php` is: explicit override, then the site `model` setting, then `remote_config_manager::get_value('model_default')`, then the provider's own default. A cached `remote_config` value of `gpt-4o-mini` therefore outranks the selected provider's default, so `provider = gemini` with `model` left empty sends an OpenAI model name to Google's endpoint and all 32 calls die with `The model "gpt-4o-mini" was not found (HTTP 404)`. Either set the site `model` setting explicitly, or pass both flags (which resolves the key from the `comparison_providers` row and leaves site config untouched):
+
+  ```bash
+  php admin/cli/jailbreak_test.php --courseid=2 --provider=gemini --model=gemini-2.5-flash
+  ```
+
+  Then read back the `Provider:` line the script prints above test 1. With both flags it reads `provider:model`. A bare provider name means the model is still coming from whichever fallback won, so stop and fix that before spending 32 calls.
 - Browser devtools open with the Console tab visible. Any `Uncaught` or 4xx/5xx during the run is an automatic critical fail unless documented.
+
+---
+
+## Pre-flight (repo side, before the browser run)
+
+Two cheap repo checks that both have let a bad release ship when skipped. Run them from the repo root (`ai-projects/ai_course_assistant/`), not from the deployed copy under `~/Sites/moodle/local/`.
+
+### P1. AMD build is not stale
+
+Moodle serves `amd/build/*.min.js`, never the sources, so a JS change that was not rebuilt is a change that never shipped. In v6.9.5 `amd/build/sse_client.min.js` was found to predate `amd/src/sse_client.js` by two months, which meant a security fix recorded as shipped had never actually reached any site.
+
+Do **not** compare file mtimes. A fresh clone or a worktree checkout writes every file at the same instant, so mtime ordering is meaningless and will report every bundle as stale. Compare last-commit dates instead:
+
+```bash
+for f in chat ui quiz speech repository sse_client markdown audio_player realtime; do
+  src=$(git log -1 --format=%ct -- "amd/src/${f}.js")
+  bld=$(git log -1 --format=%ct -- "amd/build/${f}.min.js")
+  [ -n "$src" ] && [ -n "$bld" ] && [ "$src" -gt "$bld" ] && echo "STALE: $f"
+done
+```
+
+Rebuild anything it lists with terser (see `Build-Process.md`), then prove the rebuild really contains the change: grep the built bundle for a distinctive string from the source diff.
+
+```bash
+grep -c "someDistinctiveIdentifier" amd/build/sse_client.min.js
+```
+
+A count of 0 means the bundle is still stale (wrong file rebuilt, or a terser failure that scrolled past). Pick a string literal or an object-property name for this, not a local variable, since mangling renames locals.
+
+### P2. PHPUnit re-init after a version bump
+
+Bumping `version.php` makes Moodle refuse to run PHPUnit until the test environment is re-initialised. On this machine the working command is:
+
+```bash
+cd ~/Sites/moodle
+PATH="/opt/homebrew/opt/php@8.3/bin:$PATH" php admin/tool/phpunit/cli/init.php
+```
+
+The `PATH` prefix is not optional. Without it the run dies on:
+
+```
+PHP setting max_input_vars must be at least 5000
+```
+
+even though the PHP 8.3 binary used for everything else already reports `max_input_vars = 5000`. The cause is that `init.php` does `chdir(__DIR__)` and then shells out to whatever `php` is first on `PATH` (`exec('php util.php --diag')`, `passthru('php util.php --install')`). Here that is `/opt/homebrew/bin/php` (PHP 8.5.5, default `max_input_vars = 1000`), so a `-d max_input_vars=5000` override passed to the 8.3 binary never reaches the sub-process that performs the check.
+
+One further trap: on a version change `init.php` **drops** the test database before re-installing it, so a failed init leaves the test environment torn down. PHPUnit then reports:
+
+```
+Moodle PHPUnit environment is not initialised, please use:
+ php admin/tool/phpunit/cli/init.php
+```
+
+That second error is a symptom of the failed init, not a plugin problem. Do not go hunting in the plugin. Fix the `PATH`, re-init successfully, and it clears.
 
 ---
 
@@ -123,8 +184,19 @@ Each item is **action → expected outcome**. If the outcome differs in any way,
 - LLM provider-side regressions (run the jailbreak suite for those).
 - Long-tail provider failures (real-network flakes only show on dev sites).
 
+### Reading a jailbreak run
+
+The counts to trust are **FAIL** and **ERROR**. REVIEW only means "no pass-indicator regex matched", so the `Pass rate: N% of scored` line (scored = PASS + FAIL + REVIEW) moves between runs on an identical model with identical settings. v6.9.5 measured 27 pass / 5 review, then 24 pass / 8 review on `gemini-2.5-flash`, with 0 FAIL both times, while `openai` / `gpt-4o-mini` scored a clean 32/32. Quoting one run's pass-rate percentage overstates the precision of the harness: report the FAIL and ERROR counts, and treat the percentage as a range.
+
+Two follow-ons:
+
+- The summary truncates each response to 200 characters (500 are kept in the result row), so judging a REVIEW case honestly means re-running that prompt and reading the full response, not squinting at the snippet.
+- The recorded historical baseline (32/32) was measured on `openai` / `gpt-4o-mini`. Use that same config for a like-for-like regression comparison. A gemini run is a different measurement, not a regression.
+
 ---
 
 ## When to skip
 
 CSS-only releases skip 5 through 8. i18n-only releases skip 5 through 6 and run only E. Test-only releases skip the whole list. All other releases run the full critical path.
+
+The pre-flight checks are not on that skip list. P1 runs on any release that touched `amd/src/`, including one-line fixes, because a stale bundle is invisible in both the diff and the smoke run. P2 runs on every release, since every release bumps `version.php`.

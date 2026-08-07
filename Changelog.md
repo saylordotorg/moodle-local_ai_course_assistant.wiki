@@ -1,5 +1,53 @@
 # Changelog
 
+## v6.9.5 (2026-08-05): Selective, faster retrieval + honest RAG cost reporting
+
+Ships everything merged since v6.9.4: PRs #171 through #176 plus the cost-reporting and Redash export work. Retrieval got faster and more selective, and cost reporting started telling the truth about what retrieval costs.
+
+**Breaking for Redash export consumers.** This is a patch bump and the number does not signal it:
+- `since` absent now means the last 90 days rather than all time. Pass `since=0`, or set the new **Export lookback window (days)** to 0, to keep the old behaviour.
+- `anonymize=0` now returns HTTP 403 unless the new **Allow de-anonymized export** setting is enabled.
+- Learner identity fields changed: `student_usage` emits `user_ref` instead of `userid` plus `name` when anonymized; `survey_responses` non-anonymized rows use `userid` rather than putting a raw id under `user_ref`. `user_ref` now always means pseudonym, `userid` always a real id.
+- Additive: `token_costs` gains a `category` column (chat / embedding / rerank), the response gains `sections` and `since`, and a new `sections` parameter trims the payload.
+
+**Reported numbers move.** Tokens (30d) and per-model spend rise on any RAG-enabled site because they now include embedding and rerank cost; the gap between the site total and the sum of per-course totals is the RAG bill, since indexing is booked against the site course. Course `total_messages` falls, because it had counted `role='system'` telemetry as learner messages.
+
+**New column, no forced reindex.** #172 adds `embedding_bin` beside the JSON `embedding` column. JSON is retained and still written, retrieval falls back per row, and the backfill is a separate resumable CLI (`admin/cli/backfill_embedding_bin.php`, `--dry-run` / `--verify`) rather than an upgrade-time loop, so a large catalogue upgrades safely, a partial backfill works, and the release rolls back without a reindex.
+
+### Retrieval (#170, #171, #172, #173)
+- **Reranking gated on ambiguity** (#171): runs only when the cosine margin between top-1 and top-3 is below `rerank_margin_threshold` (default 0.086). Skips ~30% of queries with no measurable recall loss and avoids displacing an already-correct top result. Measured over all 1,008 fixtures through the real retrieval path.
+- **Rerank candidate pool default 50 to 20** (#174): 20 matches 30 on recall (R@3 89.0% vs 89.3%) for a third less cost; 50 costs 2.5x with no measurable gain; below 10 recall degrades.
+- **Load phase roughly twice as fast** (#172): `json_decode` was 40-46% of every cold `retrieve()`; vectors now also store packed float32. Re-decoded all 10,897 dev chunks against JSON originals, 0 mismatches, max cosine delta 0.0.
+- **Stale-vector cache fixed** (#173): a method-local static was never invalidated, so a reindex mid-process left later retrievals scoring the old index. Harmless in a single web request, wrong in the reindex CLI, benchmark harnesses and scheduled tasks. `hydrate_content()` now drops rows whose chunk vanished mid-query rather than passing an empty passage to the prompt.
+
+### Cost reporting
+- **Voyage AI embedding and reranker rates added** (Voyage pricing page, 2026-08-04), so RAG spend reports dollars instead of null. Covers the defaults voyage-3.5 and rerank-2.5.
+- **Five surfaces counted chat spend only and now count all billable rows**: the export's `token_costs`, the Learning Radar Tokens (30d) chip, `llm_optimizer`, the token analytics per-model table, and the cost-anomaly detector plus digest. The embedding/rerank ledger is `role='system'`, and each surface had its own inline `role='assistant'` filter; the predicate now has one definition instead of six.
+- **A runaway reindex can trigger the cost-anomaly alert**, which previously could not see the one runaway it exists to catch.
+- **The RAG spend cap enforces**: exceeding it stops query embedding, reranking (retrieval degrades to no context, chat still answers without citations) and indexing. A cap-stopped run deliberately does not prune the existing index. Inert unless a cap is set.
+- **The `rag` capability could never match a row** (base clause required `role='assistant'`, capability required an embedding interaction type), so the admin panel's RAG line read $0.00 at any indexing volume. Reranker spend belonged to no capability at all and now belongs to this one.
+- **The benchmark harness prices reranking through the rate card**, not a hardcoded 0.05. Output identical for rerank-2.5, so published figures stand.
+- **The export's course list** no longer invents a phantom course from indexing telemetry, and honours `since` like its own metrics.
+
+### Security and privacy
+- **`redash_api_key` masked in `config_log`** (#174): it was a plain configtext, so every historical value was recoverable in the clear from a table that is never purged. A standing test now asserts credential settings are password types.
+- **`soapbox_storage_key` had the same defect** and is now a password type. It also slipped past the new guard, whose hints matched `apikey`/`api_key` but not a bare `key`; the hint list was widened.
+- **Two export identity leaks closed**: `student_usage` emitted the real `userid` next to the pseudonym under `anonymize=1`, and `learning_radar_queries` emitted a raw `userid` unconditionally.
+- **`amd/build/sse_client.min.js` rebuilt**: it predated its source by two months, so the v5.5.4 SSE accumulator caps (1 MB buffer, 256 KB per line), recorded as fixed in this changelog, had never shipped to any site.
+
+### Packaging and i18n (#175, #176)
+- **A tracked `.pyc` was going into the plugin zip** (#175); `__pycache__/` and `*.py[cod]` now ignored and excluded. **`scripts/` excluded from the zip** (#176), matching `deploy_dev.py` and `create_fixed_zip.sh`.
+- **i18n parity restored**: 8 English strings had no translation anywhere and are now translated into all 45 non-English locales; 45 stale `rerank_candidates_desc` translations still claiming "default 50" corrected to 20. `lang_completeness_test` now fails on a new English-only string.
+
+### Found while documenting the release
+- **`content_indexer::index_module()` wrote only the JSON vector, not the packed one**, and that is the path the `auto_reindex_rag_drifted` task uses, so a backfilled site drifted back toward the slow decode whenever module content changed. Silent, because retrieval falls back per row and the rows stayed correct. Both paths now write both columns, with a source-level guard test.
+- **`sections=student_usage` / `sections=hotspots` returned 200 with no learner rows**, because both are built inside the per-course walk. Requesting a nested section without `courses` is now a 400 naming what to add.
+- **The documented AMD rebuild, zip and deploy commands pointed at the stale `aicoursetutor/` tree**, the most plausible reason `sse_client.min.js` sat two months behind its source. Paths corrected in CLAUDE.md.
+- **Docs corrected: `rag_enabled` ships as ON**, claimed as off in three wiki places. A site that never touched it has been incurring embedding spend, now visible.
+- The checklist's jailbreak gate is now "0 FAIL and 0 ERROR" rather than "32/32", which was only reproducible on openai/gpt-4o-mini and failed on the production provider.
+
+Full suite 775 pass, validators 36/36. Jailbreak suite 32/32 on gpt-4o-mini (matching the v6.9.4 figure) and 0 failures on gemini-2.5-flash. Pre-release audit: `.drafts/sola-pre-7.0.0-audit-2026-08-04.md`.
+
 ## v6.9.4 (2026-07-22): Anti-injection prompt hardening (first tagged v6.9.x release)
 
 First tagged/published release of the v6.9.x line; it ships everything merged since v6.8.32 (v6.9.0 through v6.9.4). New in v6.9.4:
