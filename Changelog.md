@@ -46,7 +46,7 @@ Ships everything merged since v6.9.4: PRs #171 through #176 plus the cost-report
 - **Docs corrected: `rag_enabled` ships as ON**, claimed as off in three wiki places. A site that never touched it has been incurring embedding spend, now visible.
 - The checklist's jailbreak gate is now "0 FAIL and 0 ERROR" rather than "32/32", which was only reproducible on openai/gpt-4o-mini and failed on the production provider.
 
-Full suite 775 pass, validators 36/36. Jailbreak suite 32/32 on gpt-4o-mini (matching the v6.9.4 figure) and 0 failures on gemini-2.5-flash. Pre-release audit: `.drafts/sola-pre-7.0.0-audit-2026-08-04.md`.
+Full suite 775 pass, validators 36/36. Jailbreak suite 32/32 on gpt-4o-mini (matching the v6.9.4 figure) and 0 failures on gemini-2.5-flash. Manual smoke checklist passed. Pre-release audit: `.drafts/sola-pre-7.0.0-audit-2026-08-04.md`.
 
 ## v6.9.4 (2026-07-22): Anti-injection prompt hardening (first tagged v6.9.x release)
 
