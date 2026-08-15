@@ -1,5 +1,32 @@
 # Changelog
 
+## v6.9.6 (2026-08-14): Coding-standard cleanup, correct retrieval default, Soapbox translated
+
+A hygiene release. No new features, no schema change, no migration. Three things: the Moodle coding standard applied across the tree, the retrieval default corrected to what we actually measured, and the Soapbox assignment pages made translatable.
+
+**The `rag_topk` default changes from 5 to 3.** Sites that never touched the setting will retrieve 3 chunks per query instead of 5, cutting prompt tokens ~31%. A blind A/B over 40 questions with order alternated found 3 and 5 statistically tied (11 wins vs 12, 17 ties), so this is a cost saving rather than a quality trade. Both Saylor production sites have run 3 since 2026-08-04. Sites that set the value explicitly are unaffected. Raise it if answers look short of context.
+
+### Coding standard (#180)
+- `phpcbf --standard=moodle` applied to the shipping tree: **5,051 violations fixed across 399 files**, phpcs errors 7,940 to 2,831 (-64%), auto-fixable remainder down to 12. Formatting only -- argument-per-line wrapping, brace and operator spacing, indentation.
+- The only semantic change tool-wide is `list($a, $b) = ...` rewritten as `[$a, $b] = ...` in two places, identical since PHP 7.1.
+- **phpcbf corrupted five files and they are repaired in the same commit.** The `elseif` to `else if` sniff fires inside alternative syntax, where `else if (...):` is a parse error -- PHP requires the single keyword when the block is colon-terminated. It hit `integrity_admin.php`, `survey_admin.php`, `rubric_admin.php`, `update_admin.php` and `usertesting_admin.php`, leaving all five unparseable. Anyone re-running phpcbf on this tree must re-check them.
+- Not auto-fixed, and left for human judgement: 5,522 line-length findings, 489 missing file docblocks, 180 missing copyright/license tags, 114 unnecessary `MOODLE_INTERNAL` guards, and lang-key ordering. None of these blocked the CONTRIB-10574 review.
+
+### Retrieval default (#181)
+- `rag_topk` default 5 to 3, with the evidence written into the setting description so an admin can see the basis rather than inheriting a bare number. Wiki references updated in three places.
+
+### Soapbox i18n (#182)
+- `soapbox_present.php`, `soapbox_assign.php` and `soapbox_assign_edit.php` shipped ~28 English labels as literals -- table headers, buttons, the delete confirmation, the retention notice, page titles -- so non-English users saw them in English whatever the site language. These three pages postdate the CONTRIB-10574 review, which is why the reviewers never saw them.
+- Seven generic labels (Name, Status, Visible, Actions, Edit, Delete, Date) now reuse the Moodle core strings rather than being duplicated into this plugin.
+- The remaining 27 SOLA-specific keys are translated into all 45 non-English locales: 1,215 strings. Completeness is 46/46 with zero missing and zero drift, every locale keeps its `{$a}` placeholders, and no locale's new string is byte-identical to English.
+
+### Known and not fixed
+- `provider_benchmark.php` still carries two hardcoded admin-only strings. Last known instance; admin-facing rather than learner-facing.
+- The `claude-review` GitHub workflow has been failing repo-wide since some point after 2026-08-10. The action exits in ~450ms with `total_cost_usd: 0` and an empty `CLAUDE_CODE_OAUTH_TOKEN`, so it never authenticates and never produces a review. Automated PR review is effectively off until that secret is refreshed.
+
+### Verification
+PHP lint clean across the tree; PHPUnit 775 tests / 3,427 assertions / 0 failures; validator suite 36/36; i18n 46/46; jailbreak suite 26 PASS / 0 FAIL / 0 ERROR on `gemini-2.5-flash` (the gate is 0 FAIL and 0 ERROR, not pass-rate); axe accessibility 21 pages with 3 findings, all traced to Moodle core behaviour for exceptions thrown before theme init and reproducible on core's own `/course/view.php?id=<missing>`.
+
 ## v6.9.5 (2026-08-05): Selective, faster retrieval + honest RAG cost reporting
 
 Ships everything merged since v6.9.4: PRs #171 through #176 plus the cost-reporting and Redash export work. Retrieval got faster and more selective, and cost reporting started telling the truth about what retrieval costs.

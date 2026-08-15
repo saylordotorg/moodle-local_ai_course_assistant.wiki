@@ -44,7 +44,7 @@ A page of text is very roughly 600 to 800 tokens (token-dense languages run towa
 
 A large document cannot go into the prompt at all, and even at the top end, stuffing raw material into context maxes out around 10 pages while dropping you back to ~2 concurrent learners.
 
-RAG (enabled by default in SOLA) solves this by decoupling document size from prompt size. The whole document is indexed once into embeddings; for each question SOLA retrieves only the handful of relevant passages (by default `rag_topk` = 5 chunks of `rag_chunksize` = 400 words) and puts those in the prompt. The prompt stays small and bounded (roughly 3K to 4K tokens) whether the source is a leaflet or a textbook, which keeps every request in the cheap high-concurrency band and makes answers more specific. See [RAG Guide](RAG-Guide).
+RAG (enabled by default in SOLA) solves this by decoupling document size from prompt size. The whole document is indexed once into embeddings; for each question SOLA retrieves only the handful of relevant passages (by default `rag_topk` = 3 chunks of `rag_chunksize` = 400 words) and puts those in the prompt. The prompt stays small and bounded (roughly 3K to 4K tokens) whether the source is a leaflet or a textbook, which keeps every request in the cheap high-concurrency band and makes answers more specific. See [RAG Guide](RAG-Guide).
 
 ## Getting more headroom on the same card
 

@@ -33,7 +33,7 @@ A chat turn without RAG looks like:
 A chat turn with RAG looks like the above PLUS:
 
 1. SOLA embeds the user's message using the configured embedding model (default `text-embedding-3-small`).
-2. SOLA fetches all chunks belonging to the active course from `local_ai_course_assistant_chunks`, decodes the stored embeddings (packed float32 from `embedding_bin` where present, JSON from `embedding` otherwise), computes cosine similarity to the query embedding, sorts, and returns the top K (`rag_topk`, default 5).
+2. SOLA fetches all chunks belonging to the active course from `local_ai_course_assistant_chunks`, decodes the stored embeddings (packed float32 from `embedding_bin` where present, JSON from `embedding` otherwise), computes cosine similarity to the query embedding, sorts, and returns the top K (`rag_topk`, default 3 since v6.9.6; 5 before that).
 3. The top K chunks get injected into the system prompt under a "Relevant Course Content (RAG)" section, ahead of the current-page text.
 4. The system prompt is sent to the LLM as usual.
 
