@@ -4,7 +4,11 @@
 
 A hygiene release. No new features, no schema change, no migration. Three things: the Moodle coding standard applied across the tree, the retrieval default corrected to what we actually measured, and the Soapbox assignment pages made translatable.
 
-**The `rag_topk` default changes from 5 to 3.** Sites that never touched the setting will retrieve 3 chunks per query instead of 5, cutting prompt tokens ~31%. A blind A/B over 40 questions with order alternated found 3 and 5 statistically tied (11 wins vs 12, 17 ties), so this is a cost saving rather than a quality trade. Both Saylor production sites have run 3 since 2026-08-04. Sites that set the value explicitly are unaffected. Raise it if answers look short of context.
+**The `rag_topk` default changes from 5 to 3 — but most existing sites will not pick it up.** A new default only applies where the setting has never been written to `config_plugins`, and Moodle persists defaults there the first time anyone saves the settings page. Any site whose admin has opened and saved SOLA settings already has a stored `5` and keeps it.
+
+In practice: **new installs get 3; existing sites keep whatever is stored and need the change applied by hand.** All five Saylor dev sites had a stored `5` and were moved to 3 manually after this release; both production sites have run 3 since 2026-08-04. To check yours, look at Retrieval in the plugin settings — if it reads 5, that value is stored and this release did not change it.
+
+The evidence for 3: a blind A/B over 40 questions with order alternated, judged by Sonnet 4.6, found 3 and 5 statistically tied (11 wins vs 12, 17 ties) while 3 used 31% fewer prompt tokens. So it is a cost saving rather than a quality trade. Raise it if answers look short of context.
 
 ### Coding standard (#180)
 - `phpcbf --standard=moodle` applied to the shipping tree: **5,051 violations fixed across 399 files**, phpcs errors 7,940 to 2,831 (-64%), auto-fixable remainder down to 12. Formatting only -- argument-per-line wrapping, brace and operator spacing, indentation.
