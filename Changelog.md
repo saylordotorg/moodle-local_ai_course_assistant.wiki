@@ -1,5 +1,66 @@
 # Changelog
 
+## v6.9.7 (2026-08-18): Provider failures no longer hide, and a monitor that would have caught them
+
+Written in response to a nine-day production outage. On 2026-08-10 an Anthropic organisation spend cap began rejecting every call for the ten courses routed to Claude on learn.saylor.org. **140 learners asked 330 questions and received 9 answers** — a 97% failure rate — and every one of them saw "Sorry, something went wrong. Please try again." Nothing alerted, and diagnosis eventually required a manual `curl` against the API.
+
+The API had been returning the cause on every single call:
+
+```
+invalid_request_error: You have reached your specified API usage limits.
+You will regain access on 2026-09-01 at 00:00 UTC.
+```
+
+Nothing in the plugin read it. This release fixes that, and adds the monitor that would have caught the outage on day one.
+
+### Errors now surface (#185)
+
+Three places discarded the provider's own error:
+
+- `chat_completion()` threw the fixed literal `Invalid API response`. Anthropic reports failures as `{"type":"error","error":{...}}` with no `content` key, so the empty-content guard fired and binned the payload.
+- `chat_completion_stream()` had **no branch for an SSE `error` event** — a mid-stream failure produced an empty reply and no exception at all.
+- The same method **skipped any line not starting with `data: `**, so a rejected request — which returns a plain JSON error body rather than a stream — was never parsed. This is the shape a spend cap returns, and the one that actually bit.
+
+Streaming is the path the chat drawer uses, which is why the outage was invisible there while the quiz kept working: the quiz calls the non-streaming method on the same provider, key and course.
+
+`sse.php` now records `moodle_exception::$debuginfo` as a `detail` field on the `sse_error` audit row, so the next provider failure is diagnosable from the audit alone without enabling debugging on a production site.
+
+### One vendor's key no longer reaches another (#185)
+
+`create_for_comparison()` seeds its overrides from the course's effective config — which carries that course's provider **and its API key** — then looks up the requested provider in `comparison_providers` for the right credential. When the lookup missed, it passed the inherited key through anyway. An admin whose LLM picker was set to `gemini` on an Anthropic course had that course's Anthropic key handed to a Gemini client, producing a bare `HTTP 400:` with no message.
+
+Now the site key is used when the requested provider is the site provider, and otherwise the call is refused with a message naming what is missing. `KEYLESS_PROVIDERS` exempts `stub`, `ollama` and `coreai`, which legitimately run without a SOLA-managed key.
+
+Refusing rather than blanking the credential is forced by `base_provider`'s constructor, which treats an empty apikey override as *unset* and falls back to the site key — so there is currently no way to express "no credential" through overrides. That fallback is a latent trap, documented but not changed here because it touches every provider construction path.
+
+### Unanswered-question monitor (#186)
+
+New scheduled task, `unanswered_check`, running every two hours. It reports per-course asked/answered counts over a window and alerts when a course above a minimum question count falls below a minimum answer rate.
+
+Every existing monitor watches the wrong direction: `cost_anomaly_detector` fires when spend goes **up**, and a provider rejecting everything costs nothing. `spend_guard` fires when a cap is approached, not when calls fail. The question-to-answer ratio sits near 1:1 normally and drops to zero the moment a provider breaks.
+
+It counts **missing assistant rows** rather than the presence of error rows, because a request that dies before the exception handler leaves no audit entry at all.
+
+Off by default (`unanswered_check_enabled`). Defaults: 6-hour window, at least 5 questions before a course is judged, and a 0.5 answer rate so a partial failure — one provider of several down — is caught rather than only a total one. Reuses `spend_notify_emails`; idempotent per day.
+
+Against the August outage, CS101 crossed the threshold within hours, so this would have alerted on day one rather than day nine.
+
+### Active-learners indicator (#184)
+
+- The line rendered its own string id — a literal `active_learners:line_global` — on every load. Moodle caches JS strings keyed by id/component/lang **without** the parameter, so a parameterised `Str.get_string()` can be served from that cache and skip the server, yielding the raw `{$a} …` template or the bare id. `CLAUDE.md` already warned about exactly this; the code was doing the forbidden thing. Now fetches the template and substitutes in JS.
+- New `active_learners_enabled` setting, **default off**. The indicator is social proof rather than a teaching feature and costs a poll every 60 seconds per open drawer. Gated in the template, the external function and the setting, so the poll never starts on a site that has not opted in.
+
+### Also
+
+- `rag_topk` default 5 → 3 shipped in v6.9.6; note that **a new default cannot override a value already stored in `config_plugins`**, and Moodle writes defaults there on the first settings-page save. Most existing sites keep their stored value and need the change applied by hand.
+- Soapbox assignment pages translated (v6.9.6): 27 keys across 45 locales, with seven generic labels reusing Moodle core strings.
+
+### Testing
+
+PHP lint clean; **PHPUnit 797 tests / 3,468 assertions / 0 failures**; validator suite 36/36; i18n 46/46 with no missing keys and no drift.
+
+Three separate checks caught mistakes during this release and are worth recording: the `soapbox_slide_vision` test caught a credential guard that would have broken every keyless provider; the `health_check` test caught a new scheduled task with no version bump, which would have shipped silently unregistered; and the i18n CJK-leak guard caught a stray Han character in a Ukrainian translation draft.
+
 ## v6.9.6 (2026-08-14): Coding-standard cleanup, correct retrieval default, Soapbox translated
 
 A hygiene release. No new features, no schema change, no migration. Three things: the Moodle coding standard applied across the tree, the retrieval default corrected to what we actually measured, and the Soapbox assignment pages made translatable.
