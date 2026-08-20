@@ -37,14 +37,24 @@ v6.8.0 white-labelled the product by tokenising brand-bearing `get_string()` cal
 
 All eight now resolve through `branding::apply()`, and the two institution-specific sentences are generic. A new leak guard rebrands all four brand settings, rebuilds the real admin tree, and asserts no setting renders the default brand or an unresolved `[[token]]`.
 
+### The settings page became translatable (#191)
+
+86 settings and headings carried their title and description as hardcoded English literals. That is why eight of them kept showing Saylor branding after a rebrand — but the deeper problem is that they were never translatable, and the completeness check could not see them, since it compares `lang/en` against the other locales and these had never been keys.
+
+All 86 are extracted into 170 lang keys, read via `get_string()` or `branding::str()`. Four headings that concatenated a `moodle_url` now pass it as `{$a}`.
+
+Verified by capturing every setting's rendered title and description before and after and diffing: **304 settings, 303 byte-identical**. The one intentional difference is `institution_name`, which now uses a pre-existing translated key.
+
+Ten locales are translated — es, fr, de, zh_cn, ar, pt_br, ru, ja, hi, it — each validated for preserved `{$a}` placeholders, `[[brand]]` tokens and HTML structure. The remaining 35 fall back to `lang/en`, which is exactly what those settings displayed before, so nothing regressed; they are listed in `KNOWN_UNTRANSLATED` with a companion test asserting the finished ten stay finished.
+
 ### Testing
 
 | Check | Result |
 |---|---|
-| PHPUnit | 809 tests, 3,492 assertions, 0 failures |
+| PHPUnit | 810 tests, 3,503 assertions, 0 failures |
 | Validator suite | 36/36 |
 | PHP lint | 0 errors |
-| i18n completeness | 46/46, no missing keys, no stale keys |
+| i18n completeness | 11/46 complete (en + 10 translated locales); 35 locales fall back to English for the 170 new settings keys |
 | One-jump upgrade v6.8.2 → v7.0.0 | schema ok, data intact, orphan config cleared |
 
 ### Read this before upgrading
