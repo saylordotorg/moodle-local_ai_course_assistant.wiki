@@ -1,5 +1,95 @@
 # Changelog
 
+## v7.0.0 (2026-08-20): The admin settings page collapses, and three controls that did nothing are gone
+
+A review of the global and per-course admin panels, prompted by how long the settings page had become. It turned up three controls that were registered but never read — one of them a learner-facing email switch — and a page that rendered all 246 of its controls unconditionally.
+
+Major version because a scheduled task that previously ignored its own off switch now honours it. See "Read this before upgrading".
+
+### The inactivity-reminder switch actually works now
+
+`inactivity_reminder_enabled` was registered in `settings.php` and referenced nowhere else. `send_inactivity_reminders` read only the day threshold, so unchecking the box in the admin UI did nothing and the weekly email kept going out.
+
+The same task also had no plugin-`enabled` gate, unlike its sibling `send_reminders`. On a site with SOLA switched off entirely it still emailed every learner holding a reminder row. Both gates are now in place, and an unset value still reads as on so that the fix cannot silently disable reminders on a site that upgraded before the config row was written.
+
+This is the same shape as the v5.13 `emergency_control --chat` no-op: a control that reads as working and isn't.
+
+### Three settings removed because nothing read them
+
+- `failover_timeout_voice` — voice failover was never wired through, as its own help text admitted. It was also on the signed-policy-bundle allowlist, so it was a remotely settable knob that did nothing.
+- `talking_avatar_provider_url` and `talking_avatar_provider_api_key` — documented as a v4.8.1 upgrade fallback, but `base_provider::cfg()` composes `talking_avatar_` + a bare suffix (`api_key`, `base_url`), so it looked up `talking_avatar_api_key`, a name that was never registered. The fallback could not fire, which made the API key field a credential prompt for a value nothing would ever read. The dead fallback branch is gone too.
+
+An upgrade step unsets all three, so a stored credential does not linger in config for a field that no longer exists.
+
+`tests/policy_bundle_test.php` gains a guard asserting every allowlisted key is still a registered setting — an allowlisted key that no longer exists is worse than a missing one, because `--sign` accepts it, the bundle applies it, the audit row records a change, and nothing consumes the value.
+
+### The settings page collapses to what you actually use (#190)
+
+The page carried 246 controls under 30 headings on a single `admin_settingpage`, with a hand-rolled table of contents, jump anchors and a floating Save link built to survive its own length. Moodle already solves this and the plugin used none of it: there were zero `hide_if()` calls.
+
+71 settings now hide behind the 22 toggles that own them, so a default install shows the feature switches and not their configuration. Two rules kept it safe to apply mechanically: each setting depends on its nearest owning toggle only (never a grandparent, so nothing carries two dependencies), and a toggle only owns settings it genuinely controls — the `embed_*` family sat under the "external resources" heading purely by position, so it depends on `rag_enabled`, not on `external_resources_enabled`, which governs whether the tutor may suggest outside links.
+
+Visibility only: every hidden setting keeps its stored value, so switching a feature back on restores its configuration intact.
+
+### The settings page rebrands completely
+
+v6.8.0 white-labelled the product by tokenising brand-bearing `get_string()` calls. Settings whose title or description is a hardcoded PHP literal were never in scope, so eight kept saying "SOLA" or "Saylor" to an administrator at an institution that had rebranded — including one that told every installer what "Saylor sites" must configure, and one instructing admins to wait for "Saylor legal" to confirm FERPA addenda.
+
+All eight now resolve through `branding::apply()`, and the two institution-specific sentences are generic. A new leak guard rebrands all four brand settings, rebuilds the real admin tree, and asserts no setting renders the default brand or an unresolved `[[token]]`.
+
+### Testing
+
+| Check | Result |
+|---|---|
+| PHPUnit | 809 tests, 3,492 assertions, 0 failures |
+| Validator suite | 36/36 |
+| PHP lint | 0 errors |
+| i18n completeness | 46/46, no missing keys, no stale keys |
+| One-jump upgrade v6.8.2 → v7.0.0 | schema ok, data intact, orphan config cleared |
+
+### Read this before upgrading
+
+**A site that switched inactivity reminders off has been sending them anyway.** After this upgrade that setting is obeyed, so those emails stop. That is the intended fix, but it is a change in observable behaviour for any site that unchecked the box. A site that left it on (the default) sees no change.
+
+Nothing else changes behaviour. The three removed settings had no readers, and the `hide_if` work changes visibility only.
+
+## v6.9.8 (2026-08-19): Auto-open stops fighting user tours, and CDN-mode strings stop leaking their own ids
+
+Two defects found while investigating one report: a Moodle user tour on a Saylor course was being covered by the auto-opened SOLA drawer.
+
+### Auto-open defers to a pending user tour (#188)
+
+A user tour and the auto-opened drawer both claim the screen on a first course visit, and the drawer wins — it renders over the tour's popover, so the learner gets a half-covered tour behind a chat window they did not ask for.
+
+The widget now advertises whether a tour will actually run for this user on this page, using the same predicate core uses for its own bootstrap (`manager::get_current_tours()` + `should_show_for_user()`), so a tour that is disabled, scoped to another page, or already completed does not suppress anything. When a tour is pending the drawer waits for `tool_usertours/tourEnded` instead of racing it.
+
+The first-visit localStorage key is now claimed at the moment the drawer actually opens, not when the decision is made. Previously a deferred-then-abandoned visit would burn the single auto-open without ever showing it.
+
+There is deliberately no timeout fallback: if the tour never ends, the learner is still inside it, and opening on top is the exact bug being guarded against. The next page load in that course auto-opens normally.
+
+### CDN-mode string keys no longer leak to learners (#188)
+
+The more serious half. In CDN mode — which is what Saylor production runs — `core/str` is a shim that resolves **only** from the `window.SOLA_I18N` map PHP injects, and otherwise **returns the key itself**. `hook_callbacks::get_js_strings()` is a hand-maintained list, and 12 keys added since it was last reviewed were missing from it. Those render to the learner as a raw string id.
+
+This is the real mechanism behind `active_learners:line_global` appearing in the chat drawer on learn.saylor.org. The earlier diagnosis — Moodle's client-side string cache serving a parameterised lookup — describes a genuine Moodle pitfall and the v6.9.7 change guarding it is still correct, but it is not what happened here: in CDN mode there is no server round-trip to skip. The keys were simply never in the map.
+
+- Added the 12 missing keys, plus the four assembled at runtime (`active_learners:line`, `active_learners:line_global`, `learner_digest:optin_thanks`, `learner_digest:optin_declined`) which no static check can see.
+- `cdn/rollup.config.mjs` now asserts the declared list covers every literal key the bundled modules request, and **fails the CDN deploy** if not — the same shape as the existing module dependency check, which exists for the same reason: this class of bug is invisible on AMD-mode installs and only ever surfaces on production.
+- The check parses the PHP rather than duplicating the key list, and throws loudly if it can no longer find `get_js_strings()`, since a check that silently passes reads as coverage it is not providing.
+
+### Testing
+
+| Check | Result |
+|---|---|
+| CDN build guards | 13/13 (`npm test` in `cdn/`) |
+| User-tour guard | 4/4 |
+
+### Note for upgraders
+
+No schema change, no migration, no new setting. Behaviour is unchanged on any site without user tours.
+
+Sites running the **standalone CDN bundle** should note that a plugin upgrade alone does not deliver JS changes — the bundle is published separately from `amd/src` by the `Deploy CDN Assets` workflow. The PHP half of both fixes ships with the plugin; the JS half arrives with the bundle.
+
 ## v6.9.7 (2026-08-18): Provider failures no longer hide, and a monitor that would have caught them
 
 Written in response to a nine-day production outage. On 2026-08-10 an Anthropic organisation spend cap began rejecting every call for the ten courses routed to Claude on learn.saylor.org. **140 learners asked 330 questions and received 9 answers** — a 97% failure rate — and every one of them saw "Sorry, something went wrong. Please try again." Nothing alerted, and diagnosis eventually required a manual `curl` against the API.
