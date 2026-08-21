@@ -1,5 +1,54 @@
 # Changelog
 
+## v7.0.3 (2026-08-21): Three retrieval capabilities, and a bug that only live vectors could reveal
+
+### A query model you can change without re-embedding 75 million tokens
+
+The Voyage 4 family shares one embedding space, so documents indexed with one member can be queried with another. SOLA used a single `embed_model` for both sides, which meant changing the query model required re-embedding the entire corpus. A new **Query embedding model** setting separates them.
+
+The interesting part is the guard, not the setting. Vectors from different models are not comparable, and comparing them **does not fail** — it returns confident cosine values that rank nothing correctly. That is precisely what made a dev site look broken for ten minutes earlier this month. So every chunk now records the model that embedded it, and retrieval refuses to score across incomparable spaces, logging which model it skipped. A misconfiguration becomes "no results, with an explanation" rather than plausible nonsense.
+
+Shared-space membership is declared by prefix in one place, so unreleased siblings are covered the day they ship. `voyage-context-4` is excluded on purpose — different pipeline, no interchangeability claim.
+
+**Stated plainly:** this encodes a vendor claim, not a measured one. Our own benchmark found asymmetric pairing was a wash for `voyage-4-lite` and 1.0 pp *worse* for `voyage-4`. The real value is decoupling a query-model change from a re-index, not a quality gain.
+
+### Quantized storage: 530 MB, 88 MB, or 11 MB
+
+**Stored vector precision** offers full precision, one byte per dimension, or one bit per dimension. On the 86,206-chunk production index that is 530 MB, 88 MB or 11 MB.
+
+Binary vectors are scored by Hamming distance over packed bytes rather than expanded to floats — 128 byte lookups per chunk against 1,024 float multiplications, so the smallest encoding is also the fastest.
+
+Measured against the live API: reduced precision tracked full precision to within **0.0004** on every score, and both ranked the relevant document first.
+
+### Contextualized chunk embeddings
+
+`voyage-context-4` embeds a whole document at once so each chunk vector carries its surroundings — aimed at our worst case, bare noun-phrase queries against context-stripped chunks. It needs a different endpoint and a nested request, but the pipeline already produced the grouping: chunks carry `cmid` and `chunkindex`.
+
+Verified live, and the verification is the interesting bit: the same sentence embedded inside its document scored **0.795** against itself embedded alone. Had the nesting been wrong — each chunk sent as its own document — that number would have been exactly 1.0.
+
+### The bug the unit tests could not see
+
+Binary similarity was first written on a [0, 1] scale. Natural-looking, and wrong: two unrelated vectors score 0.5 under it, and since `rag_min_similarity` defaults to 0.25 and is shared across encodings, **every chunk would have cleared the relevance floor.** The filter would have silently stopped filtering.
+
+Live vectors made it obvious — 0.659 / 0.523 / 0.506 for one relevant and two irrelevant documents, against full precision's 0.499 / 0.062 / 0.019. The method now returns the raw sign-vector cosine, so unrelated vectors sit near zero exactly as cosine does. Re-verified: 0.318 passes, 0.045 and 0.012 are filtered.
+
+Every unit test passed against the wrong scale. The bug was only visible once real embeddings went through it, which is the argument for testing storage changes against a live API rather than fixtures alone.
+
+### Two fixes found on the way
+
+- **The hash-skip optimization would have died on quantized indexes.** It tested only the JSON vector column, which quantized rows leave null, so every re-index would have re-embedded the whole course while looking like it worked.
+- **`send_message.php` caught `\Exception` where every other retrieval path catches `\Throwable`.** Retrieval now calls `pack()`/`unpack()`, which raise `Error`, and an `Error` must degrade to "answer without citations" rather than fail the web service. `sse.php` was already right.
+
+### Accessibility
+
+RAG admin stat cards wrapped numeric values in `<h3>`, putting entries like "3" and "1,204" into the heading outline screen-reader users navigate by. Now styled paragraphs: same appearance, no phantom headings. A new card reports vector storage with an estimate for other precisions.
+
+### Testing
+
+860 tests / 3,862 assertions / 0 failures (47 new). Validators 36/36. Upgrade from v7.0.2 verified with a clean schema check. All 46 locales lint clean and the parity guard passes with nothing staged as untranslated — 13 new strings, 598 translations, placeholder and HTML integrity checked programmatically per locale.
+
+Red-team cases are tested rather than assumed: out-of-range values clamp instead of wrapping their sign; a length-mismatched binary pair scores 0 instead of comparing the overlap; a corrupted encoding label reads as full precision rather than picking a decode path the bytes do not match; every bit position is exercised individually. The vector-writer source guard was tightened — it now also asserts each packed write passes *and* records its encoding, and that the encoding comes from the provider rather than config. That negative assertion was checked against a deliberately bad input to prove it is not vacuous.
+
 ## v7.0.2 (2026-08-21): The scanner was reading our own comments back to us
 
 A re-scan of v7.0.1 came back with 309 findings, down from 448. Six finding classes were gone entirely. But three had gone *up* — and the reason turned out to be that the Marketplace scanner matches inside PHP comments, so the justification comments v7.0.1 added to explain the false positives had themselves become findings.
