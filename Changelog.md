@@ -43,6 +43,16 @@ Every unit test passed against the wrong scale. The bug was only visible once re
 
 RAG admin stat cards wrapped numeric values in `<h3>`, putting entries like "3" and "1,204" into the heading outline screen-reader users navigate by. Now styled paragraphs: same appearance, no phantom headings. A new card reports vector storage with an estimate for other precisions.
 
+### The code review never posted because nobody passed `--comment`
+
+Three attempts to fix this treated it as a permissions problem. It was not.
+
+Step 7 of the `code-review` command reads: *"If `--comment` argument was NOT provided, stop here. Do not post any GitHub comments."* The workflow invoked the command without it. So every run did the whole review — launched its haiku, sonnet and opus subagents, found issues, validated them — printed a summary to a terminal nobody reads, and exited. Green job, tokens billed, nothing posted. Working exactly as specified.
+
+The two earlier fixes were real bugs and are worth keeping. PR #192 granted `Task`/`Read`/`Grep`/`Glob`, which the command needs because its frontmatter declares only its `gh` calls while its body launches subagents. v7.0.3 then fixed the `allowedTools` whitespace splitting that had shredded #192's per-subcommand `Bash` patterns into useless fragments. Neither was the reason nothing posted.
+
+The evidence pointed away from permissions the whole time: the final run parsed `allowedTools` correctly, launched all three model tiers, and *still* printed "No buffered inline comments" — which is precisely what a review told not to comment produces. Each attempt reasoned from the symptom instead of reading the 109-line file that defines the behaviour. Reading it took one step.
+
 ### Testing
 
 860 tests / 3,862 assertions / 0 failures (47 new). Validators 36/36. Upgrade from v7.0.2 verified with a clean schema check. All 46 locales lint clean and the parity guard passes with nothing staged as untranslated — 13 new strings, 598 translations, placeholder and HTML integrity checked programmatically per locale.
