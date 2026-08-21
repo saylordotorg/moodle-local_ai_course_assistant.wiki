@@ -46,6 +46,20 @@ Reviewer replies for both, plus `MP001` (no license key, no activation code, no 
 
 `AJAX001` was assessed rather than deferred again. Of its eight endpoints, four cannot become External Services: `sse.php` is genuine SSE streaming (`text/event-stream`, and Moodle's external API has no streaming transport), `transcribe.php` and `soapbox_transcribe.php` take binary multipart uploads, and `talking_avatar_webhook.php` is an external callback with no session. The other four are plain JSON and are convertible — that is 7.1 work, not a patch, and two of them sit on the talking-avatar path that is separately broken.
 
+### The code-review workflow can finally post
+
+PR #192 tried to fix a review workflow that ran, went green, billed for the tokens and posted nothing. It did not work, and the reason is worth writing down: **the action splits its `--allowedTools` value on whitespace as well as on commas.** The per-subcommand pattern `Bash(gh pr view:*)` was therefore parsed as the three separate entries `Bash(gh`, `pr` and `view:*)`. None of those match anything, so every `gh` call was still denied.
+
+PR #193's run finished with `permission_denials_count: 28` — up from 21 *before* the fix — and $2.34 billed for a review that posted nothing. The failure is invisible because the job reports success either way, which is exactly why #192 looked like it had worked.
+
+Scoping is now the space-free `Bash(gh:*)`. That is deliberately broader than the per-subcommand list originally intended, because per-subcommand scoping cannot be expressed without spaces and so is simply not available. It stays restricted to the `gh` binary rather than a blanket `Bash` grant, which is the property that actually matters: `pull_request` runs check out an untrusted head and the token carries `pull-requests: write`. `Edit` and `Write` remain absent — a reviewer reports, it does not rewrite the branch under review.
+
+The commented-out example in `claude.yml` carried the same space-containing shape and is corrected too, so it will not propagate the bug to whoever uncomments it. That workflow has no active tool grant, so `@claude` mentions run on the action's defaults and were never affected.
+
+The review also now skips pushes that touch only prose — `.drafts/`, `.wiki/`, Markdown, `LICENSE`. Release branches here carry a lot of documentation churn, and v7.0.2 burned roughly $9 across four runs triggered by doc-only pushes, none of which had anything to review.
+
+One caveat: none of this can be verified by the PR that contains it, because the action requires the workflow file to match the copy on the default branch. #193's own review job ran main's version. The first PR opened after it lands is the test.
+
 ## v7.0.1 (2026-08-20): 46/46 languages complete, and the Marketplace review findings
 
 A Moodle Marketplace review of v7.0.0 returned 448 findings. Most of the 26 flagged as BLOCKER are scanner false positives, documented below so the next reviewer does not re-file them; the real ones are fixed. Alongside that, the 170 settings keys v7.0.0 extracted from `settings.php` are now translated into all 45 non-English locales.
