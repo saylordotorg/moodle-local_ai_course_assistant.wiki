@@ -56,7 +56,7 @@ Scoping is now the space-free `Bash(gh:*)`. That is deliberately broader than th
 
 The commented-out example in `claude.yml` carried the same space-containing shape and is corrected too, so it will not propagate the bug to whoever uncomments it. That workflow has no active tool grant, so `@claude` mentions run on the action's defaults and were never affected.
 
-The review also now skips pushes that touch only prose — `.drafts/`, `.wiki/`, Markdown, `LICENSE`. Release branches here carry a lot of documentation churn, and v7.0.2 burned roughly $9 across four runs triggered by doc-only pushes, none of which had anything to review.
+The review also now skips pull requests whose **entire diff** is prose — `.drafts/`, `.wiki/`, Markdown, `LICENSE`. The wording matters, and I got it wrong first time: for `pull_request` events GitHub evaluates path filters against the whole PR diff, not the push that triggered the run. So the filter does **not** stop a documentation-only push from re-reviewing a PR that also contains code — verified on #193, where a push touching only `.drafts/*.md` still triggered a full run. v7.0.2 burned roughly $9 across four such runs, and the only thing that would have prevented it is batching commits before pushing. What the filter does buy is skipping a wholly-documentation PR outright, which this repo opens regularly.
 
 One caveat: none of this can be verified by the PR that contains it, because the action requires the workflow file to match the copy on the default branch. #193's own review job ran main's version. The first PR opened after it lands is the test.
 
