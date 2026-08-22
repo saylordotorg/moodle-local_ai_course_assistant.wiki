@@ -1,5 +1,24 @@
 # Changelog
 
+## v7.0.4 (2026-08-22): The quantization feature could not be adopted safely. Three predicates and a skip test.
+
+v7.0.3 shipped int8 and binary vector storage. A quantized chunk keeps its vector in `embedding_bin` and leaves the JSON `embedding` column null. Retrieval was taught to read either column — the three checks standing in front of it were not, and every one of them failed silently.
+
+**Every chat turn re-indexed the whole course.** `is_course_indexed()` tested the JSON column alone, so on a quantized index it returned false permanently. Both chat paths re-index when that returns false, so a single student message re-extracted and re-chunked the entire course before the reply: a `pdftotext` subprocess per PDF, DOCX/PPTX parsing, a full chunk-table scan, and outbound HTTP per media module when transcript fetching is on. Thanks to the v7.0.3 hash-skip fix it then embedded nothing and reported `indexed 0, skipped N` — so there was no error to find, only latency and load, amplified from one cheap authenticated POST.
+
+**Changing the precision then re-indexing did nothing.** The setting's own description says a precision change requires a full re-index. The chunk-level skip compared the content hash only, and a hash covers the text, not the model or encoding that vectorized it — so the documented adoption path was a no-op. Worse for `binary`: the index stayed float, and retrieval then rejected every row as an encoding mismatch, returning no chunks on every query behind a `DEBUG_NORMAL` line invisible in production. The tutor quietly stopped citing course content. The skip now compares `embed_model` and `embed_dtype` too, and re-embeds when either differs from what the run writes.
+
+**The admin page hid its own new feature.** `rag_admin.php` counted embedded chunks with the same stale predicate, so a fully-embedded quantized index read as 0 embedded. That flagged every course as un-embedded and — because the v7.0.3 storage projection is gated on the embedded count — meant the projection never rendered on the quantized indexes it exists to size, while the storage card beside it correctly reported the megabytes.
+
+Two dev CLI tools had the same predicate and saw an empty corpus. `backfill_embedding_bin.php` keeps the JSON-only predicate deliberately, and now says why: it packs float32 out of `embedding`, so a row with no JSON has nothing to read.
+
+None of this fires on a float index, which is every production site today. That is why it shipped green through a 13/13 CI matrix.
+
+**Also in this release.** A regression test covering all three predicates plus source-level guards, so the next writer of one is caught rather than only this instance.
+
+**Known limitation, unchanged.** `voyage-context-4` remains wired into indexing only; querying and the drift-reindex task still use the plain embeddings endpoint. Leave it unset — the plain `voyage-4` family is unaffected.
+
+
 ## v7.0.3 (2026-08-21): Three retrieval capabilities, and a bug that only live vectors could reveal
 
 ### A query model you can change without re-embedding 75 million tokens
