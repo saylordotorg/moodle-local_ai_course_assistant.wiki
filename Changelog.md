@@ -1,5 +1,44 @@
 # Changelog
 
+## v7.1.1 (2026-08-26): measure the things the study could not
+
+Four instrumentation fixes, all of them things the single-turn study ran into and
+had to work around. None changes what the assistant says.
+
+**A failed turn is no longer indistinguishable from a learner leaving.** 9.5% of
+conversations contain a question with no stored answer, and that could not be
+diagnosed: `sse.php` writes the learner's message before the model call and the
+reply only after the stream finishes, there was no `ignore_user_abort()`, and the
+error path persisted nothing. A provider failure and a closed tab left identical
+evidence. Now: `ignore_user_abort(true)`, a `stream_outcome` column recording
+`complete` / `client_aborted` / `provider_error`, and both catch blocks persisting
+a reply row with the partial text and the exception class. Pre-existing rows stay
+null rather than being back-filled with a guess.
+
+**Retrieval is measured, not inferred.** New `chunk_count` and `top_score`
+columns. The study inferred this from `prompt_tokens`, which turned out to be an
+invalid proxy — providers report that field differently, and several of the
+best-grounded replies in the sample logged under 50 prompt tokens. Zero and null
+are stored distinctly: retrieval that ran and found nothing is not retrieval that
+never ran.
+
+**The Quiz Me press is countable.** The chip opens a panel rather than sending a
+message, so a press that never reached generation left no trace. v7.1.0 made quiz
+generation visible; this makes the press visible, so the gap between them is
+measurable. New `record_quiz_open` external function, rate-limited 60/min, writing
+a `role='system'` / `interaction_type='quiz_open'` row with no model and therefore
+no spend.
+
+**Language auto-detection had never run.** `sse.php` treats an empty `lang` as
+"detect from the learner's writing"; `ui.js` sent `lang || 'en'`, so it was never
+empty. A learner writing Spanish got English back. Now sends empty unless the
+learner chose a language. Note for ESL: all three sampled cases were ESL learners,
+where English may be the intended answer — set those courses explicitly rather
+than relying on what was previously a bug.
+
+One upgrade step, three additive columns. Three AMD bundles rebuilt. 951 tests,
+4038 assertions, 0 failures; validators 36/0.
+
 ## v7.1.0 (2026-08-25): no AI during Moodle quizzes, and quiz spend becomes visible
 
 ### The assistant is now unavailable while a learner is sitting a quiz
