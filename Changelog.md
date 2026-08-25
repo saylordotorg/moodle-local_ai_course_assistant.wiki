@@ -19,11 +19,23 @@ help trigger the 80%/95% notification emails they were quietly pushing us toward
 
 Quiz calls now write one telemetry row per generation: `role='system'` so
 `get_messages()` keeps it out of the learner's history and the model's context,
-`interaction_type='quiz'` which `capability_sql('chat')` already counted, and a
-short marker rather than the quiz JSON. Written as a direct insert, because
-`add_message()` nulls `model_name` on any non-assistant row and `spend_guard`
-prices by model — a row without one is counted but not costable, which is the
-same lesson the embedding and rerank writers already learned.
+`interaction_type='quiz'`, and a short marker rather than the quiz JSON. Written
+as a direct insert, because `add_message()` nulls `model_name` on any
+non-assistant row and `spend_guard` prices by model — a row without one is
+counted but not costable, which is the same lesson the embedding and rerank
+writers already learned.
+
+Writing the row was not sufficient on its own. Billable rows are gated by
+`analytics::spend_rows_predicate()` before `capability_sql('chat')` is applied,
+and that predicate matched only `role='assistant'` plus embedding and rerank, so
+a `role='system'` quiz row was rejected before the capability clause could see
+it. `'quiz'` is now named in the predicate. That predicate exists because RAG
+spend read $0.00 for precisely this reason, which makes this the third instance
+of the same failure in this codebase.
+
+Quiz also gets its own reporting category rather than being folded into chat. It
+stays inside the `chat` capability so the same cap applies; it is reported
+separately because folding it into chat is what hid it.
 
 **The non-streaming path was dropping usage entirely.** `last_token_usage` was
 only ever populated by `chat_completion_stream()`, so *every* non-streaming caller
