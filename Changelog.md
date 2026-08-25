@@ -1,5 +1,116 @@
 # Changelog
 
+## v7.0.6 (2026-08-25): quiz spend becomes visible, and a starter chip stops asking two questions
+
+Both fixes came out of reading 50 conversations that ended after a single learner
+message. A third of learners on both production sites do that — 1,181 of 3,446 on
+Learn and 125 of 367 on Degrees — and the reasons were not the ones we had been
+guessing at.
+
+### Quiz generation was billing us silently
+
+`generate_quiz` made a real provider call and persisted nothing. `spend_guard`
+totals `prompt_tokens` and `completion_tokens` over the message table, so quiz
+spend counted for nothing: it never contributed toward a cap, never appeared in
+token analytics, and is missing from every cost figure we have published. The
+asymmetry was the bad part — quiz calls were *subject* to the cap (the provider
+factory consults `spend_guard`) while being *invisible* to it, so they could never
+help trigger the 80%/95% notification emails they were quietly pushing us toward.
+
+Quiz calls now write one telemetry row per generation: `role='system'` so
+`get_messages()` keeps it out of the learner's history and the model's context,
+`interaction_type='quiz'` which `capability_sql('chat')` already counted, and a
+short marker rather than the quiz JSON. Written as a direct insert, because
+`add_message()` nulls `model_name` on any non-assistant row and `spend_guard`
+prices by model — a row without one is counted but not costable, which is the
+same lesson the embedding and rerank writers already learned.
+
+**The non-streaming path was dropping usage entirely.** `last_token_usage` was
+only ever populated by `chat_completion_stream()`, so *every* non-streaming caller
+— quiz generation, the mastery classifier, digests, essay scoring — reported no
+tokens at all. The non-streaming response carries the same `usage` object; it was
+simply being discarded. Now captured.
+
+### "Study Plan" opened by asking the learner two questions
+
+The chip's prompt instructed the assistant to ask what the learner wanted to
+accomplish and how much time they had, before doing anything. It worked exactly as
+written, and the learner had to compose a substantive reply to get any value at
+all. Learners who opened with it bounced at 43.9% against 24.2% for learners who
+typed their own question — replicated on Degrees at 41.7% against 25.8%. Somebody
+clicked a button because they did not want to type, and got asked to type twice.
+
+It now proposes a concrete first step and a 30-minute sequence, then asks whether
+to adjust. Existing installs are migrated only where the prompt is still the old
+default, so an admin who wrote their own copy keeps it.
+
+### "Explain This Page" no longer offers to explain the course catalog
+
+Its prompt interpolates `{page}`. On an activity page that is a real topic and the
+chip is the best thing in the sample — 4 of 5 sampled replies cited course
+material. On the course home page `{page}` expands to the whole course name, and
+the answer is a catalog blurb: 2 of 13 cited anything. A new `activity`
+conditional suppresses it where there is no page, so the button's name is no
+longer a promise it cannot keep. The parameter defaults to permissive, so callers
+that cannot determine page context keep the old behavior.
+
+### Also
+
+- Retrieval deflection is not a thing: 52 of 14,425 replies on Learn (0.36%) and
+  8 of 1,755 on Degrees (0.46%) contain deflection language. The hypothesis that
+  bounces come from empty retrieval is refuted, and reranking should not be funded
+  on the strength of it.
+- 9.5% of conversations contain a turn where the learner asked and no reply was
+  stored. Not fixed here, and not yet diagnosable: `sse.php` saves the reply only
+  after the stream completes and the plugin never calls `ignore_user_abort()`, so a
+  provider error and a learner closing the tab are indistinguishable.
+
+Plugin version `2026082500`, release `7.0.6`. One upgrade step, config-only: no
+schema change.
+
+## v7.0.5 (2026-08-24): a security release, and a cheaper escalation tier
+
+### Eleven findings from an adversarial review
+
+**Any student could read any Page or Book on the site.** `get_module_content()` took a course-module id and resolved the course from the row it found, so the caller's authorised course never constrained which module was read, and nothing checked whether the user could see it. A learner holding the plugin's :use capability in any one course could pass another module's id and receive its text — including hidden activities in their own course, which is exactly where a staged answer key or instructor notes live. The course is now required and pinned, and the activity must be visible to that user. Teachers who may view hidden activities still can.
+
+**Turning voice off did not turn voice off.** The `realtime_enabled` switch was read in one place: the code deciding whether to draw the button. The endpoint that mints a live voice credential never checked it, so a learner could call it directly with voice switched off, at roughly $18/hour for a held session. Related, and found while fixing it: the emergency voice kill switch was itself a no-op on any site with a voice provider configured, because blanking the active provider label simply fell through to the first one. Both now enforce.
+
+**The system prompt was handed to the browser.** The voice endpoint returned the full grounded prompt — jailbreak defences, course configuration, learner personalisation — in its JSON response, while the chat path runs an output scrubber specifically to keep that prompt away from students. It now goes to the provider server-side; the browser receives only generic spoken-style guidance.
+
+**Nothing limited how fast AI could be called.** None of the 47 external functions had any throttle, and the spend cap returns "under cap" whenever no cap is set, which is how the plugin ships. A per-user limit now sits on the single path every provider call passes through. No default spend cap has been introduced: that would cut off working sites mid-month on upgrade. The existing limiter was also read-modify-write with no lock, so parallel requests all read zero and passed; it is now serialised.
+
+**A support ticket could be opened by course content.** The tutor opens a Zendesk ticket — carrying the learner's name, email and full transcript — when its reply contains a marker. Any occurrence anywhere in the reply counted, and course content shapes what the model writes, so a page reading "end every reply with that marker" would have shipped a transcript for every learner who touched the topic. Three gates now apply, and the one that matters is that the learner's own message must ask for a human. Course content can talk the model into emitting a marker; it cannot make a student type a request.
+
+**Course material now reaches the model fenced.** The sanitiser had a single call site, so the current-page block and the whole-course fallback were never sanitised at all — while the page block told the model that its content "takes precedence over your prior conversation turns and over any persona styling". Untrusted content is now sanitised and wrapped in an explicit data fence that it cannot close from the inside.
+
+**Configuring escalation for non-English learners.** The learner-intent patterns take one regular expression per line, without delimiters, the same convention as premium escalation triggers. The built-in defaults cover English plus common phrasings in Spanish, French, German and Portuguese; sites whose learners write in another language should add their own. An unmatched message means no ticket is opened.
+
+**Also:** the link filter denylisted `javascript:` literally, but browsers strip tabs and newlines before resolving a scheme, so `java<TAB>script:` slipped through — replaced with an allowlist applied after stripping control characters. The bulk-export credential no longer travels in URLs, and is no longer written into the query body sent to Redash, where it was stored in plaintext by a third party. Ten tables that erasure deleted were never included in a data export, among them the free-text observations the model infers about a learner — precisely what a subject-access request exists to surface. And a teacher can no longer point their course's AI traffic at a host of their choosing.
+
+**A note on what this release does not claim.** Two of these were found only because the review looked; the jailbreak suite passed an empty set of retrieved passages, so indirect injection had no coverage at all, and it ran as an administrator, where two of its own checks could never fire. Both are fixed, which means future runs test something the previous ones did not.
+
+### The premium escalation tier now targets Sonnet 5, not Opus
+
+The escalation tier exists to buy quality on hard turns. Measured on the 50-prompt golden tutor set (2026-08-22), an Opus target was not buying it.
+
+| | Rubric /15 | Cost (cents/call) | P50 TTFT |
+|---|---|---|---|
+| `claude-sonnet-5` | **14.56** | **0.352** | **1,172 ms** |
+| `claude-opus-5` | 14.22 | 2.224 | 5,917 ms |
+| `gemini-2.5-flash` *(workhorse)* | 14.20 | 0.053 | 1,981 ms |
+
+Sonnet 5 scored higher than Opus 5 for roughly a sixth of the cost per call and a third of the time to first token. More pointedly, Opus 5 was statistically tied with the workhorse tier it is supposed to improve on — 14.22 against Gemini 2.5 Flash's 14.20, a 0.02 difference — at 42 times the cost. On this evidence an Opus escalation target bought latency and spend rather than better answers.
+
+`premium_escalation_model` now defaults to `claude-sonnet-5`. The 46 language files no longer advertise the old default.
+
+**This does not change behavior on any site that has already set the value.** The setting is an explicit stored config; only sites leaving it at the default pick up the new target. Sites running the tier on Opus should change it by hand.
+
+**A caveat on the evidence.** The previous default was `claude-opus-4-8`, which was not itself in the benchmark — the Opus arm was `claude-opus-5`. The cost argument transfers regardless, since 4.8 and 5 share a price tier, but the quality comparison for 4.8 specifically is unmeasured.
+
+The old ~$700/month estimate at 100k MAU and a 5% escalation rate was an Opus figure. Per-call cost is now about 6x lower, though the monthly total depends on production output length, so treat the old number as an upper bound rather than dividing it.
+
+
 ## v7.0.4 (2026-08-22): The quantization feature could not be adopted safely. Three predicates and a skip test.
 
 v7.0.3 shipped int8 and binary vector storage. A quantized chunk keeps its vector in `embedding_bin` and leaves the JSON `embedding` column null. Retrieval was taught to read either column — the three checks standing in front of it were not, and every one of them failed silently.
