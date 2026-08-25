@@ -43,6 +43,30 @@ only ever populated by `chat_completion_stream()`, so *every* non-streaming call
 tokens at all. The non-streaming response carries the same `usage` object; it was
 simply being discarded. Now captured.
 
+### Three checks in hook_callbacks had never fired
+
+Found while wiring the starter fix, and larger than it. `moodle_page` serves `cm`,
+`title` and `pagetype` through `__get()` and defines no `__isset()`, so PHP answers
+`isset()`/`empty()` on them from a method that does not exist: **`empty($PAGE->cm)`
+is always true regardless of what the property holds.** `??` is unaffected, which is
+why `$PAGE->pagetype ?? ''` always worked and this went unnoticed. Four checks used
+the broken form — the one this release added, plus three that shipped long before.
+
+- **Per-quiz assistance level was inert.** Setting a quiz to *hidden* or *coach* did
+  nothing: `quiz_config_manager::get_assistance_level()` was never called, so
+  `$quizlocked` and `$quizcoachmode` were never set. An integrity control the
+  interface offered and the code ignored. It now takes effect.
+- **Page-content grounding was inert.** `$currentpageid` stayed 0 everywhere, so
+  `chat.js` never sent `pageid` (`if (currentPageId)` guards it), so retrieval was
+  never page-scoped and the current activity's content never entered the prompt.
+  The symptom was masked because the page *title* falls back client-side to
+  `data-server-page-title`, which is built with `??` and worked.
+
+The second revises a conclusion in the single-turn study: "Explain This Page" gave
+generic answers not only because `{page}` expanded to the course name on the course
+home page, but because the page's content never reached the prompt on any page. The
+sampled activity-page answers that cited material got it from RAG, not page content.
+
 ### "Study Plan" opened by asking the learner two questions
 
 The chip's prompt instructed the assistant to ask what the learner wanted to
