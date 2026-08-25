@@ -1,6 +1,44 @@
 # Changelog
 
-## v7.0.6 (2026-08-25): quiz spend becomes visible, and a starter chip stops asking two questions
+## v7.1.0 (2026-08-25): no AI during Moodle quizzes, and quiz spend becomes visible
+
+### The assistant is now unavailable while a learner is sitting a quiz
+
+On by default, on every Moodle quiz, on every surface — chat, voice, flashcards,
+practice quizzes. The old lock did not work, and would not have held if it had:
+
+1. **It never ran.** The branch reading a quiz's assistance level was gated on
+   `!empty($PAGE->cm)`, which is always true — `moodle_page` serves `cm` through
+   `__get()` and defines no `__isset()`, so `isset()`/`empty()` report it unset
+   whatever it holds. `get_assistance_level()` had never been called in production.
+2. **It was never enforced server-side.** `sse.php` only distinguished *coach*
+   from *full*; there was no refusal for *hidden*. A comment claimed the level was
+   "enforced widget-side at injection time", which the code did not do —
+   `$quizlocked` set a data attribute and enforcement was `handleSend()` returning
+   early in the browser.
+3. **It trusted the browser.** Quiz detection keyed off a course-module id the
+   client supplied. Even working and enforced, a learner could open the course
+   home page in a second tab and have the assistant in full.
+
+The page-based check is replaced by a server-side one — does this learner have a
+live quiz attempt? — enforced at the provider chokepoint rather than in a single
+endpoint, so it covers every surface at once.
+
+**Freshness needed care.** ~88,900 attempts on Learn sit in `inprogress`, 95%
+older than a month, because self-paced courses mostly set no time limit and
+nothing transitions an abandoned attempt. Treating any in-progress attempt as
+"sitting an exam" would have locked out 71,381 learners permanently. Only ~66 are
+under an hour old. So an attempt counts inside its own time limit where it has
+one, and inside a configurable window (default 180 minutes) where it does not.
+
+**Any quiz locks now, not just graded ones.** The old `grade > 0` rule matched
+3,074 of 3,142 quizzes on Learn, so it bought almost nothing. A teacher opts one
+quiz out with an explicit *Full help*.
+
+New settings: `quiz_lock_enabled` (default on), `quiz_lock_window_minutes`
+(default 180). Six new strings, translated into all 45 non-English locales.
+
+## Also in this release: quiz spend becomes visible, and a starter chip stops asking two questions
 
 Both fixes came out of reading 50 conversations that ended after a single learner
 message. A third of learners on both production sites do that — 1,181 of 3,446 on
