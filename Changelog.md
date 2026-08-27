@@ -1,5 +1,53 @@
 # Changelog
 
+## v7.2.0 (2026-08-27): Moodle Marketplace review remediation
+
+All seven findings from the CONTRIB-10574 review of 7.0.5. Two were repeats of
+June findings, so those got a sweep rather than a fix to the cited lines.
+
+**The approval blocker: no more self-updating.** `classes/plugin_updater.php`
+renamed the installed plugin directory out from under itself and moved extracted
+archive content into its place, driven from a web request with an admin-supplied
+`zip_url`. Both files removed, along with the settings heading, update link,
+`github_token` setting and admin page. The upgrade step also clears their stored
+values — `github_token` held a credential for a feature that no longer exists.
+
+**Course backup and restore**, the other HIGH and the largest piece here. The
+plugin keyed per-course configuration and per-learner activity on `courseid` with
+no `backup/moodle2` implementation, so duplicating or restoring a course dropped
+all of it. Configuration always travels; learner activity only with users. Per-
+course API keys and reminder unsubscribe tokens are deliberately withheld from
+backup files, and the RAG index is excluded as derived data that reindexing
+rebuilds. Ids are remapped rather than trusted: an unresolvable `cmid` becomes
+null rather than pointing at whatever module holds that id on the target site.
+
+**Templates, Output API and AMD.** `prompt_playground.php` loses 60 lines of
+echoed markup to a template; `starter_settings.php` loses a 229-line inline
+`<script>` to an AMD module; two inline blocks in `chat_widget.mustache` become
+`consent_gate.js` and `student_mode.js`. An inline `onclick` becomes a native
+`<details>`, and fifteen inline `style` attributes move to `styles.css`. Two
+`<script>` tags stay inline by design and say so: they bootstrap the standalone
+CDN bundle, which has no AMD loader available.
+
+**MySQL-only SQL.** The return-rate metric used `FROM_UNIXTIME`, fatal on
+Postgres, so it could never have run on half the supported platforms. Now
+`FLOOR(timecreated / 86400)`.
+
+**Template headers.** The reviewer found two missing; there were five. All 21 now
+carry the header.
+
+**Hard-coded text.** Seventeen strings extracted from `settings.php`.
+
+### Also
+
+An absolute floor for the cost-anomaly digest (`anomaly_digest_floor_usd`,
+default 0). A percentage on a small base is noise: daily volume on Learn swings
+1.7M–3.7M tokens with nothing behind it, and the day that produced a "76% up"
+alert cost $1.33. Fails open when the window cannot be priced, because an
+unrecognized model in the mix is itself worth seeing.
+
+965 tests, 4062 assertions, 0 failures. Validators 36/0.
+
 ## v7.1.1 (2026-08-26): measure the things the study could not
 
 Four instrumentation fixes, all of them things the single-turn study ran into and
