@@ -1,5 +1,69 @@
 # Changelog
 
+## v7.2.2 (2026-08-28): what a test pass over 7.2.1 turned up
+
+7.2.1 was tagged from a commit CI had not yet validated. Two of its own fixes
+were incomplete, and a focused test pass over the release on dev found a sibling
+of the very bug it was written to fix. This is that repair.
+
+**CI was red on the 7.2.1 tag.** Two gating steps failed. A mustache comment ends
+at the FIRST closing double-brace, and two comments explaining brace escaping
+contained brace examples — so the comment closed early and the GPL header spilled
+into the rendered page. The Prompt Playground displayed its own licence text.
+Three functions had also gained a parameter without their `@param` list being
+updated. Both fixed; CI green.
+
+**The budget bug had a sibling, on the default configuration.**
+`current_page_content` is only built when RAG is off, but the weight map handed
+the `current_page` bucket 55% of the pool whenever a page was in scope — the
+normal case for a learner reading a course page. Nobody spent that share, while
+`course_content` was squeezed from 68% to 28%. At the shipped 24,000-character
+budget, being on a page cost 2 of 6 retrieved passages with 6,286 characters
+sitting unused. Buckets with no section now have their share redistributed:
+same course, same budget, `course_content` goes from 5,040 to 11,200 characters.
+
+**The hallucination pathway was not fully closed.** The output-marker block and
+the course-content block are dropped independently, so there was a budget band
+where the instruction to "cite a retrieved passage you actually used" survived
+and every passage did not. That is an instruction to invent citations, and it is
+reachable without an odd setting — a self-hosted `backend_context_tokens` of 8192
+clamps straight into it. The citation instruction is now removed when no passage
+survived assembly.
+
+**Truncation cut inside the untrusted fence.** Course text is wrapped in markers
+that tell the model never to follow instructions found inside. A byte-wise cut
+discarded the closing marker, so the persona, house style, output markers and the
+3,836-character safety block all ended up nominally inside the untrusted region.
+Truncation now closes whatever the cut left open.
+
+**The 7.2.1 template cleanup missed 40 of 46 locales.** It keyed on markdown `##`
+headings; forty locales write that heading as a colon-terminated label instead,
+so the placeholder was removed and the heading left behind — the exact dangling
+heading the change existed to remove. German shipped "Im Kurs behandelte Themen:"
+with nothing under it. Japanese and Simplified Chinese also kept a list separator
+after the placeholder was dropped. A new test pins the removed headings per
+locale, because the defect is that those strings outlived their content and there
+is nothing left in the file to derive them from.
+
+**Smaller repairs.** An empty retrieved chunk no longer counts as a RAG turn (it
+was being labelled and offered for citation with nothing in it). The audit log
+names a deleted actor honestly instead of showing "Do not reply to this email",
+pairs each course id with its shortname, renders a boolean `false` as false
+rather than blank, and offers a way back from an over-range page. The spend-floor
+setting rejects whitespace-padded input rather than storing it padded.
+`get_all_logs()` no longer reads a limit of zero as "every row". The per-call
+failover setting points at where the audit log actually is. Six British spellings
+corrected.
+
+**Known and not fixed here.** Course-module mappings do not exist yet when the
+course-level restore runs, so per-quiz assistance levels — including the
+`hidden` setting used for summative quizzes — are dropped on every restore and
+every course duplicate, and message and flashcard `cmid`s restore as null. And a
+restore into an existing course carries no plugin data at all unless "overwrite
+course configuration" is ticked; Import never carries it. Both predate 7.2.1 and
+both need the `after_restore_course()` hook, which is more change than belongs in
+a same-day repair release.
+
 ## v7.2.1 (2026-08-28): staging findings — retrieved content reaches the model again
 
 Thirteen findings from the 7.2.0 staging verification pass on Catalyst. The
