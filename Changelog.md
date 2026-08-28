@@ -74,6 +74,38 @@ anomaly floor accepted `-5` and rejected `25.50` — `PARAM_FLOAT` cleans `25.50
 to `25.5` and `admin_setting_configtext` compares the cleaned value to the input
 as a string. A stripped citation marker left a space before the punctuation.
 
+**Second round, from code review of the fixes themselves.** The first cut of the
+budget change reserved only unbucketed sections, but the assembler exempts
+CAT_SAFETY from *both* the cap and the drop loop, so the 3,836-char safety block
+was unclippable fixed overhead that nothing reserved — the same over-subscription
+bug at reduced magnitude. Reserve is now based on whether the assembler can
+reclaim the space, not on whether a section has a bucket. `base_template` is
+bucketed again with a 4,000-char floor: unmapping it entirely meant a pasted
+template would destroy every other section before losing a character of itself,
+since it sits at the front of the drop queue. The elastic pool is floored at a
+quarter of the budget, because `max_chars = 0` means *unlimited* and a pool of
+zero would have switched the proportional model off rather than down.
+
+The default template kept its `## Course Structure` and `## Course Content`
+headings after the placeholders stopped being substituted, so every stock install
+was sending an empty heading and a sentence promising course text that did not
+follow. Both blocks are gone from all 46 locales, and `{{coursetopics}}` no longer
+appears in the placeholder documentation.
+
+The emergency stop was blocking `backend_probe` and `health_check` — the two pages
+an operator opens *during* an incident to decide whether it is safe to restore —
+and made `run_meta_ai_query` throw on every cron run. Diagnostics now pass a
+`$diagnostic` flag; the task skips cleanly. The switch's description was rewritten
+in all 46 locales to say what it now does, since it stops far more than chat.
+
+The per-course backup filter became an allowlist (`course_setting_transfer`).
+A denylist of credential-looking substrings let a hand-edited `.mbz` write
+arbitrary `*_course_<id>` plugin config on restore, and would have missed a bare
+`key`. A test fails if a per-course setting is read anywhere in the plugin without
+a decision having been recorded about it. The Chart.js guard now hides only
+`define.amd` rather than removing `define`, so an async AMD module executing
+mid-window cannot hit an uncallable `define`.
+
 **Not changed.** The Restore control on Emergency Controls (M6) is a well-formed
 POST with no confirmation gate; nothing in the markup explains a failed submit,
 and the report flags it as possibly a synthetic-click artifact. Removed pages
