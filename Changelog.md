@@ -1,5 +1,84 @@
 # Changelog
 
+## v7.2.1 (2026-08-28): staging findings — retrieved content reaches the model again
+
+Thirteen findings from the 7.2.0 staging verification pass on Catalyst. The
+blocker and all three highs are fixed, with regression cover for each.
+
+**The blocker: retrieved course content never reached the model.** Retrieval was
+healthy — 258 of 258 chunks embedded, real passages returned with scores — and
+none of it arrived. The shipped default prompt template carries
+`{{coursecontent}}`, so the passages were substituted into `base_template`, and
+`base_template` is budgeted from the `safety_identity` bucket: 10% of the prompt
+budget, sized for a 1.6 KB identity block. Meanwhile the `course_content` bucket
+(40%) was never spent, because no section was ever created under that name —
+`section_to_bucket()` has mapped `course_topics` and `course_content` since
+v5.6.0 and nothing ever produced either. The passages were truncated away while
+the output-marker section still instructed the model to cite them inline with
+`[[c:N]]`, so it cited passages it had never been shown, inventing a five-step
+framework, a NOAA photo caption and a Unit 8 artwork. The tell was that the
+assembled prompt did not change length as retrieval returned more chunks.
+
+Course structure and course content now flow through their own budgeted
+sections, as they already did for anyone whose custom template omitted the
+placeholders. `base_template` is no longer bucket-clipped — it carries the
+operator's persona and precedence rules and was arriving truncated at 1,235 of
+its 1,640 characters on a stock install.
+
+**The budget was smaller than the prompt.** A stock RAG-mode prompt measures
+23,824 characters; the default was 12,000, so the assembler dropped or truncated
+something on every turn. Default raised to 24,000. Existing sites are moved by
+the upgrade step only if they are still on the literal old default — a tuned
+value is left alone. The four bucket weights also summed to 100% of the whole
+budget while ten other sections had to fit in the same space; they are now
+allocated from what those sections leave.
+
+**The chat kill switch did not stop chat.** Three independent faults, any one
+sufficient. `base_provider.php` referred to `spend_guard` unqualified from the
+`\provider` namespace with no import, so every call resolved to a class that does
+not exist and threw a fatal `Error` into a `catch (\Throwable $ignore)` — the
+spend cap, cap failover and the per-call failover chain were all inert at the one
+point every provider call converges on, and silently so. `CAP_BLOCKED` was then
+answered by switching to the failover provider, which is right for a spend cap
+and exactly wrong for a kill switch. And `enforce_learner_guards()` returned
+early for site admins, which is who was testing it. The emergency stop is now
+checked ahead of every exemption and applies to admins, scheduled tasks and CLI
+alike. Both `catch (\Throwable)` blocks now report through `debugging()` instead
+of swallowing.
+
+**Every analytics chart was blank.** Chart.js prefers AMD when it sees a loader,
+and Moodle always has RequireJS on the page, so the UMD bundle registered an
+anonymous module that RequireJS rejected instead of installing `window.Chart`.
+The dashboard's `typeof Chart === 'undefined'` guard turned that into three empty
+canvases that read as missing data. The bundle is now bracketed by a pair of
+guards that hide `window.define` across its load, and the guard says so in the
+console if the library still fails.
+
+**Only five per-course fields survived a backup.** The `course_cfg` table holds
+provider, model, system prompt and temperature; every other per-course decision —
+Socratic mode, flashcards, sandbox, essay feedback, Soapbox, worked examples,
+external resources, the voice tab, auto-open, digest email, English lock, the RAG
+toggle, the widget choice and all seven starter chips — lives in `config_plugins`
+as `<setting>_course_<id>` and did not travel. A duplicated course kept its model
+and prompt, so the copy looked correct while every pedagogy decision reverted to
+the site default. Those rows are now backed up and remapped, with credentials
+excluded at write time and again on restore.
+
+**Also fixed.** Four raw `[[tutorshort]]` tokens on Emergency Controls (the
+Mustache `{{#str}}` helper does not resolve brand tokens; they are pre-rendered
+now). Five Prompt Playground labels that printed their own `<strong>` tags. The
+Playground's claim that chunks were in the prompt it displayed, which was the
+blocker seen through the one tool built to detect it. An audit log viewer, because
+two settings told admins to go and read a page that had never been built. The
+anomaly floor accepted `-5` and rejected `25.50` — `PARAM_FLOAT` cleans `25.50`
+to `25.5` and `admin_setting_configtext` compares the cleaned value to the input
+as a string. A stripped citation marker left a space before the punctuation.
+
+**Not changed.** The Restore control on Emergency Controls (M6) is a well-formed
+POST with no confirmation gate; nothing in the markup explains a failed submit,
+and the report flags it as possibly a synthetic-click artifact. Removed pages
+answering 200 with a not-found body (L3) is theme behaviour, not the plugin's.
+
 ## v7.2.0 (2026-08-27): Moodle Marketplace review remediation
 
 All seven findings from the CONTRIB-10574 review of 7.0.5. Two were repeats of
