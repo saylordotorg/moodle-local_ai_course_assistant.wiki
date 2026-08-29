@@ -1,5 +1,65 @@
 # Changelog
 
+## v7.2.3 (2026-08-28): the budget was still too small, and the charts were still dead
+
+A verification pass over 7.2.1 confirmed all nine of its fixes and then found
+that the headline one had been given too little room to work in. This release
+is that, plus the backup limitation 7.2.2 documented rather than fixed.
+
+**24,000 characters was not enough.** The 7.2.1 figure came from measuring a
+stock prompt at the default retrieval depth: 23,824 characters, about 200 of
+margin, which read as adequate. On a live BUS101 turn the margin was 46
+characters and the assembler was already cutting — roughly a third of the
+retrieved course material discarded on a routine four-chunk question, with
+`widget_features` dropped outright. That is the exact payload 7.2.1 existed to
+deliver. The default is now 36,000, which clears the observed worst case with
+real margin; existing sites still on 24,000 are moved by the upgrade step.
+
+**And truncation is now visible.** `[TRUNCATED]` and `[DROPPED]` appeared only
+in the prompt debug log, which is off by default — which is how a budget too
+small to hold the prompt shipped twice without anyone seeing it. The plugin now
+records when course content had to be cut and warns on the settings page, next
+to the setting you would change.
+
+**Per-quiz assistance levels survive a restore again.** Course-module mappings
+do not exist while the course task runs — core creates them later, in the
+activity tasks — so every `get_mappingid('course_module', ...)` returned false.
+Quiz assistance levels were dropped on every restore and every duplicate,
+including `hidden`, the control used for summative quizzes, and message and
+flashcard `cmid`s were stored as null. Those rows are now held and resolved in
+`after_restore_course()`, which core dispatches from the final task once every
+activity exists. This is how core handles the same problem for completion,
+availability and course logs.
+
+**Two of the three analytics charts were never drawn.** Chart.js loads correctly
+since 7.2.1, and the daily trend renders — but the hourly and day-of-week
+canvases were never handed to it. The server sends those two nested under
+`time_distribution`; the JavaScript read `data.hourly` and `data.daily` at the
+top level, so both guards were permanently undefined and the tab shipped one
+chart and two bare headings.
+
+**Provider API keys are out of the configuration log.** `config_log` records the
+full old and new value of every setting change, and the comparison-providers
+field is pipe-delimited with the key in second position — so every edit wrote
+credentials to `mdl_config_log` in clear text, where they persist independently
+of the setting. Only the key is redacted; which provider, model and base URL
+changed is still recorded, because that is what the log is for.
+
+**The spend floor tells you when it refuses.** 7.2.2 made it accept `25.50` and
+reject `-5`, but the rejection was silent: the field redisplayed the typed value
+and an admin walked away believing the floor was set. The field now refuses bad
+input in the browser, with the reason attached to the field, and the server-side
+check remains the authority.
+
+**Smaller.** An administrator-initiated pause now records as `chat_paused`
+rather than `sse_error`, so pausing chat no longer spikes error monitoring. The
+per-message audit row — time, course, message length and IP, never content — is
+now described in the privacy notice and in the Moodle privacy registry rather
+than being something to discover. And the total-tokens tile says what it counts:
+it is dominated by embedding and reranking calls, which is why it can read
+hundreds of millions beside a session count of zero. Both figures were correct;
+only the labelling implied otherwise.
+
 ## v7.2.2 (2026-08-28): what a test pass over 7.2.1 turned up
 
 7.2.1 was tagged from a commit CI had not yet validated. Two of its own fixes
