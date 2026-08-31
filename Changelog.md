@@ -1,5 +1,215 @@
 # Changelog
 
+## v7.2.7 (2026-08-31): the staging pass, closed
+
+Ten findings from the seventh testing pass, this one against Catalyst staging
+rather than dev. Nothing here is a new regression: every item is behavior that
+has been shipping, in most cases for months, and was only found because the
+pass went at a real site with real courses instead of a seeded dev fleet.
+
+**Two of them cost money or data silently.** The registered `send_message` web
+service threw a TypeError on argument 11 for every caller — *after* the provider
+call completed, so each failed call billed an AI request, committed the
+student's question without an answer under it, and left no audit row. And
+`aica_course_configs` was written to course backups but never restored, so an
+instructor-authored per-course system prompt was discarded by every
+course-rollover restore while every other SOLA setting survived. Both are fixed,
+both now have tests.
+
+**Two more were invisible by construction.** Prompt budget mode `auto` with no
+model set and no backend context window silently fell back to the fixed number
+while the label said it was derived from the model; staging was truncating 89.5%
+of turns and dropping a whole section from 57.9% of them, and the only thing
+that said why was a self-test nobody has to run. The settings page now says so
+directly, and prompt metrics now records *which* sections were dropped rather
+than only the rate — a 57.9% drop rate means something very different if the
+section leaving the prompt is `safety` rather than `faq`.
+
+**The support FAQ is now retrievable rather than always-on.** It was assembled
+into every prompt at 4,451 chars, including the great majority of turns it could
+not help, which is most of the fixed overhead that was crowding out retrieved
+course content. It is now indexed as chunks alongside course material, so a
+certificate question retrieves the certificate answer and a question about
+marginal cost retrieves none. The change is fail-safe in both directions: if RAG
+is off, the content is empty, the index is stale, or no chunks exist, the old
+inline injection is used unchanged.
+
+The rest: the consent banner sat on top of the widget footer so a first-run
+student's very first click opened Send Feedback (it is now a true modal that
+seals the footer with `inert`, and it is fully opaque); the quiz setup panel
+mounted onto the drawer root and therefore painted below the footer and tab bar;
+a refusal by the quiz lock left no distinguishable audit row, which is the one
+event an academic-integrity review would query on; the dormant language banner
+was collapsed to 1px rather than removed, leaving two invisible focusable
+buttons in the tab order; and Enter-to-send gained a delegated fallback on the
+widget root plus a console warning, so a composer the direct binding missed can
+no longer fail silently.
+
+Analytics tiles are relabeled to TOTAL ENROLLED and MSGS / ACTIVE USER. Nothing
+was miscalculated — messages per student has always divided by active AI users —
+but on staging the tiles read 435,389 students beside 2 active users, which
+cannot be reconciled as they were labeled.
+
+Tests: 1094 passing, up 64. Validators 36/36. All 46 locales complete for every
+string this release adds or changes.
+
+## v7.2.6 (2026-08-31): the budget auto-tuner silently disabled the derived budget
+
+Found while answering a question about production configuration, not by a test.
+
+**Two features that each worked were wrong together.** v7.2.4 taught the plugin
+to derive the prompt budget from the model's context window, and to treat a
+stored `prompt_budget_chars` other than the default as a deliberate
+administrator decision that wins outright. The v5-era auto-tuner writes exactly
+that setting. So on any site with the tuner enabled, its first write moved the
+budget off the default and switched derivation off — with no error, no log line,
+and no way to tell from either setting's page that it had happened. Both Saylor
+production sites were in that state: tuner on, neither budget at the default,
+derivation inert.
+
+The task now stands down unless the budget mode is `fixed`, so the collision
+cannot occur even if the setting stays ticked. The setting is marked deprecated
+and scheduled for removal: deriving the budget from the model's window does the
+tuner's job strictly better — it cannot oscillate, cannot chase noise, and needs
+no warm-up samples. The recommendation still appears on the Prompt metrics page,
+and the manual Apply button there is unchanged; the objection is to writing it
+unattended.
+
+The settings page now warns when the tuner is on while the mode derives from the
+model, rather than leaving an administrator to infer the interaction from two
+settings that never mention each other.
+
+**And the mode select is now beside the budget it governs.** v7.2.4 added it next
+to the cost-anomaly settings, 2,165 lines away, while its own description told
+the reader to look at "the character budget below" — which was above it, in a
+different section, and unfindable without searching. The truncation banner moved
+with it.
+
+## v7.2.5 (2026-08-29): one forgotten quiz attempt disabled the assistant everywhere
+
+A verification pass over 7.2.4 (unreleased; it never got a tag) closed three of
+its six fixes, found two half-landed, and reported a P1: SOLA refusing to answer
+in a course that contains no quizzes at all.
+
+**The quiz lock now stops at the course holding the quiz.** The report diagnosed
+this as the lock matching attempts that were no longer open. It wasn't — the
+query has always required `state = 'inprogress'`, and the two finished BUS 101
+attempts were irrelevant. There was a genuinely open attempt, on a quiz called
+ZZ Quiz in an unrelated sandbox course, and the lock was site-wide. The
+underlying problem is worse than the report: ~88,900 attempts sit in
+`inprogress` on learn.saylor.org, 95% of them over a month old, because nothing
+ever transitions an abandoned attempt out of that state. Site-wide scope means
+each of those learners loses the assistant in every course, indefinitely, with
+nothing on screen to explain it. The integrity case for site-wide is thin — a
+learner set on cheating has a second browser, and the assistant's course
+material and retrieval are course-scoped anyway — so the default is now the
+course holding the attempt. `quiz_lock_scope` restores the old behavior for a
+site that wants it.
+
+**The drawer and the server now agree.** The widget never knew the attempt lock
+existed: its `quizlocked` flag is the per-quiz assistance level, a different
+mechanism that only applies on a quiz page. Everywhere else the drawer rendered
+a normal enabled textarea while the server was going to refuse, so a learner
+typed a whole question and found out after sending it. Both sides now read the
+same check for the same course, and the refusal uses the server's own wording,
+which names the remedy.
+
+**Blocked quiz generation says why.** It returned "Could not generate a quiz.
+Please try again" — inviting a retry that could not succeed. The lock case now
+returns the integrity message; genuine failures keep the retryable one.
+
+**A failed turn can no longer replay an exception class.** 7.2.4 fixed the
+writer and not the reader, so rows stored before it still rendered as
+`[no response: core\exception\moodle_exception]`. The renderer now substitutes
+a learner-facing notice for any stored internal identifier, which covers
+historical rows with no migration and also covers the paths that bypass the new
+persistence entirely: provider timeouts, 5xx, failover exhaustion. The same
+scrub runs on the history fed back to the model, because prior assistant output
+is an example it can imitate.
+
+**TOTAL STUDENTS reads correctly site-wide.** `get_enrollment_counts()` returned
+two different shapes: a `total_enrolled` key for one course, and a bare list of
+per-course rows for all courses. The payload is `PARAM_RAW` JSON, so nothing
+validated it; the dashboard read `.total_enrolled` off a list, got `undefined`,
+and painted 0 next to 104 sessions. Site-wide now counts distinct learners, so
+someone enrolled in six courses counts once.
+
+Also: the privacy notice no longer claims SOLA "does not collect your full
+name" while an admin view shows one — it now says SOLA keeps no record of its
+own, and that a name shown alongside SOLA data is read from the existing Moodle
+account.
+
+## v7.2.4 (2026-08-29): the panel that answers "is anyone using this" reported zero
+
+A verification pass over 7.2.3 confirmed all eight of its claimed fixes and left
+one finding open: the Overall Usage panel read zero students, zero sessions and
+zero messages on a dev site with real traffic. Chasing that properly turned up a
+larger version of the same bug, and the release closes it along with the tail of
+the 7.2.3 review.
+
+**Site-wide analytics counted nothing.** Course id 0 means "every course"
+throughout the dashboard — it is what the All courses option sends. Six counters
+never implemented it. `get_overview()` and five siblings interpolated
+`WHERE courseid = :courseid` unconditionally, so a site-wide request became a
+filter for rows literally stored against course 0, of which there are none. Every
+one of them was correct per-course, which is why this survived: the panel is only
+wrong in the mode that has no course page to check it against. All six now route
+through one `course_clause()` helper, and a test writes activity into two real
+courses and asserts the site-wide call sees both.
+
+**The prompt budget now comes from the model, not from a measurement.** A fixed
+character budget has been wrong twice: 12,000 could not hold the prompt, and
+24,000 cleared a live turn by 46 characters. Both numbers were set by measuring
+one configuration and assuming it generalized. SOLA now reads the configured
+model's context window, subtracts the reserved reply and the conversation
+history, and uses that. It applies only while the character budget is left at
+its 36,000 default: change that number and it wins instead, in both directions,
+because a figure an administrator typed is a decision and not a guess — a site
+that lowered the budget to hold per-turn cost down keeps the number it chose.
+A model that is not in the table moves nothing, and a self-hosted
+`backend_context_tokens` still wins outright. The derived value is a ceiling
+rather than a target: it only fills if retrieval has that much to put in it, so
+a measured BUS101 turn assembled to 28,143 characters against a 120,000 budget.
+Set `prompt_budget_mode` to Fixed to opt out entirely.
+
+**Ten credentials were sitting in the clear in the config change log.** The
+review found one, in another plugin, by grepping the page for a key it already
+suspected. Auditing the table properly found ten on that site alone and sixteen
+across the dev fleet, in five plugins including this one and Moodle core — every
+one readable at `/report/configlog` by anyone who can reach site administration.
+Registering a setting as a password type masks it in the settings form and does
+nothing for a value written by a CLI script, an install step, or an upgrade step.
+`admin/cli/audit_config_log_secrets.php` reports them site-wide and can overwrite
+the values, keeping the rows: who changed what and when is the question the log
+exists to answer. It never prints a key.
+
+Both stored columns are covered, which matters more than it sounds. Code review
+caught the first version scanning only `value`; `/report/configlog` also renders
+`oldvalue` as Original value, so a key that had since been changed or cleared was
+still on screen and reported clean. Worse, `set_config()` writes the key being
+retired into the next row's `oldvalue` — so an admin following this tool's own
+advice would have minted a fresh exposure of the key they had just rotated away
+from. Re-auditing the fleet with the fix found four more, including a
+production-length `apikey`. Run it again after any rotation.
+
+**Course deletion now takes SOLA's data with it.** A `course_deleted` observer
+clears every table carrying a `courseid` — 28 of them — plus the per-course
+setting overrides and three child tables whose parents it deletes, among them
+Soapbox recordings with their transcripts. The audit log and email opt-outs are
+deliberately kept, and a test enumerates `install.xml` rather than re-listing the
+constant, so a table added later fails the test instead of quietly leaking.
+
+**Ten course-scoped tables were silently absent from course backups**, including
+surveys, unit-task responses, objective links, learner profiles and memory. They
+are in the archive now, along with course-level plugin settings, which restore
+into merged and imported courses as well as new ones — `restore_course_task`
+only builds the course-level step for a new course, so the payload now also
+rides on the section task.
+
+Also: the failed-turn message no longer discards what the learner typed;
+`tests/golden` is excluded from the published zip; and the five new strings are
+translated into all 45 non-English locales.
+
 ## v7.2.3 (2026-08-28): the budget was still too small, and the charts were still dead
 
 A verification pass over 7.2.1 confirmed all nine of its fixes and then found
