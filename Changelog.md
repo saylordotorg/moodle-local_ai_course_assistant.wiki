@@ -31,8 +31,12 @@ not help, which is most of the fixed overhead that was crowding out retrieved
 course content. It is now indexed as chunks alongside course material, so a
 certificate question retrieves the certificate answer and a question about
 marginal cost retrieves none. The change is fail-safe in both directions: if RAG
-is off, the content is empty, the index is stale, or no chunks exist, the old
-inline injection is used unchanged.
+is off site-wide or disabled on the individual course, the content is empty, the
+index is stale, or no chunks exist, the old inline injection is used unchanged.
+FAQ rows are likewise exempt from document scoping and from the stale-chunk
+prune, so a turn started from a module page and a reindex of the site course
+cannot quietly take the FAQ away from a prompt that has already dropped its
+inline copy.
 
 The rest: the consent banner sat on top of the widget footer so a first-run
 student's very first click opened Send Feedback (it is now a true modal that
