@@ -67,9 +67,20 @@ stored `prompt_budget_chars` other than the default as a deliberate
 administrator decision that wins outright. The v5-era auto-tuner writes exactly
 that setting. So on any site with the tuner enabled, its first write moved the
 budget off the default and switched derivation off — with no error, no log line,
-and no way to tell from either setting's page that it had happened. Both Saylor
-production sites were in that state: tuner on, neither budget at the default,
-derivation inert.
+and no way to tell from either setting's page that it had happened.
+
+Saylor's own estate shows how this actually lands. Learn has the tuner enabled
+and Degrees does not, and both sit at the default budget today, so neither
+carries a stale tuner write. Production also still runs v6.8.2, which predates
+the derived budget entirely — so this is what Learn would walk into on upgrade,
+not a state either site is in now. Unticking the box before upgrading avoids it;
+this release makes it impossible either way.
+
+*Corrected 2026-09-01: an earlier version of this entry said both production
+sites had the tuner on with neither budget at the default, and described
+derivation as already inert there. Measured against production, that was wrong
+on all three counts. The fix itself is unaffected — the standdown is correct
+behavior regardless of who was exposed to the collision.*
 
 The task now stands down unless the budget mode is `fixed`, so the collision
 cannot occur even if the setting stays ticked. The setting is marked deprecated
