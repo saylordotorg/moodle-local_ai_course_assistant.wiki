@@ -1,5 +1,45 @@
 # Changelog
 
+## v7.2.8 (2026-09-01): the failover chain could never succeed
+
+Found while validating v7.2.7 on Catalyst staging, from a symptom that looked
+like an outage and was not: the backend self-test reported FAIL against a Gemini
+backend that was, at that same moment, answering questions correctly and with
+proper course grounding in the widget.
+
+**The health check was starving the model.** `probe_chat()` asked for
+`max_tokens=8`. Reasoning models spend the completion budget on internal
+thinking tokens before emitting anything, so that comes back HTTP 200 with
+`finish_reason=length` and null content. Measured against live gemini-2.5-flash:
+8 and 16 return null, 64 returns "OK". The one page an administrator opens to
+answer "is my backend up?" was reporting a healthy production backend as down.
+It now asks for 256, which costs a fraction of a cent.
+
+**The more serious finding was underneath it.** The failover chain built each
+fallback from the primary's overrides, and where those were empty the
+constructor fell back to the global `model` setting. So an OpenAI fallback
+sitting behind a Gemini primary asked OpenAI for `gemini-2.5-flash` and got HTTP
+404 "model not found". **The failover could not succeed under any
+circumstances.** Both Saylor production sites are configured exactly this way —
+`provider=gemini`, `model=gemini-2.5-flash`, `spend_failover_chain=chat:openai` —
+so the safety net intended to carry chat through a Gemini outage has been
+decorative. Fallback entries now take the model from their own
+`comparison_providers` row (its third column, parsed for the LLM picker and
+silently dropped here), or fall back to the provider's own default.
+
+Two smaller faults made this take a dozen steps to find rather than one. The
+chain rethrew the *last* error, so the message blamed a model name that was
+correct and hid which provider actually failed; it now rethrows the first, with
+a trail naming every attempt. And both diagnostics threw away their own
+evidence: `probe_chat()` reported `getMessage()` while `moodle_exception` keeps
+the HTTP status and response body in `debuginfo`, and the non-streaming
+`http_post()` never checked `$curl->error`, so a connection-level failure
+surfaced as "HTTP 0" with the reason discarded. The streaming path had always
+checked it.
+
+Nothing in the learner-facing product changed. Tests: 1102 passing, up 4, each
+verified to fail without its fix.
+
 ## v7.2.7 (2026-08-31): the staging pass, closed
 
 Ten findings from the seventh testing pass, this one against Catalyst staging
