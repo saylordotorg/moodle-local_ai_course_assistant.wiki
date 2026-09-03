@@ -1,5 +1,59 @@
 # Changelog
 
+## v7.2.9 (2026-09-02): six fixes from the 7.2.7 staging pass
+
+All six come from the final staging pass on 7.2.7. Two arrived as authored
+patches and were applied as written; the other four were implemented here from
+their descriptions, because the patches for them never reached the machine
+across five delivery attempts. Those four may differ in shape from the
+originals.
+
+**Course front matter was invisible to SOLA, on every course (S14).** The
+content extractor walked the course's activities only, and the prompt path
+appended a section summary just when it was under 200 characters. ARTH101
+states its five-step analysis system in a 2,037-character section-0 summary, so
+the assistant could not see it — 258 of 258 chunks were module-derived and a
+live turn declined to answer. Course and section summaries are now indexed
+through the same chunking, embedding and prune paths as activities.
+
+The schema already anticipated this: `chunks.cmid` is nullable and documented
+"null = course-level content". That nullability is also the trap. Every
+course-level row shares the indexer's upsert key of courseid + cmid +
+chunkindex, so emitting one document per section would make section 2's chunk 0
+delete section 1's chunk 0 on every run. Course-level content is therefore
+emitted as a single document with one continuous index range, and the collision
+cannot arise.
+
+**Escalation had been switched off by the 7.2.7 FAQ change (S12).** The
+`[NEEDS_ESCALATION]` instruction was gated on the FAQ being present in the
+prompt. Making the FAQ retrievable in 7.2.7 empties that variable on exactly
+the sites where retrieval works, so the instruction disappeared, the model
+stopped emitting the marker, and the streaming path — which requires it
+tail-anchored — could never escalate. A privacy notice promising human handover
+was left with no path to reach one, and nothing logged a failure because
+nothing failed. It is now gated on whether escalation is actually available.
+
+**A refused turn wrote before it refused (S11).** A turn blocked by the quiz
+lock had already persisted the learner's message and written a `message_sent`
+audit row. The transcript gained a question with no answer under it, and the
+single row an academic-integrity review would query said the opposite of what
+happened. Both entry points now evaluate the lock before writing anything. The
+report suggested following the streaming path's example; that path had the same
+ordering problem, and real enforcement lived further down still.
+
+**High contrast hid four settings labels (S13).** The theme sets white text on
+the drawer while the settings panel keeps its own white background and was
+never repainted: a measured contrast ratio of exactly 1:1, with the panel's
+link at 1.22:1. Repainting takes those to 21:1 and 17.2:1.
+
+**Compressed citation groups reached learners as raw markup (S9)** — the
+renderer only understood single `[[c:N]]` markers, so a grouped citation
+survived into the message bubble as literal text. **And the prompt metrics page
+stopped advertising the deprecated auto-tuner (S10)**, which it had still been
+inviting admins to enable.
+
+Tests: 1111 passing, up 9. Every new test was confirmed to fail without its fix.
+
 ## v7.2.8 (2026-09-01): the failover chain could never succeed
 
 Found while validating v7.2.7 on Catalyst staging, from a symptom that looked
