@@ -1,5 +1,376 @@
 # Changelog
 
+## v7.3.4 (2026-09-05): regression guards, and three queries made safe by construction
+
+A small hardening release on the heels of v7.3.3. No user-visible behavior
+changes; no schema changes; no new strings.
+
+**Two new regression guards close the detection gaps behind this cycle's two
+most-repeated defect classes:**
+
+- **Translation drift.** Byte-identical English shipping as a "translation" was
+  invisible to CI — the parity test checks that keys exist, not that values
+  differ, which is how the flashcards strings sat as English in all 45 locales
+  for months. The 394-key debt as of v7.3.3 is frozen in a fixture; the new
+  test fails on NEW drift and on paid-off debt not removed from the list, so
+  the list can only shrink. It caught real drift twice during calibration.
+- **Result-keying collapse.** `get_records_sql` keys its result by the first
+  selected column; a repeating first column silently drops rows. Four separate
+  confirmed defects came from this one behavior across the plugin's history —
+  most recently the cleanup task that pruned exactly one learner per
+  assignment. The new lint flags the two statically decidable shapes and
+  carries a built-in self-test that feeds the scanner the exact SQL of the
+  historical bug, so the lint itself cannot silently rot.
+
+**The lint immediately found three more live instances** (the courses admin
+list, the Soapbox sample seeder, and the token-analytics course filter). All
+three were functionally safe — a unique first column with dependent joined
+columns — and all three are restructured to `EXISTS` with the unique id
+leading, which is safe by construction rather than by accident.
+
+Suite: 1,166 tests, 0 failures. Validators 36/36. i18n 46/46.
+
+## v7.3.3 (2026-09-04): forty-seven findings closed; Soapbox made whole
+
+The largest single fix release in the plugin's history: 47 of the 55 findings
+still open from the September adversarial review, plus four new defects a fresh
+Soapbox audit surfaced. Three themes: features that could never have worked,
+numbers that were not true, and controls that consumed the thing they guarded.
+
+### Soapbox, end to end
+
+- **A transient Whisper hiccup permanently consumed a learner attempt.** The
+  scorer never threw, so the adhoc task reported success and never retried —
+  its own docblock promised otherwise — and both attempt-cap queries counted
+  the failed row. Transient failures now retry with backoff (final failure
+  after ~5 runs), failed rows no longer count toward the cap, and the learner's
+  attempt list explains each status instead of printing raw database values.
+- **The recorder reported every failure as a microphone denial.** On a plain
+  http staging box the Record button silently did nothing; a MediaRecorder
+  constructor throw left the mic (or in presentations, the camera) live with
+  nothing on screen to turn it off. Capability gates, discriminated errors,
+  streams released.
+- Speech/essay/flashcard scoring worked on no provider except core AI (fixed
+  in v7.3.2); this release adds the operational half: STT telemetry no longer
+  skipped for Soapbox-only learners, dates render instead of
+  [[strftimedatetimeshort]], and the nightly cleanup prunes every learner
+  rather than one per assignment (the fourth first-column-collapse this
+  codebase has paid for).
+- The transcript report's outcome picker no longer offers objectives that can
+  only return an empty table.
+
+### Outreach: the feature that existed but never ran
+
+- **Dry-run mode permanently burned milestones.** A preview row armed the real
+  7-day cooldown, and the "sent" marker is terminal — every learner who crossed
+  a milestone while an admin previewed lost that email forever. Three tests
+  asserted this as correct; they are inverted, and dry-run rows now carry a
+  schema flag the cooldown ignores.
+- **The consent gate had no writer.** The preference was undeclared, so even a
+  web-service write was silently dropped; the milestone feature could be
+  enabled, disclosed, and translated into 46 locales without ever being able to
+  send to anyone. The "My communications" panel its orphaned strings always
+  described now exists, with a learner-visible log of what was actually sent.
+- The weekly digests now honor the emergency kill switches, as the panel copy
+  always promised. The six silent outreach block paths now say why in the task
+  log.
+
+### Privacy: the promises now hold
+
+- **Both Article 15 download bundles exported 11 of the 23 declared tables.**
+  The worst omissions were the model's inferred observations about the learner
+  and their volunteered goals — the core of what an access request exists to
+  surface. All 23 now export, in the learner bundle, the admin bundle, and the
+  Moodle-core privacy path alike.
+- The privacy notice's false claims (data ends with enrolment; no email address
+  stored) are corrected; its access and download claims became true through
+  code rather than rewording.
+- Editing a saved note and clicking away no longer destroys its paragraph
+  structure (the only copy lived in localStorage; there was no undo).
+
+### Voice and avatars
+
+- Every realtime connect billed two audio generations (double
+  response.create). A prompt-build failure minted sessions with blank
+  instructions — live voice with no jailbreak defenses; it fails closed now.
+  Token minting and avatar session opening gained rate limits; avatar sessions
+  gained an open-session cap; a closed session's cost can no longer be
+  inflated by replayed heartbeats.
+- HeyGen and D-ID sessions failed their own owner's viewer check — the stored
+  "session id" was the auth credential, not the id the viewer carries.
+- Admin-uploaded custom avatars could never be selected (a parameter type
+  stripped the colon in their key, and an empty catch hid every rejection).
+- The avatar viewer's fallback notice told admins to set a setting that had no
+  admin surface. The setting now exists, making 46 locales of instructions
+  true.
+- Voice telemetry was unpriceable by construction — provider and model were
+  nulled on exactly the rows that carry voice spend, and the Whisper rate-card
+  entry was the per-hour price entered as a per-token rate (16.7x under). The
+  synthesis/transcription slice of spend is now visible to the spend guard,
+  the anomaly detector and token analytics for the first time.
+
+### Numbers that were not true
+
+- "Messages to resolution" could never match (ratings land on assistant ids;
+  the walk only fetched user rows) — a permanent, confident 0.0.
+- The off-topic "rate" was a current-streak snapshot over a mismatched window;
+  a course where every learner drifted once and returned read 0%. Replaced
+  with the honest metric: conversations currently off-topic.
+- The radar prompt told the model "Total messages: N" for the unbounded fetch
+  count while handing it a few hundred, sampled with a deterministic bias
+  against the newest courses. Bounded, recent-first, honestly counted.
+- A dead Slack webhook wore a green badge (delivery failure is a false return,
+  not a throw). Scheduled posts leaked [SOLA_NEXT] markup and literal \n.
+  Editing a schedule silently wiped its provider filter. Multibyte characters
+  could empty a webhook POST. Delivery-branch errors rendered HTML against a
+  JSON content-type.
+- Sixteen double-escapes (O'Brien as O&#39;Brien), the anomaly detector's
+  all-seven-days gate (low-traffic sites were never armed, silently), quiz
+  spend recorded only on success, the send_message fallback un-throttled and
+  ignoring the per-course RAG toggle, admin-triggered flashcard errors showing
+  raw status codes on course pages, citation popovers needing two clicks.
+
+### Prompt hardening
+
+- The client-supplied page title reached the instruction region unfenced —
+  including the sentence that establishes the untrusted fence — and was cached
+  under a key that ignored it. Re-derived from the validated module, cache-
+  keyed, clamped.
+- The LLM-generated learner profile and the course-structure map are now
+  fenced like every sibling untrusted input.
+
+### i18n
+
+- The 16 flashcards strings shipped byte-identical English in all 45 locales
+  (invisible to the parity test, which checks key existence). Backfilled, along
+  with the comms and milestone namespaces this release made functional, and 12
+  new strings — some 1,900 translations.
+- The duplicate flashcards:disabled definition in English is removed.
+
+### Deliberately not fixed
+
+- The unreachable procedural SVG avatar (F5) is a product decision — removing
+  or reviving it both change what the v6.5.0 A/B experiment measures — and is
+  documented rather than acted on.
+- F88/F90/F91/F93 were design notes on the transcript viewer, not defects; the
+  one live extract (a per-course profile collapse in the radar data builder)
+  is fixed.
+
+## v7.3.2 (2026-09-03): controls that were not controlling, and numbers that were not true
+
+Twenty-two findings from an adversarial review of the whole plugin. The common
+thread is not that things were broken — it is that they read as working. A green
+badge over a dead switch, a confident dollar figure built from a third of the
+data, a deletion cascade that had never once run.
+
+### Safety controls
+
+**Emergency restore was not the inverse of emergency disable.** Three of five
+flags hard-wrote `'1'` with no saved baseline. `outreach_master_enabled` ships
+`'0'`, so MASTER KILL followed by Restore switched ON a safety control the
+operator had never enabled. Stash and restore are now symmetric and
+presence-based, so an empty original round-trips and a second disable cannot
+capture the already-zeroed value as the baseline.
+
+**The emergency panel's Voice card showed the wrong state.** It inferred voice
+status from a backup key rather than `emergency_voice_disabled`, the flag that
+actually enforces the kill. A blank voice label is the default on an
+unconfigured site, so the common case was a green "Active" badge over
+site-wide-dead voice — and because Restore renders only in the disabled state,
+the panel also hid the button that undoes it. Both "back to settings" links
+pointed at a category name that is not a valid settings section, so
+mid-incident navigation threw an error.
+
+**A spend cap the premium tier ignored.** `create_for_comparison()` enforced the
+emergency stop, the quiz lock and the rate limit, but not the spend cap. chat
+correctly failed over to the cheap tier when capped, and then the premium router
+overwrote that with an escalated provider built through the uncapped path. When
+capped, escalation now defers to the provider the cap already resolved. Operator
+benchmarking opts out explicitly so measurement still runs on a capped site.
+
+**Viewing a page consumed the alert about that page.** Loading token analytics
+called the spend check once per scope, and the check sends the alert email and
+then sets a once-per-period suppression flag. Refreshing the dashboard during an
+incident is how the real 95% warning failed to arrive.
+
+### Erasure — the cascade had never run
+
+`db/hooks.php` registered `\core\hook\user\deleted`, a class that does not
+exist; Moodle dispatches `\core_user\hook\before_user_deleted`. PHP resolves
+`::class` lexically without autoloading, and the hook manager stores the name as
+a string with no existence check, so it registered silently and the callback
+never fired between v3.9.11 and v7.3.1. Every user hard-deleted in that window
+left their conversations, messages, profile and an opt-out row containing their
+email address behind.
+
+Two further defects in the same callback, either of which alone would have kept
+it broken after a corrected name: the context list was computed *after* the
+deletion that empties the tables it is derived from, and the privacy manager was
+called statically with two arguments when it is a non-static one-argument
+method.
+
+Seven declared-and-exported tables were reached by no deletion path at all:
+mastery attempts, flashcards, avatar sessions, email opt-outs, review
+resolutions, radar schedules and Soapbox recordings. Recordings now route
+through the purge that also removes the audio from object storage, not just the
+row. Two radar-schedule deletes keyed on a column the table does not have, so
+they threw into a swallow and never deleted anything anywhere.
+
+### Soapbox
+
+**Speech, essay and flashcard scoring could not work on any non-core-AI
+provider.** Three callers pass a bare JSON Schema while the providers read only
+a wrapped one, so every request carried `"schema": null`. Providers now accept
+both shapes, and the three schemas gained the `additionalProperties` that strict
+mode requires anyway.
+
+**An ESL course could be silently switched to the general rubric by an unrelated
+learner.** An auto-seeded global speech rubric outranked a course's configured
+ESL level, and the seeder is reachable from the rubric endpoint — so anyone
+starting conversation or pronunciation practice, in any course, changed scoring
+for every ESL course on the site. The level select kept displaying "ESL
+(beginner)" and the coaching prose still sounded ESL-aware, because only the
+criteria changed.
+
+**One upload could be billed repeatedly.** The recording finalize endpoint had no
+feature-flag check, no attempt-cap check and no throttle; the cap lives in the
+sibling endpoint and counts rows that finalize creates. Each replay bought a
+fresh transcription and scoring pass. All three guards added, plus per-key
+idempotency — which also makes a client retry safe, where a double-submit from
+the real interface already double-billed.
+
+### Numbers
+
+- **Per-student cost was overstated up to 25x.** It priced a learner's entire
+  token total at the alphabetically-first model in their rows, so one premium
+  escalation re-priced their whole month at premium rates. Now priced per model
+  from the actual mix.
+- **The headline cost figure silently omitted unpriced models**, including the
+  primary chat tier, and printed a clean total anyway. It now names what it is
+  excluding. Rate-card entries were deliberately not invented — an unverified
+  price would produce exactly the kind of confidently wrong number this release
+  is about.
+- **By Unit counted one learner once per activity**, so a learner active in four
+  activities of a unit read as four students, and the derived messages-per-student
+  was deflated by the same factor.
+- **Admins running Learning Radar queries were counted as active learners** in
+  every site-wide metric, including sessions, return rate and themes.
+- **The Redash transcript export was a constant placeholder**: an argument landed
+  in the wrong parameter. Fixed together with the role filter it needed, never
+  before it.
+- Scheduled Slack and Teams posts leaked raw marker blocks and literal `\n`.
+
+### Streaming
+
+The live stream held back a fixed number of **bytes**, so a multi-byte character
+straddling that boundary produced invalid UTF-8, `json_encode` returned false,
+and the whole segment was dropped — not just the character. Every non-English
+stream was affected, and the copy saved to the database stayed correct, so what
+the learner saw and what history holds could diverge with nothing logged.
+
+Suite: 1160 tests, 0 failures. Validators 36/36. i18n 46/46.
+
+## v7.3.1 (2026-09-03): chat attachments removed; spend-cap precedence defined
+
+**Chat attachments are gone.** The paperclip shipped enabled by default and could
+never have worked: the endpoint `amd/src/repository.js` posted to,
+`/local/ai_course_assistant/upload_attachment.php`, does not exist in the plugin
+and never has. Every learner who clicked it got a failure. Rather than build the
+missing endpoint, the feature is removed: the composer button, the file input and
+preview chip, the bubble rendering, the three admin settings, the pluginfile
+handler, the SSE draft-promotion and PDF-injection path, the history hydration,
+`attachment_manager`, the CSS and 782 language strings across all 46 locales.
+
+The upgrade step also deletes any files left in the `message_attachments` filearea.
+`sse.php` would promote a client-supplied `draftitemid` into permanent storage, so
+a crafted request could leave files behind even with the UI path dead — and those
+files were never covered by the privacy provider's export or erasure paths, so
+they would otherwise have remained as orphaned learner data with no way to see or
+delete it.
+
+Retained deliberately: the provider-level single-image content block
+(`options['attachment']` in the Claude and OpenAI-compatible providers). It is a
+provider capability with its own tests, and Soapbox slide vision uses the sibling
+multi-image path. It currently has no caller.
+
+**Spend-cap precedence is now defined and documented: the most specific cap wins.**
+In order — per-course, then per-capability, then the site-wide per-course default,
+then the site cap. The first one that is set applies; caps do not stack and are not
+combined by minimum. Previously the per-capability branch returned before the
+per-course branch was reached, so a site-wide capability cap silently beat an
+explicit per-course cap: the least specific setting winning over the most specific.
+An admin who capped one runaway course found it still spending to the site figure.
+
+**Two defects in the new transcript report, found on review of the review fixes.**
+The summaries view's outcomes column filtered on conversation id alone, so it
+ignored every filter the rest of the row honoured — a report scoped to one week
+listed objectives touched months earlier, and Status "Not met" listed met ones. It
+was also an N+1: one query per conversation, up to 5,000 per page. Both fixed by a
+single batched query that reuses the report's own WHERE clause.
+
+Suite: 1136 tests, 0 failures. Validators 36/36.
+
+## v7.3.0 (2026-09-03): anonymized transcript report, and four controls that silently did nothing
+
+A minor bump rather than a patch: this adds a user-facing surface and a schema
+column, on top of four fixes whose common thread is a control that reads as
+working and does not work.
+
+**Anonymized chat transcripts and summaries (new).** View and download
+transcripts filterable by course, unit, date range and outcome. Learner
+identities become per-report HMAC pseudonyms, salted per request: a label is
+stable within one report so a conversation can be followed, and meaningless
+across reports so two downloads cannot be joined on it. Exports are audit-logged
+and sesskey-gated, CSV cells are escaped against formula injection, and history
+is filtered to user/assistant roles so internal telemetry rows never appear.
+Topic has no backing column, so it is a text search and is documented as one
+rather than presented as a real filter.
+
+**Per-course spend caps never worked (F31).** `spend_guard::get_cap()` read
+`$coursecfg['spend_cap_monthly']` from `course_config_manager::get_effective_config()`,
+which returns exactly six keys and never that one. There was no column to hold
+the value and no admin field to set it either, so from v5.13 to v7.2.10 the
+branch was unreachable and every course fell through to the site-wide default.
+The column, the accessor and the UI now exist. The cap is read directly rather
+than through the provider-override merge, because that merge returns global
+config whenever a course's `enabled` flag is 0 — which would tie a financial
+limit to an unrelated toggle.
+
+**Rate limits with a window over two minutes were not being enforced (F83).**
+The `ratelimit` cache declared `ttl=120` while `rate_limiter` stores an entire
+sliding window as one entry and restarts the window on a cache miss, so any
+window longer than the ttl silently reset partway through. The worst case was
+not the obvious one: `sse.php` limits Zendesk escalation to 2 tickets per learner
+per hour, and each ticket ships a name, an email and a full transcript to an
+external desk. That control — the v7.0.5 anti-abuse fix — was enforcing 2 per
+120 seconds, up to 60 tickets an hour. The ttl is now 7200 and
+`tests/rate_limit_ttl_test.php` fails if any future window exceeds it.
+
+**Per-course API keys were rendered into the page source (F72).**
+`course_settings.php` emitted the stored provider key as the `value` of its
+password field, putting the credential in cleartext in the HTML for anyone
+holding `:manage` in the course context — an editing teacher — and in any cache
+that saw the response. The field now always renders empty; a blank submission
+keeps the stored key, and an explicit checkbox clears it.
+
+**The AI Feedback analytics tab always showed zeros (F57).** The server sends
+`rating_summary`, `negative_feedback`, `survey_summary` and
+`messages_to_resolution`; the JavaScript read `ratings`, `negatives`, `survey`
+and `resolution`. Every lookup was undefined, so six zero tiles rendered, both
+charts were skipped and the negative-feedback table never appeared. Same defect
+class as the By Course tab fixed alongside it.
+
+Also: `redash_export.php` gained a `format=csv` branch (the Export CSV button
+had only ever emitted JSON), and the By Course / By Section tabs now read the
+nested analytics payload they are actually sent.
+
+i18n: 46/46 parity maintained. The transcript feature needed 32 strings; 20 were
+eliminated by reusing existing core and grades translations for the generic
+labels, and the remaining 12 plus 4 new settings strings were translated into
+all 45 non-English locales.
+
+Suite: 1128 tests, 0 failures. Validators 36/36.
+
 ## v7.2.9 (2026-09-02): six fixes from the 7.2.7 staging pass
 
 All six come from the final staging pass on 7.2.7. Two arrived as authored
