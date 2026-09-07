@@ -1,5 +1,59 @@
 # Changelog
 
+## v7.3.5 (6 September 2026): the plugin-directory review response
+
+All six open reviewer issues (#200-#205) addressed and closed.
+
+**Templates + Output API transition complete (#201).** The last six
+echo-rendered pages are now Mustache templates rendered through the Output
+API: objectives admin (684 lines, the largest), demo admin, the Soapbox
+presenter, the transcript report, the outcomes report, and starter settings.
+Every page the plugin owns now renders via `render_from_template`. The last
+inline `onsubmit` handlers moved into AMD (`starter_admin`). Each conversion
+preserved element ids, classes, form field names and escaping semantics, so
+the AMD modules that bind to those pages keep working; two conversions were
+verified by rendering old and new markup side by side.
+
+**378-key i18n extraction (#205).** The instances the reviewer cited were
+already fixed, so a full sweep went looking for what remained -- and found
+that the analytics dashboard, token analytics, the entire privacy notice, the
+in-drawer help panel, the mobile-app UI and a dozen smaller surfaces were
+still hardcoded English. All 378 strings are now lang keys, translated into
+all 45 non-English locales (46/46 complete). White-label branding tokens
+reach every one of those surfaces for the first time.
+
+**Boilerplate markers (#202)**: `@package`/`@copyright`/`@license` added to
+`token_analytics.mustache` and `prompt_debug_view.mustache`.
+
+**#200, #203, #204** shipped in earlier 7.x releases (course backup/restore
+with documented exclusions; the MySQL-only `FROM_UNIXTIME` replaced by a
+portable integer day bucket; the self-updater deleted). The remaining gap was
+one backup exclusion that was never written down -- the product-feedback
+table, which holds originating-site telemetry rather than course content --
+now documented alongside the other nine, with the 14-test backup/restore
+roundtrip re-verified.
+
+### Two bugs found along the way
+
+- **No component-level `error` lang string.** Every
+  `moodle_exception('error', 'local_ai_course_assistant', '', $message)` in
+  the plugin was silently demoting its message to debug info, so the user saw
+  a bare "error" instead. Several voice and proxy failures were affected.
+- **The transcript report was fatal under developer debugging** since v7.3.0:
+  it reused core's `from` string, which Moodle 4.5 deprecates, and a
+  deprecated-string notice is an exception at that debug level. Replaced with
+  a plugin key. A sweep confirms no other deprecated core string is used
+  anywhere in the plugin.
+
+### New in the test kit
+
+`tests/page_smoke.py` logs in and fetches every plugin page, failing on PHP
+error surfaces, unresolved `[[lang keys]]`, unresolved `[[brand tokens]]` and
+leaked Mustache tags. Status codes alone are not enough -- themed Moodle
+error pages return 200. This is what caught the transcript-report fatal.
+
+Suite: 1,166 tests. Validators 36/36. i18n 46/46. Page smoke 23/23.
+
 ## v7.3.4 (2026-09-05): regression guards, and three queries made safe by construction
 
 A small hardening release on the heels of v7.3.3. No user-visible behavior
