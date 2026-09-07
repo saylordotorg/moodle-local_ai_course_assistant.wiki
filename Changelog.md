@@ -45,14 +45,45 @@ roundtrip re-verified.
   a plugin key. A sweep confirms no other deprecated core string is used
   anywhere in the plugin.
 
+
+### Three more defects found while doing the above
+
+- **Three malformed placeholders shipped to learners.** Bambara and Somali had
+  `{$a>` and Tagalog `{$a->title)` where a closing brace belonged, so those
+  learners saw the raw fragment instead of a number or a title -- "Mɔgɔ {$a>
+  bɛ kalan na sisan." Nobody smoke-tests in Bambara, and the completeness
+  test only checks that a key EXISTS, so nothing caught it.
+- **265 shadowed lang-key definitions across 36 locales.** PHP keeps the last
+  assignment, so a duplicate is not an error -- it is a trap. 221 of the 265
+  held text that DIFFERED from the winning copy (mostly pre-tokenization
+  literals like "KI-Tutor" left behind when v6.8.0 appended rebranded
+  overrides rather than editing in place). Anyone who found one by grep and
+  corrected it would have seen no change on screen. All 265 removed, with a
+  proof that the effective last-wins value map is byte-identical before and
+  after.
+- **127 translations silently opt out of white-label rebranding** by dropping
+  the `[[brand token]]` the English string carries, so on a rebranded install
+  they show the wrong product name or none. These are stale translations of
+  English strings that predated the v6.8.0 tokenization. Frozen as documented
+  debt that can only shrink, not fixed in this release.
+
 ### New in the test kit
+
+Two additions. `tests/lang_placeholder_integrity_test.php` enforces what the completeness
+test cannot: that `{$a}` placeholders survive translation exactly (no debt
+list -- broken interpolation is visible breakage), that `[[brand tokens]]`
+survive with the 127 known gaps frozen in a fixture that may only shrink, and
+that no key is defined twice in a lang file. Watched failing on the real
+Bambara defect before being trusted.
+
+
 
 `tests/page_smoke.py` logs in and fetches every plugin page, failing on PHP
 error surfaces, unresolved `[[lang keys]]`, unresolved `[[brand tokens]]` and
 leaked Mustache tags. Status codes alone are not enough -- themed Moodle
 error pages return 200. This is what caught the transcript-report fatal.
 
-Suite: 1,166 tests. Validators 36/36. i18n 46/46. Page smoke 23/23.
+Suite: 1,169 tests. Validators 36/36. i18n 46/46. Page smoke 23/23.
 
 ## v7.3.4 (2026-09-05): regression guards, and three queries made safe by construction
 
