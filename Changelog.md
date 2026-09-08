@@ -1,5 +1,154 @@
 # Changelog
 
+## v7.4.0 (8 September 2026): a model registry you can run without a deploy
+
+The operating constraint behind this release: after the next production deploy
+there will be no code changes and no filesystem access. Every part of it is
+therefore operable from the admin UI and the database alone.
+
+### The bug that made it urgent
+
+`gemini-2.5-flash` -- the primary chat model on the whole dev fleet -- had no
+rate-card entry. Rate resolution is a longest-prefix match, so it returned
+null; `estimate_cost()` returned null; and every consumer treats null as
+"skip". So **100% of production chat spend computed as $0.00**. No spend cap
+could trip, the cost-anomaly detector compared zero against zero, and every
+figure in analytics and in the Redash export was a floor rather than a number.
+Adding one row would have fixed today and drifted again next quarter, which is
+why this is a registry rather than a constant.
+
+### Part 1 -- the registry, with provenance
+
+Three layers resolve in order: the committed baseline, the legacy
+`rate_card_overrides` blob, then a per-key table that wins. `provenance_for()`
+reports which layer supplied a price, who set it and when, so the admin page
+shows where a number came from instead of asserting it.
+
+`upsert()` refuses to let an automated feed overwrite a human correction. That
+fixes a real defect: the weekly refresher used to `set_config()` the entire
+override blob, so it silently destroyed every hand-entered price each Monday.
+It now writes row by row, and no longer discards rerank-mode rows, so
+rerankers can be priced at all.
+
+Baseline corrections shipped alongside: gemini-2.5-flash at $0.30/$2.50 per 1M
+(verified against Google's own pricing page; the output price includes
+thinking tokens), flash-lite at $0.10/$0.40, and the Anthropic rows, which
+were a generation stale -- Opus listed at 15/75 against a real 5/25, Haiku at
+0.80/4.00 against 1/5.
+
+### Part 2 -- price drift that runs itself
+
+Pricing sources are database rows carrying a declarative parse spec -- litellm,
+openrouter, json_generic with dot-paths, or html_regex -- so **adding a vendor
+feed after the release is a form, not a class**. A daily task compares each
+enabled source against the registry and proposes findings; it never applies
+one silently. Three severities, and the highest is not "a price changed" but
+"a model in real traffic has no price at all", because that is the failure that
+reads as $0.00. Parse failures are recorded loudly, and an empty parse of a
+previously-working source is treated as a failure rather than as "no prices".
+
+Provider pricing is mostly published as HTML marketing copy, not as an API, so
+this is deliberately brittle and loud rather than absent and silent.
+
+### Part 3 -- benchmarks as data, not opinion
+
+`run_tutor_golden.php` already computed exactly the row needed -- rubric mean
+out of 15, cents per call, P50/P95 time-to-first-byte -- and then wrote it to a
+CSV in dataroot and threw it away. It now persists, and a web-queued adhoc task
+can benchmark any registry key with no shell access.
+
+The recommender only speaks when the comparison is defensible: it refuses on
+too few scored items, or across a plugin release, and says which and why --
+rather than substituting a neutral score, which is what the existing optimizer
+does when data is thin. It can also recommend a model the site has never
+deployed, which the optimizer structurally cannot, since it only ranks pairs
+that already have live rated traffic.
+
+### Spend reporting to the Saylor AI Spend dashboard
+
+The dashboard is auth-gated and pull-only, so nothing can be pushed to it: it
+calls each tool with `GET ?month=YYYY-MM` and a bearer key. The plugin now
+speaks that contract directly, so the Redash and Cloud Run hop -- which held a
+second, static rate list -- can be dropped. Off by default: an empty key
+returns 404 rather than hinting the endpoint exists, and the key is refused if
+it arrives in a query string. The response carries `unpriced_rows` and
+`unpriced_models`, because a silent zero and a real zero have to be
+distinguishable.
+
+### RAG decisions from the benchmark readout
+
+- **Reranker length-gated at 50 characters.** Better than always-on (67.7% vs
+  67.2% recall) and about a third cheaper. The threshold is a setting.
+- **Asymmetric retrieval dropped** for a single shared embedding space. It has
+  failed to reproduce twice, and a shared space is migration insurance.
+  Reversible by setting, defaulted to shared, with the reasoning recorded in
+  the docblock so the next reader does not mistake it for an oversight.
+- **voyage-4-large @2048 supported**, and adopting it is a parallelized
+  migration: one adhoc task per course, shadow-writing new vectors alongside
+  the old so the live index keeps serving, progress measured from chunk
+  identities rather than rows, and the live setting deliberately left for the
+  operator to flip once every course reports complete.
+- **Harness fixes:** the per-course summary's duplicated group labels;
+  mandatory content anchoring with uniqueness enforced at the harness's
+  50-character truncation length (189 fixtures were unrepairable last run for
+  want of an anchor); and the 40-row set demoted to regression smoke by a
+  guard, since decisions are made on the 816-row production-shaped set.
+- **No change to the chat stack.** Gemini 2.5 Flash primary, gpt-4o-mini
+  failover, Sonnet 5 for premium escalation. Recorded in CLAUDE.md, to be
+  re-opened only on more than 5 percentage points of adoption drift.
+
+### Two user-reported defects (issue #218)
+
+An external user on Moodle 5.1.5 found both.
+
+- **`course_settings.php` served its own source code.** A `//` comment quoting
+  a literal PHP close tag ended the block mid-sentence. The visible warning was
+  the smaller half: with `$haskey` unassigned, the "clear stored key" checkbox
+  never rendered -- and it is the only producer of that parameter anywhere --
+  so there was no working way to remove a per-course API key, and the
+  placeholder went blank so an admin could not tell one was stored. No
+  credential leaked. `php -l` passes on the broken form. Broken since v7.3.0.
+- **The shipped default provider was fatal on every Moodle 5.x.**
+  `new \core_ai\manager()` -- core gave the constructor a required
+  `moodle_database` argument in 5.0. Because `auto` resolves to coreai whenever
+  no SOLA key is set, a core-AI-only site on 5.x had no working configuration
+  at all. Now uses core's own `\core\di::get()`.
+
+Root cause of the second: the CI matrix ran `MOODLE_405_STABLE` only while
+`version.php` claimed 4.5 through 5.3. Moodle 5.0 and 5.1 legs added.
+
+### CI and infrastructure
+
+`main` had been red since 4 September and **v7.3.4 and v7.3.5 were both tagged
+through it**. Two lint-class causes, both from the v7.3.5 template work: eight
+templates placed their Moodle boilerplate tags after the example JSON so the
+linter tried to parse them as JSON, and `analytics_dashboard.mustache` rendered
+nine empty `<option>` elements because extraction moved their labels into
+variables the example context did not supply. Also a docblock using a generic
+`array<string,string>` type, which the PHPDoc sniff cannot parse and therefore
+counts as undocumented.
+
+The CDN deploy had been failing since the same commit, so the published bundle
+sat three releases behind: four `flashcards:starter_*` keys were requested by
+`chat.js` but missing from `get_js_strings()`. Its trigger did not include the
+files its own guard reads, so it could be broken -- and fixed -- by commits
+that never ran it. Both corrected, and cdn changes are now validated at PR
+time without publishing.
+
+The validator suite now gates in CI. The release checklist has required it
+since v7.x and every release note quoted "36/36", but it ran in no job.
+
+### New guards
+
+- `tests/mustache_example_context_test.php` -- every example context parses,
+  and no template renders an empty `<option>`. Both v7.3.5 CI failures.
+- `tests/page_smoke.py` extended from 23 to 35 pages with a `php-source-leak`
+  detector. `course_settings.php` was not in the list, which is why an outside
+  user found that bug before we did. Adding the pages immediately turned up
+  that `rate_card_refresh.php` is an action endpoint, now documented as such.
+
+Suite: 1,469 tests. Validators 36/36. i18n 46/46. Page smoke 35/35.
+
 ## v7.3.5 (6 September 2026): the plugin-directory review response
 
 All six open reviewer issues (#200-#205) addressed and closed.
