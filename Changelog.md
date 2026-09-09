@@ -1,9 +1,37 @@
 # Changelog
 
-## v7.4.3 (9 September 2026): two reported UI bugs
+## v7.4.2 (9 September 2026): the spend dashboard stops reading a floor, plus three fixes found while shipping it
 
-Both came in from staging, both were reproducible once the mechanism was
-understood, and neither touches the database.
+Originally cut as the AI Spend reporting fix. Re-cut the same evening to carry
+two UI bugs reported from staging, a latent ordering defect that CI surfaced
+while validating them, and a packaging guard found by the release audit. The
+tag was moved rather than superseded: the original had zero downloads and no
+site was running it.
+
+### AI Spend reporting (the original v7.4.2)
+
+The logs undercounted, so the dashboard showed a floor rather than the bill --
+July estimated $3.96 of Gemini spend against an $11.13 invoice, a factor of
+2.81. Two causes: reasoning tokens were never read (`completion_tokens_details`
+appeared zero times in the codebase, though both OpenAI and Gemini report there),
+and three endpoints persisted no usage at all (`generate_flashcards.php`,
+`score_essay.php`, `generate_insights.php`).
+
+Reasoning tokens are stored **separately, exactly as reported, never folded into
+`completion_tokens`** -- OpenAI already includes them and Gemini's compatibility
+shim does not, so folding would double-count one provider while continuing to
+undercount the other. The vendor rule lives in one place,
+`token_cost_manager::REASONING_OUTSIDE_COMPLETION_PREFIXES`.
+
+Caught in review: the first implementation wrote rows with `role='system'` and
+interaction types that `analytics::spend_rows_predicate()` -- an allow-list --
+did not admit. Every consumer filtered them out, so the dashboard would not have
+moved a cent while the change claimed the gap was closed. Pinned by
+`spend_predicate_coverage_test.php`.
+
+Also: `claude-sonnet-5` baseline corrected to $2.00/$10.00 (live impact nil, every
+site carries a `rate_card_overrides` entry above the baseline), and provider error
+`debuginfo` is now redacted before reaching the audit row.
 
 ### The Stop button clipped the learner's own question
 
@@ -78,6 +106,58 @@ non-English learner the old text while English showed the new one. Watched
 failing on a planted edit before being trusted.
 
 Suite: 1,508 tests. Validators 36/36. Page smoke 35/35.
+
+### Order-critical queries had no unique tiebreaker
+
+CI caught this on exactly one leg -- PHP 8.1 / Moodle 4.5 / Postgres -- as
+`test_get_history_for_api_respects_maxhistory` expecting `Q1` and getting `Q0`.
+It is not a flaky test. Three queries ordered by `timecreated` alone, which is
+not a total order: a user turn and its reply routinely land in the same second,
+and the database is then free to return them in any order.
+
+The consequences are not cosmetic. `get_messages()` builds both the learner
+transcript and the LLM context, and `get_history_for_api` trims with
+`array_slice(-N)` -- so a tie resolving the wrong way hands the model the
+**oldest** turns and drops the newest. Worse, two of the three choose rows to
+**delete**: the 100-message prune, and the Soapbox cleanup task that removes
+learner **audio recordings** from S3. Those are data loss, and the Soapbox one
+destroys learner work.
+
+The defect dates to the initial commit (`6e3f8424`, v0.7.7, February 2026), so
+it is live on production today. It surfaced now by chance rather than through
+anything in this release -- `conversation_manager.php` is not in this release's
+diff, and the same CI leg passed on the original v7.4.2.
+
+**What the guards do and do not prove.** The three behavioural tests cannot be
+watched failing on this project's local setup: MySQL/InnoDB happens to return
+primary-key order when `timecreated` ties, so it resolves the ambiguity
+favourably by accident and the pre-fix code passes. Only the Postgres CI legs
+disagree, and only sometimes. So a fourth test asserts the ordering at the
+source level and fails on every database -- that is the one that was watched
+failing, and it is the one that will catch a removed tiebreaker at the moment it
+is removed rather than months later on one leg.
+
+### The build refused to package key material
+
+`create_fixed_zip.sh` had no secret exclusions at all. `.gitignore` keeps key
+files out of git, but git is not what gets published -- the zip is, and it goes
+to the Moodle plugin directory. The concrete route in:
+`admin/cli/policy_bundle_tool.php --keygen` writes its Ed25519 **private** key
+to `getcwd()` when `--out` is omitted, so one keygen run from the repo root
+would have published the policy-bundle signing key, with `.gitignore` giving
+false cover because it blocks `*.key` from git only.
+
+The build now **aborts** rather than silently excluding, so a loose private key
+is surfaced instead of hidden. The `-x` exclusions sit behind that as defence in
+depth. Verified both directions against a disposable copy; the resulting zip is
+byte-identical in size, so the exclusions drop nothing real.
+
+The release audit that found it also swept the zip, the working tree, and all
+566,957 added lines of full git history across every branch: no credential
+ships anywhere. All 16 credential settings default to empty and live only in
+`mdl_config_plugins`.
+
+Suite: 1,514 tests / 0 failures. Validators 36/36. Page smoke 35/35.
 
 ## v7.4.1 (9 September 2026): one learner-facing string, and a correct zip
 
