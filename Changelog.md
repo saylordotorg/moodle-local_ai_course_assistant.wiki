@@ -1,5 +1,30 @@
 # Changelog
 
+## v7.4.1 (9 September 2026): one learner-facing string, and a correct zip
+
+A patch on v7.4.0 with no schema change and no behaviour change beyond one
+error message.
+
+- **Ten throws showed learners a raw placeholder.** `soapbox_present.php` and
+  nine sibling sites threw `moodle_exception('invalidrecord', 'error')`. Core's
+  `invalidrecord` string interpolates a table name, so thrown without one it
+  renders literally as "Can't find data record in database table {$a}." A
+  learner following a stale or hand-edited Soapbox assignment link saw exactly
+  that. Replaced with a plugin string that reads as a sentence and says what to
+  do next, translated into all 45 locales.
+- **README version block** corrected to match the release it ships with. The
+  v7.4.0 zip was built at the tag, one commit before the README was updated, so
+  it claimed 7.2.0 while the submission said 7.4.0.
+
+Why this is a version bump rather than a re-cut of v7.4.0: the v7.4.0 zip had
+already gone to the plugin directory, and two artifacts sharing a build number
+while containing different code is how "why doesn't my site have the fix" starts.
+One version number, one set of code.
+
+Suite: 1,470 tests, 0 failures. Validators 36/36. i18n 46/46. Page smoke 35/35.
+Upgrade path 6.8.2 -> 7.4.1 verified end to end, with the resulting schema
+byte-identical to a fresh install.
+
 ## v7.4.0 (8 September 2026): a model registry you can run without a deploy
 
 The operating constraint behind this release: after the next production deploy
