@@ -1,5 +1,40 @@
 # Pre-tag Manual Smoke Checklist
 
+## Before this list: two steps that protect production
+
+### 1. The deploy must DELETE removed files
+
+Deploy by replacing the plugin directory, or with `rsync -a --delete`. A deploy
+that merges files over the existing directory leaves deleted files in place, and
+some of them were deleted for a reason.
+
+Verified on 2026-09-09 while testing the v6.8.2 to v7.4.0 upgrade: a
+non-deleting deploy left eight stale files behind, including `update_admin.php`
+and `classes/plugin_updater.php` — the in-plugin self-updater removed in v7.2.0
+for plugin-directory security finding #204, which downloaded a zip and renamed
+the installed plugin directory. Both files exist in v6.8.2, so they are present
+on any site still running it. At v7.4.0 the stale page happens to fail rather
+than run, because the lang strings it needs are gone, but that is incidental
+mitigation and not something to rely on.
+
+Check after deploying — anything listed was deleted from the release but is
+still on the server:
+
+```bash
+diff <(cd /path/to/release && find . -type f | sort) \
+     <(cd /var/www/moodle/local/ai_course_assistant && find . -type f | sort) \
+  | grep '^>'
+```
+
+### 2. Run the automated page smoke first
+
+`python3 tests/page_smoke.py` logs in and loads every plugin page, failing on
+PHP error surfaces, unresolved `[[lang keys]]`, unresolved `[[brand tokens]]`
+and leaked PHP source. Run it after the deploy and cache purge. It is what
+caught a page that had been serving its own source code since v7.3.0, and it
+takes about a minute — do it before spending seven on the manual list below.
+
+---
 Run this checklist on the **local Moodle** (http://localhost:8080) **after** the rsync deploy + cache purge but **before** committing the version bump. It targets the bug classes that have actually shipped to production this year — buttons silently broken, JS-injected DOM misbehaving, AJAX silently failing, conditional UI sections drifting out of sync with feature flags. Static checks (PHPUnit, validators, jailbreak, mustache lint) cannot catch any of these.
 
 Total run time: 5 to 7 minutes for the critical path. The "extended" section adds another 5 minutes when feature areas have changed.
@@ -120,7 +155,7 @@ Each item is **action → expected outcome**. If the outcome differs in any way,
 ### 7. Help panel matches feature flags
 
 - Open the drawer → click the help / question-mark icon (if present).
-- Voice section is shown only if the realtime button is shown in the header. Same conditional rule for analytics, attachments, study reminders.
+- Voice section is shown only if the realtime button is shown in the header. Same conditional rule for analytics and study reminders. (Chat attachments were removed in v7.3.1.)
 - No help section references a feature whose corresponding header button is hidden.
 
 ### 8. Privacy notice link

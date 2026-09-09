@@ -292,6 +292,36 @@ Three standalone admin pages were added under the SOLA admin tree. All three req
 | Comparison providers list | Per-provider model + temperature override used by the LLM picker and the cost rankings. |
 | Voice provider registry | Active provider chosen separately for Realtime, TTS, and STT (was a single field pre-v3.9.5). |
 
+## Which spend cap applies (v7.3.1)
+
+**The most specific cap that is set wins.** Caps do not stack, and they are not
+combined by taking the lowest. The first one found in this order is the cap that
+applies, and it replaces the others entirely:
+
+| Order | Cap | Scope | Set in |
+|------:|-----|-------|--------|
+| 1 | Per-course cap | One course | Course settings → *Monthly spend cap for this course* |
+| 2 | Per-capability cap | Site-wide, one capability (chat / voice / rag / analytics) | `spend_cap_chat`, `spend_cap_voice`, `spend_cap_rag`, `spend_cap_analytics` |
+| 3 | Per-course default | Site-wide, applied to every course with no cap of its own | `spend_cap_per_course_default` |
+| 4 | Site cap | The whole installation | `spend_cap_site` |
+
+The rule exists so the setting is predictable: the number you type on a course is
+the number that applies to that course. You do not have to reason about whether a
+site-wide figure is silently overriding it.
+
+An unset cap reads as 0, and 0 means unlimited — so an unset cap is skipped rather
+than treated as "cap everything at zero".
+
+Two things this corrects, both shipped in v7.3.1:
+
+- **Per-course caps did nothing at all before this release.** The guard read the
+  value from a config array that never contained it, and there was no database
+  column to store it and no field to set it. Every course silently fell through to
+  the site-wide default. If you set per-course caps on an earlier version, they were
+  not being enforced — check them after upgrading, because now they will be.
+- **A site-wide capability cap used to beat an explicit per-course cap**, which is
+  the least specific setting winning over the most specific.
+
 ## RAG spend cap enforcement (v6.9.5)
 
 The RAG cap (`spend_cap_rag`, falling through to `spend_cap_site` when unset) now enforces rather than only reporting. Two things stop when the cap is exceeded:

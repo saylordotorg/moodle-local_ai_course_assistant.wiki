@@ -298,6 +298,44 @@ Student responses to usability testing tasks with session context.
 | session_minutes | INT | Session length in minutes |
 | timecreated | BIGINT | Submission timestamp |
 
+### Model registry (`_models`) — v7.4.0
+
+The per-model pricing and capability overlay. Resolution is three-layered:
+the committed baseline in `token_cost_manager`, then the legacy
+`rate_card_overrides` config blob, then this table, which wins. `provenance_for()`
+reports which layer supplied a given price.
+
+| Column | Type | Notes |
+|---|---|---|
+| `modelkey` | char(100) | Lowercase model name or prefix. UNIQUE |
+| `provider` | char(50) | Nullable; informational |
+| `capability` | char(32) | chat, embedding, rerank, tts, stt, vision, judge. Free text, not enforced |
+| `input_rate` / `output_rate` | number(12,6) | USD per 1M tokens. NULL means unknown, which is not the same as free |
+| `context_tokens` | int | Nullable |
+| `status` | char(20) | active, deprecated, candidate |
+| `source` | char(20) | manual, upstream, drift, bundle. Load-bearing: `upsert()` refuses to let a feed overwrite a row whose source is `manual`, so an automated price can never clobber a human correction |
+| `addedby` / `timemodified` | int | Provenance, shown in the admin UI |
+
+### Pricing sources (`_pricesrc`) — v7.4.0
+
+Admin-editable vendor feeds, so adding a source needs no code. `format` selects
+the parser — `litellm`, `openrouter`, `json_generic` (dot-paths supplied in
+`spec`), or `html_regex` — and `lastfetch`/`laststatus`/`lastmessage` record the
+outcome loudly, because a silently-empty parse is indistinguishable from "no
+price change" otherwise.
+
+### Benchmarks (`_bench`) — v7.4.0
+
+One row per model × SOLA function × harness run. Carries `quality_raw`,
+`quality_max` and `quality_score` (raw/max, so metrics with different scales are
+comparable), plus `cost_cents_per_call` and P50/P95 latency.
+
+Two columns exist specifically to stop dishonest comparisons: `quality_n` (how
+many items actually scored, so a 3-prompt run cannot outrank a 50-prompt one)
+and `plugin_release` (prompts change between releases, so a score is only
+comparable within one). `fixture_set` and `fixture_n` record what it was
+measured on, which is what the SMOKE / DECISION-GRADE stamp reads.
+
 ## Other tables
 
 The 18 tables below are part of the same schema but are not broken out column by column on this page. See `db/install.xml` for their fields.
