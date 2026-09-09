@@ -1,8 +1,42 @@
 # Changelog
 
-## v7.4.3 (9 September 2026): the help panel follows the language switch
+## v7.4.3 (9 September 2026): two reported UI bugs
 
-One reported bug. Switching language inside the widget left the help panel in
+Both came in from staging, both were reproducible once the mechanism was
+understood, and neither touches the database.
+
+### The Stop button clipped the learner's own question
+
+Reported with a screenshot: after sending a question, the question bubble was
+cut off at the bottom of the message area, which read as the Stop button
+covering it. The send path explains it exactly:
+
+    addUserMsg(text)        appends the question bubble
+    UI.showTyping(true)     reveals the dots, then scrollToBottom(true)
+    UI.showStopButton(...)  reveals the Stop pill -- and never re-pinned
+
+The stop slot and the typing indicator sit **outside** the scrollable messages
+area (`flex-shrink: 0`), so revealing them shrinks that area. The scroll was
+pinned to the bottom and then ~50px of height was taken out from under it,
+leaving the learner's own question exactly that far below the fold. Nothing
+overlapped anything -- which is why four attempts to reproduce it by resizing
+the drawer found nothing, and why reading the composer CSS for `position:
+absolute` was looking in the wrong place.
+
+`showStopButton` now reads `isNearBottom()` **before** the reveal and re-pins
+only if the learner was already following along, so it never yanks someone who
+scrolled up to re-read history. `isNearBottom()` is extracted from
+`scrollToBottom()` rather than duplicating the 100px threshold.
+
+The guard asserts the **order** -- a scroll call *after* the reveal -- not
+merely that a scroll call exists. Testing for presence alone would have passed
+on the broken code, since the function already sat two lines from one. Watched
+failing against the pre-fix `ui.js` planted in the deploy copy, never in the
+tracked tree.
+
+### The help panel froze in the page language
+
+Switching language inside the widget left the help panel in
 the page language while everything around it switched.
 
 The widget retranslates itself client-side: elements are tagged with
