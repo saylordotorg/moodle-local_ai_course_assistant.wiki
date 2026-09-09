@@ -1,5 +1,50 @@
 # Changelog
 
+## v7.4.3 (9 September 2026): the help panel follows the language switch
+
+One reported bug. Switching language inside the widget left the help panel in
+the page language while everything around it switched.
+
+The widget retranslates itself client-side: elements are tagged with
+`data-i18n-*` and rewritten from a bundled table. v7.3.5 moved the help panel
+out of hardcoded English into lang strings, but rendered them server-side --
+partly through `{{#str}}`, partly pre-rendered for the strings carrying a brand
+name. Neither updates without a page reload, and the panel carried no tags, so
+the retranslation pass never touched it. Before v7.3.5 the panel was
+permanently English; after, it was correct in the page language and frozen
+there.
+
+**Fetching the strings cannot work, which is the interesting part.** Moodle's
+`PARAM_LANG` rejects any language whose pack is not installed, and these sites
+install only `en` and `en_us` -- verified on staging, where `core_get_strings`
+with `lang: 'es'` returns *"Invalid parameter value detected"*. That is the
+deeper reason the bundled table exists at all: the widget's 46-language support
+is delivered entirely client-side, independent of installed language packs.
+
+So the translations travel in the bundle, but they are **generated** from the
+plugin's own lang files rather than hand-written -- all 19 keys across 45
+languages already existed in `lang/`. `scripts/build_help_i18n.php` emits
+`amd/src/i18n_help.js` from them, so it stays in step automatically.
+
+That module is ~108KB, so `chat.js` requires it **lazily** -- on a language
+switch, or the first time Help is opened. A page load that does neither pays
+nothing. This is why it is not folded into `i18n_strings.js`: 19 paragraphs
+across 45 languages would have added ~57KB to a file that loads on every course
+page, to serve a panel most learners never open.
+
+Two defects found while building it, both mine and both caught before shipping:
+the generator keyed the table by lang directory, stranding `zh_cn` and `pt_br`
+because the runtime lookup truncates to two characters; and the two-part voice
+paragraph was initially left untagged, which would have frozen one paragraph
+whenever the voice tab was enabled.
+
+`tests/help_i18n_bundle_test.php` guards the real hazard of a generated file --
+going stale. Editing a `help:` string without regenerating would show every
+non-English learner the old text while English showed the new one. Watched
+failing on a planted edit before being trusted.
+
+Suite: 1,508 tests. Validators 36/36. Page smoke 35/35.
+
 ## v7.4.1 (9 September 2026): one learner-facing string, and a correct zip
 
 A patch on v7.4.0 with no schema change and no behaviour change beyond one
