@@ -42,6 +42,7 @@ Individual messages within conversations, plus the plugin's spend and routing te
 | cmid | BIGINT | Course module ID the student was viewing (section context for by-unit analytics) |
 | rag_latency_ms | INT | v5.4.6: wall-clock time the `rag_retriever::retrieve` call took this turn (null when RAG was off or unused) |
 | cached_tokens | INT | v6.1.0: prompt tokens served from the provider's prompt cache (null when the provider reported nothing) |
+| reasoning_tokens | INT | v7.4.2: per-call reasoning ("thinking") tokens, stored exactly as the provider reports them and NEVER folded into completion_tokens -- OpenAI already includes them there and Gemini's compatibility shim does not, so folding would double-count one provider while still undercounting the other. Null on every pre-v7.4.2 row, which is honest rather than back-filled with a guess. |
 | timecreated | BIGINT | Creation timestamp |
 
 Indexes: `conversationid_timecreated`, `provider`, `courseid_interaction_type`, `courseid_cmid`, `role_timecreated`, `courseid_role_timecreated`.
