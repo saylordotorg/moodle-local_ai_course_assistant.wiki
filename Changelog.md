@@ -1,5 +1,121 @@
 # Changelog
 
+## v7.4.3 (9 September 2026): Soapbox on the course page, and two silent failures made loud
+
+### Soapbox assignments can sit in a course section
+
+Soapbox was reachable only from the course secondary navigation, so it lived in
+the "More" menu rather than beside the work it belongs with.
+
+It is now placed as a core **`mod_url` activity** pointing at
+`soapbox_present.php`, not as a bespoke rendering. That is not a shortcut -- a
+local plugin genuinely **cannot** render into a course section. Moodle 4.5's only
+output hooks append to the footer or below the entire main region, so a
+self-rendered card could never sit between activities, could not be dragged, and
+would carry no availability or completion. A url activity is first-class, so it
+survives backup, restore, import and duplication with no extra code, and the
+teacher places it with the controls they already use.
+
+Three decisions each have a trap behind them:
+
+- **The stored URL is root-relative.** Local plugins cannot register a backup
+  link encoder (`encode_content_links()` exists only on the course, activity and
+  block tasks), so an absolute URL would carry the origin site's `wwwroot` into
+  every cross-site restore.
+- **`DISPLAY_OPEN`, explicitly.** Not `EMBED`: `lib/resourcelib.php` renders an
+  `<iframe>` with no `allow="camera; microphone"`, so Permissions Policy would
+  block `getUserMedia` and **recording would fail silently inside the frame**.
+  Not `AUTO`: `url_get_final_display_type()` recognises an internal link only by
+  matching `$CFG->wwwroot`, which a root-relative URL never satisfies, so it
+  would fall through to the download heuristics.
+- **No cmid column.** The link is derived by matching `{url}.externalurl`, which
+  self-heals when a teacher deletes the activity where a stored id goes stale.
+  No schema change at all.
+
+The restore remap is the part that would have gone unnoticed: the url module
+restores `externalurl` verbatim, so duplicating a course left the copy pointing
+at the **original** course's assignment. It opens, it looks correct, and every
+recording lands against the wrong course. Where no mapping exists -- import and
+merge restores never carry Soapbox rows -- the row is deliberately left alone,
+because a stale-but-honest link beats a rewritten link into an unrelated
+assignment.
+
+`soapbox_present.php` also stopped throwing at learners. `mod_url` enforces
+neither `:use` nor the Soapbox feature flag, so a hidden assignment or a disabled
+feature went from "impossible unless the link was hand-edited" to an ordinary
+mis-click. Both now render a notice with a way back, and a hidden assignment
+stays visible to anyone who can manage the course so a teacher can preview it.
+
+All 7 new strings were translated into all 45 locales in the same commit.
+
+### A restored course could point at a model that does not exist (#219)
+
+Staging course 1320 carried `model = SOLA-BACKUP-TEST-MODEL` and a
+`BACKUP_TEST_MARKER` system prompt -- fixture config from a backup/restore test,
+restored verbatim. No provider has that model, so every chat turn in the course
+was rejected. Course 1319, which worked, had every field empty.
+
+`process_aica_course_config()` imported `provider` / `model` / `temperature` from
+the **originating** site with no validation. A model name only means something on
+a site that can serve it, so an unknown one is now cleared and logged at
+`backup::LOG_WARNING`. Clearing beats preserving: an empty model falls back to
+the site default and the course works, where a foreign model name is a course
+silently broken for every learner in it. The teacher's own system prompt is left
+alone -- only the routing fields are touched.
+
+**Why it took a manual config comparison to find.** `http_post_stream()` threw
+away the response body on any status >= 400 and then called
+`check_http_error($httpcode, '')` with a hard-coded empty string. *Every*
+streaming provider error rendered as `[HTTP 400: ]` with nothing after the colon,
+whatever the vendor actually said. The body is now captured into a bounded 2KB
+buffer, redacted, and passed through; the write callback still returns the full
+length so the transient retry stays safe.
+
+### A byte-wise prompt cut was splitting characters
+
+`truncate_content()` cut with `substr()`. On any multibyte character straddling
+the budget that leaves invalid UTF-8, with two consequences that each presented
+as something else:
+
+1. `json_encode()` returns **false** on invalid UTF-8. Returned unchecked from a
+   method declared `: string`, PHP coerces that to `''` -- so the provider
+   received an **empty request body** and answered with a bare 400 naming
+   nothing. This is the mechanism #219 was first misattributed to.
+2. The fence bookkeeping directly below uses a `/u` regex, which **also** returns
+   false on invalid UTF-8. So a split character meant the closing
+   `[[/UNTRUSTED]]` marker was never re-added, and everything after it in the
+   prompt -- persona, house style, the safety block -- read as if it sat inside
+   the untrusted region. That is a prompt-injection surface, and it is the more
+   serious of the two.
+
+Now uses `core_text::str_max_bytes()` (mb_strcut), which is byte-budgeted and
+boundary-safe, rather than hand-rolling it. Behind that,
+`base_provider::encode_payload()` guards both outbound encoders: it **names the
+offending field** in a developer notice, then repairs with
+`JSON_INVALID_UTF8_SUBSTITUTE`, throwing only if that also fails. The log line is
+the point -- substituting silently would have hidden the builder bug permanently,
+and the test asserts the notice fires. `audit_logger` encoded unchecked too, so
+the details column went empty exactly when something had gone wrong.
+
+### Soapbox storage can be tested before a learner finds out
+
+There was no way to learn whether Soapbox's S3 credentials worked short of
+having a learner record a speech and lose it -- the settings page shows a key is
+present, which is not the same as the key being valid, the bucket existing, or
+the IAM policy granting the four operations Soapbox needs. A second button on the
+self-test page now round-trips a small object under a `__selftest/` prefix: PUT,
+HEAD, GET with a byte comparison, DELETE, then a re-check that it is gone. Each
+step reports separately, because which one fails is the diagnosis.
+
+### Notes on the guards
+
+Two of the UTF-8 tests were watched failing against the raw byte cut. The fence
+test needed a budget computed to land inside a 3-byte character -- an arbitrary
+offset does not reliably split anything, and the first version passed against the
+very defect it exists to catch.
+
+Suite: 1,528 tests / 0 failures. Validators 36/36.
+
 ## v7.4.2 (9 September 2026): the spend dashboard stops reading a floor, plus three fixes found while shipping it
 
 Originally cut as the AI Spend reporting fix. Re-cut the same evening to carry
