@@ -1,5 +1,81 @@
 # Changelog
 
+## v7.4.7 (14 September 2026): protocol tokens stop reaching learners, and 82 "translated" strings finally are
+
+### The assistant stopped leaking its own control markers
+
+The system prompt emits protocol markers that `chat.js` strips before rendering.
+Some were reaching the transcript anyway. Stripping now also happens server-side,
+so a marker cannot survive a client that missed it -- the client-side strip was
+the only line of defence, and a single path around it put internal syntax in
+front of a learner.
+
+The course map is also kept whole. Under a tight prompt budget the structure
+block could be cut mid-way, handing the model a half-described course.
+
+### 82 strings were present in every locale and still English
+
+This is the failure the new gate exists to name. All 82 keys **existed** in all
+45 locale files -- so every completeness check passed, and "46/46 locales, zero
+missing keys" was true -- while the value in each was the English text. The UI
+rendered English in every language.
+
+They are now translated, scoped to what a non-admin reads: the course settings
+page and instructor dashboard (`:manage` / `:viewanalytics`), and essay feedback
+and the Python sandbox (`:use`).
+
+Each locale was translated against its own existing file so register and
+terminology match what already ships, then reviewed against its shipped
+siblings. That review produced 474 corrections, mostly terminology that had
+diverged from an already-translated twin. One was a genuine cross-consumer bug:
+`quizsettings:colquiz` is a column header in `course_settings.php` **and** a
+spend-category label in `token_analytics.php`, so an over-specific rendering is
+wrong at the second site.
+
+The ~250 admin-only strings behind `moodle/site:config` are deliberately **not**
+translated. That copy is dense operational text whose English an operator is
+already following in the runbooks; translating it would drift against those docs
+for the smallest, most English-fluent audience.
+
+### Two gates now guard this, and both were proven to bite
+
+`lang_completeness_test` previously asked only whether a key existed in each
+locale. It now also asks whether every locale holds the English value. Reverting
+one key across all 45 locales fails with `(English in all 45 locales)`.
+
+`i18n_translation_drift_test` fails when a key on its debt list *becomes*
+translated, so the fixture only shrinks -- 370 to 324 here. Both probes ran
+against a disposable copy, never the tracked tree.
+
+### An unknown objectives import source is rejected, not inserted
+
+`objs.source` is `char(20) NOT NULL` and was the only field in
+`objective_manager::create()` without a length clamp -- every neighbour got a
+`substr()`. An over-long posted value was therefore a DB error
+(`Data too long for column 'source'`), not a truncation; a short unknown one
+inserted fine and rendered as a missing-string placeholder.
+
+`objective_manager::SOURCES` is now the single list, the page validates against
+it, and `create()` clamps. Admin-only and sesskey-gated, so severity is low. The
+drift test reads the candidate list out of `detect_best_source()` by reflection
+rather than restating it, so adding a candidate without allowing it fails.
+
+### local_outcomemap bridge: audited, unchanged
+
+The absent-plugin path has four independent guards -- a string-constant
+`class_exists`, an early return, a `catch (\Throwable)` around the whole fetch,
+and a second catch in `detect_best_source()`. It cannot fatal on a site without
+the companion plugin, and that is the path CI exercises.
+
+Two gaps are recorded rather than fixed: the **present-plugin** mapping path has
+no coverage (every test skips when the plugin is installed), and re-importing
+duplicates rows because nothing looks up `external_ref` -- despite that field
+carrying the outcome *version* uuid, so an upstream edit doubles rows instead of
+superseding them.
+
+> Changelog note: entries for v7.4.4, v7.4.5 and v7.4.6 were never added here.
+> Their release notes live in `.drafts/` and on the GitHub releases page.
+
 ## v7.4.3 (9 September 2026): Soapbox on the course page, and two silent failures made loud
 
 ### Soapbox assignments can sit in a course section
