@@ -1,5 +1,72 @@
 # Changelog
 
+## v7.4.9 (17 September 2026): retrieval stops re-reading the whole index on every question
+
+### The scan was never the expensive part
+
+Every question re-read and re-decoded the entire course vector index from the
+database, because the only cache was a PHP static that lived for one page load.
+Measured on the dev fleet over a 2,020-chunk course at 2048 dimensions:
+
+    scoring every vector          71 ms
+    reading them out of MySQL   4,382 ms
+    decoding them                 227 ms
+
+So the brute-force cosine comparison that a vector database would replace costs
+71 ms, and the fetch it does not replace costs sixty times that. The index is now
+cached across requests and warm retrieval on that course goes from about
+4,609 ms to about 217 ms.
+
+The shape of the fix is set by a second measurement. Caching the DECODED float
+arrays -- the obvious approach -- costs 3,580 ms to serialize and 117 MB, which
+is slower than the database read it was meant to avoid. The packed bytes,
+concatenated into one binary string, serialize in 6 ms at 16 MB. The code caches
+bytes and decodes on read for that reason and no other.
+
+### A reindex on one web server was invisible to the others
+
+Because the old cache was per-process, reindexing a course on one node left every
+other node scoring against vectors that no longer existed until its PHP worker
+recycled. Invalidation now runs through a per-course generation counter held in
+`config_plugins`, which every node reads and which survives a cache purge.
+
+It is deliberately not held in a cache. A cached counter expires on the same
+clock as the entries it guards and is written first, so it expires first -- and
+once it is gone the next flush restarts low and revives a still-live pre-reindex
+index. Clock-derived values narrow that window; only durable storage closes it.
+
+### Three write paths never invalidated anything
+
+Deleting a course, re-indexing the site FAQ, and the `embedding_bin` backfill CLI
+all changed chunks without flushing. Harmless while the cache lasted one request.
+With a persistent cache, and because Moodle reuses course ids, a new course
+landing on a deleted one's id would have retrieved the deleted course's content.
+
+### The Soapbox storage self-test reported a working bucket as broken
+
+Two independent bugs, each sufficient on its own. `curl::put()` streams its body
+from a file on disk and returns without issuing any request when handed an inline
+string, so the upload came back as HTTP 0 -- indistinguishable from a network
+failure, which is what made it hard to read. And the probe wrote to a path
+outside the configured recording prefix, so a bucket policy correctly scoped to
+that prefix returned 403. It now stages the body in the per-request temp
+directory and probes inside the recording prefix.
+
+### A reviewer gate that could not fail
+
+`claude-review` had reported success while reviewing nothing six times, and on
+one of those a real defect was found by an agent, lost when the job exited, and
+reached `main`. The cause was never permissions, which is what the previous three
+diagnoses assumed: `/code-review` launches its reviewers as background agents and
+the session was ending while they still ran. The job now fails when agents are
+abandoned, and the session is told not to finish while they are working.
+
+Denials are reported but do not fail the job. The allowlist refuses `php`, `npm`
+and `make` on purpose, because a pull_request run checks out an untrusted head,
+so a sandboxed reviewer hits denials in normal operation. The first version of
+the gate failed a genuinely complete review over a denied `php -l`, which is the
+cry-wolf behaviour the gate exists to avoid.
+
 ## v7.4.7 (14 September 2026): protocol tokens stop reaching learners, and 82 "translated" strings finally are
 
 ### The assistant stopped leaking its own control markers
