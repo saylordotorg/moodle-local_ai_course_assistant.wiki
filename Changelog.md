@@ -18,18 +18,37 @@ Five deliberate choices, all of which someone will otherwise try to "fix":
 
 - A per-course value **replaces** the site list rather than adding to it, because
   "this course must not see the orientation material" has to be expressible.
-- Hidden courses are dropped. Retrieval is not a route around course visibility,
-  and Learn's obvious orientation candidate is hidden today.
+- Hidden courses are dropped, and the per-course field is gated on
+  `moodle/site:config`. Both because `visible = 1` means "listed in the
+  catalogue", not "this learner may read it": retrieval takes a course id and
+  never checks enrolment, so without the capability gate an editing teacher
+  could have pointed their course at any visible course on the site and had its
+  text injected for every learner in theirs. Activities are also indexed as the
+  administrator who reindexed them saw them, so the help text no longer claims
+  this "cannot be used to surface material a learner is not meant to see" -- it
+  says to list only courses whose whole content suits the audience.
 - SITEID is dropped; the FAQ clause already reaches those chunks.
 - Capped at five, because every listed course is loaded and scored on every
   retrieval.
-- The list is part of the packed-index cache key, so changing the setting takes
-  effect immediately instead of when the generation counter happens to bump.
+- Every course in scope contributes both its id and its generation counter to
+  the packed-index cache key. The id alone covers a change to the setting; the
+  counter covers a change to the listed course's CONTENT, which is the case an
+  administrator actually hits. Without it, editing the orientation course and
+  reindexing bumps a counter no host course reads, and ninety courses keep
+  scoring the pre-edit chunks for up to 24 hours -- new text unreachable, and
+  deleted chunk ids still occupying top-k slots.
 
 Ids are per site: the same orientation course is 16 on Degrees and 506 on Learn.
 A citation into a supplemental course links to that course, because `sse.php`
-now builds its modules map across the same scope, with `uservisible` still the
-access check.
+adds the retrieved cmids to its modules map -- only the retrieved ones, because
+`uservisible` is not an enrolment check and emitting the full map would publish
+another course's activity names and URLs to learners not enrolled in it.
+
+Parent-document expansion (`rag_return_scope` set to `window` or `page`) was
+widened to the same scope. `course_modules.id` is a site-wide sequence, so a hit
+from a supplemental course could never match the old `courseid = :cid` predicate:
+its sibling set came back empty and the chunk was returned unexpanded, silently,
+for exactly the cross-course content this feature exists to surface.
 
 ### Course-module ids were reaching learners as prose
 
@@ -40,9 +59,17 @@ enumerate activities by name, it was closer to every reply.
 
 `protocol_markers::strip_activity_ids()` is the enforcement: applied to the live
 stream and again to the stored copy that the teacher-facing transcript CSV reads.
-The patterns require a complete, digit-bearing form, so "(ideas are in Unit 2)"
-and "bring a photo id" survive, and a `[SOURCE:activity:20057]` marker keeps its
-id — that is the one place an id belongs. The stream filter's carry buffer went
+A `[SOURCE:activity:20057]` marker keeps its id, which is the one place an id
+belongs.
+
+The patterns are narrower than the obvious ones, and the review of this release
+is why. The first draft made the `activity`/`module` prefix, the separator and
+the `c` of `cmid` all optional, so the minimum accepted form was a parenthesis,
+"id" or "mid", and digits. That deletes the operative clause out of prose any
+database course produces: "WHERE (id = 5)", "the URL ends with (id=2)",
+"Sample (ID 4)", "the recession (mid 2020)" — all four gone from the answer with
+no trace. Unprefixed, a colon is now required and is the only accepted
+separator; the three shapes measured in production all use one. The stream filter's carry buffer went
 from 24 to 64 bytes so an annotation split across a chunk boundary still
 reassembles.
 

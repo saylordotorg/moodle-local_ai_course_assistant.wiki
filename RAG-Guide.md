@@ -58,10 +58,19 @@ Five things about it are deliberate:
 - **A per-course value replaces the site list, it does not add to it.** Additive
   would make "this course must NOT see the orientation material" inexpressible,
   and opting one course out is the likelier need. Enter the full set.
-- **Hidden courses are dropped.** Retrieval must not become a route around course
-  visibility. This is live rather than theoretical: Learn's obvious orientation
-  candidate ("MBA Student Resource Center", id 506) is hidden today, so naming it
-  would do nothing.
+- **Hidden courses are dropped, and that is a weaker guarantee than it sounds.**
+  `visible = 1` means "listed in the catalogue", not "this learner may read it" --
+  a visible course's content is normally behind enrolment, and retrieval takes a
+  course id without checking enrolment, `can_access_course()` or
+  `moodle/course:view`. Activities are also indexed as the administrator who ran
+  the reindex saw them, so a hidden page inside a listed course has already been
+  chunked and can be quoted back even though no link to it is shown. Two
+  consequences: **only list courses whose whole content suits the audience**, and
+  the per-course field is gated on `moodle/site:config` so a course-level actor
+  cannot point retrieval at a course they have not curated. (The course-level
+  filter is still live rather than theoretical: Learn's obvious orientation
+  candidate, "MBA Student Resource Center" id 506, is hidden today, so naming it
+  would do nothing.)
 - **SITEID is dropped.** The FAQ clause already reaches those chunks; listing it
   would score them twice.
 - **Capped at five.** Every listed course is loaded and scored on every
@@ -77,9 +86,12 @@ Center", visible, 6 chunks), 506 on Learn (hidden). Check the id on the site you
 are configuring; there is no global constant that could be right for both.
 
 A citation into a supplemental course links to that course's activity, because
-`sse.php` builds its modules map across the same scope. `uservisible` is still
-the access check, so a learner who cannot see the activity gets no link rather
-than one that bounces them.
+`sse.php` adds the retrieved cmids to its modules map. Only the cmids this turn
+actually retrieved are added, not the whole module list: `uservisible` is not an
+enrolment check (for page, url, book, folder and resource its `:view` capability
+carries the `user` archetype and resolves true for any logged-in user), so
+emitting the full map would publish another course's activity names and URLs to
+learners who are not in it.
 
 
 ## When to enable RAG
