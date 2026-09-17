@@ -1,5 +1,109 @@
 # Changelog
 
+## v7.5.0 (17 September 2026): a course can answer from another course, and three things a learner sees stop being wrong
+
+### A learner asks how exams work and the answer is in a different course
+
+Retrieval was scoped to one course plus the site FAQ. On Degrees the Student
+Resource Center is indexed, visible and was still unreachable from anywhere
+else, so a learner in MBA603 asking about exam policy got nothing.
+
+`supplemental_courses` (site-wide, plus a per-course override) names courses whose
+indexed chunks retrieval may also score. It is one `IN` clause, not a second
+query, and nothing extra is embedded: a supplemental course is an ordinary course
+`content_indexer` has already chunked, so pointing ninety courses at one
+orientation course costs nothing and stays in step when that course is reindexed.
+
+Five deliberate choices, all of which someone will otherwise try to "fix":
+
+- A per-course value **replaces** the site list rather than adding to it, because
+  "this course must not see the orientation material" has to be expressible.
+- Hidden courses are dropped. Retrieval is not a route around course visibility,
+  and Learn's obvious orientation candidate is hidden today.
+- SITEID is dropped; the FAQ clause already reaches those chunks.
+- Capped at five, because every listed course is loaded and scored on every
+  retrieval.
+- The list is part of the packed-index cache key, so changing the setting takes
+  effect immediately instead of when the generation counter happens to bump.
+
+Ids are per site: the same orientation course is 16 on Degrees and 506 on Learn.
+A citation into a supplemental course links to that course, because `sse.php`
+now builds its modules map across the same scope, with `uservisible` still the
+access check.
+
+### Course-module ids were reaching learners as prose
+
+Replies read "Watch the Unit 1 Introduction Video (id:20057)". The system prompt
+has forbidden that since v7.0; 12.2% of Learn replies (2,112/17,265) and 8.0% of
+Degrees replies (151/1,878) did it anyway, and on study-plan questions, which
+enumerate activities by name, it was closer to every reply.
+
+`protocol_markers::strip_activity_ids()` is the enforcement: applied to the live
+stream and again to the stored copy that the teacher-facing transcript CSV reads.
+The patterns require a complete, digit-bearing form, so "(ideas are in Unit 2)"
+and "bring a photo id" survive, and a `[SOURCE:activity:20057]` marker keeps its
+id — that is the one place an id belongs. The stream filter's carry buffer went
+from 24 to 64 bytes so an annotation split across a chunk boundary still
+reassembles.
+
+### Starter chips and source pills stayed English in every language
+
+Every built-in starter's name and help text was a literal English string inside
+`starter_manager::get_defaults()`, so the completeness test could not see them and
+a learner on a Spanish site read Spanish everywhere in the drawer except the
+chips. The source pill under each answer was built from a hardcoded map and read
+"From: Course Materials" in all 46 languages.
+
+- 14 starter keys and 4 source-pill keys, translated into all 45 non-English
+  locales, plus 7 supplemental-course settings keys. Roughly 1,100 new strings.
+- `focus-next` had no `STARTER_LABELS` entry, so it was the one chip that never
+  followed an in-drawer language switch. It has one now, and carries
+  `data-personalized` when mastery rendered the learner's weakest objective into
+  it, so the generic translation does not overwrite the personalized label.
+
+There is a trap in how this was stored. `save_global_starters()` persists whatever
+the admin form posted, and that form renders built-ins in the admin's own
+language, so the first Save froze the built-ins into that language for the whole
+site. Sites are already in that state, so the repair happens at read time and
+only when the stored text still matches the English built-in, which leaves an
+admin's own wording alone.
+
+### Source links were missing from every Degrees chat
+
+Not a rendering bug. Measured on 24 paired prompts: **75% of replies carried a
+`[SOURCE:]` tag with no retrieved chunks in context, 13% with them** (Fisher
+exact, p = 2.6e-5). RAG suppresses source attribution, and every Degrees course
+runs with RAG on. The `[[c:N]]` bullet reads as an alternative citation
+mechanism, so the model cites a passage and treats the grounding as declared.
+
+A second measurement decided the shape of the fix. Tapping the live SSE stream
+on a Degrees course page: retrieval returned three chunks, the top one resolving
+to a real module, and the reply carried **neither** `[SOURCE:]` nor a single
+`[[c:N]]`. The model is not choosing one marker over the other — it skips
+attribution altogether once retrieved content is present. The obvious fallback,
+"read the citation the answer gave and link to it", would therefore not have
+fired at all.
+
+So, three tiers:
+
+- The model's `[SOURCE:]` marker, when it emits one. The prompt now says
+  outright that the two markers are complementary and that a reply carrying
+  `[[c:N]]` with no `[SOURCE:]` is incomplete.
+- A cited `[[c:N]]`, which resolves to that chunk's activity exactly.
+- Otherwise, when retrieval fed the answer and the model named nothing, a
+  **course-level** pill. That is the weaker claim on purpose: what is certainly
+  true is "grounded in this course's material", and what is not known is which
+  page. Naming an activity from the top-scoring chunk would read as precision
+  the data does not support, and would point at the wrong page whenever the
+  model answered from general knowledge instead.
+
+### Documentation corrected
+
+`Internationalization.md` claimed `lang/en` held 1,519 keys and that
+`KNOWN_UNTRANSLATED` was empty. It holds 2,824 and the list holds 383 admin-only
+diagnostic keys, and had for three releases.
+
+
 ## v7.4.9 (17 September 2026): retrieval stops re-reading the whole index on every question
 
 ### The scan was never the expensive part

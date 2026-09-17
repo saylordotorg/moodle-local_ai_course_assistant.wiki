@@ -39,6 +39,49 @@ A chat turn with RAG looks like the above PLUS:
 
 The wall-clock cost of step 2 is recorded per assistant message in the `rag_latency_ms` column (v5.4.6+). The dollar cost is the embedding-API call for the query (~$0.00001 per turn) plus a one-time indexing cost per course.
 
+## Supplemental courses (v7.5.0)
+
+Step 2 above says "all chunks belonging to the active course". That scope is the
+reason a real question went unanswered: a learner in MBA603 asks how exams work,
+the answer is in the Student Resource Center, and the Resource Center is a
+different course. It was indexed, it was visible, and it was unreachable.
+
+`supplemental_courses` (site-wide) and the per-course override name courses whose
+chunks retrieval may also score. It is one `IN` clause, not a second query, and
+nothing extra is embedded -- a supplemental course is an ordinary course that
+`content_indexer` has already chunked, so pointing ninety courses at the same
+orientation course costs nothing and stays in step automatically when that course
+is reindexed.
+
+Five things about it are deliberate:
+
+- **A per-course value replaces the site list, it does not add to it.** Additive
+  would make "this course must NOT see the orientation material" inexpressible,
+  and opting one course out is the likelier need. Enter the full set.
+- **Hidden courses are dropped.** Retrieval must not become a route around course
+  visibility. This is live rather than theoretical: Learn's obvious orientation
+  candidate ("MBA Student Resource Center", id 506) is hidden today, so naming it
+  would do nothing.
+- **SITEID is dropped.** The FAQ clause already reaches those chunks; listing it
+  would score them twice.
+- **Capped at five.** Every listed course is loaded and scored on every
+  retrieval, so the cap bounds both memory and the dilution of the course's own
+  material.
+- **The list is part of the packed-index cache key.** Without that, changing the
+  setting would keep serving an index built under the old scope until the
+  generation counter happened to bump.
+
+Ids are per site. Learn and Degrees are separate Moodle instances, so the same
+orientation course has a different id on each -- 16 on Degrees ("Student Resource
+Center", visible, 6 chunks), 506 on Learn (hidden). Check the id on the site you
+are configuring; there is no global constant that could be right for both.
+
+A citation into a supplemental course links to that course's activity, because
+`sse.php` builds its modules map across the same scope. `uservisible` is still
+the access check, so a learner who cannot see the activity gets no link rather
+than one that bounces them.
+
+
 ## When to enable RAG
 
 | Signal | Reason |

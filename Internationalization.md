@@ -32,7 +32,7 @@ Language files are in `lang/` with Moodle's standard string system. One director
 | ko | Korean | | zh_cn | Chinese (Simplified) |
 | ms | Malay | | zu | Zulu |
 
-`lang/en/local_ai_course_assistant.php` currently defines 1,519 keys, and every one of the 45 non-English locales defines all 1,519.
+`lang/en/local_ai_course_assistant.php` defines **2,824** keys as of v7.5.0. Every one of the 45 non-English locales carries **2,441** of them; the remaining **383** are admin-only diagnostic strings staged in `KNOWN_UNTRANSLATED` (see below) and fall back to English. Do not trust a number written in this file over a count taken from the tree — the figure here was 1,519 for three releases after it stopped being true.
 
 ## Voice and starter layers
 
@@ -42,7 +42,7 @@ STT and TTS support the same 46 languages via the `SUPPORTED_LANGS` mapping in `
 |-------|----------|---------|
 | UI lang files | `lang/*/local_ai_course_assistant.php` | 46 (en + 45) |
 | `SUPPORTED_LANGS` | `amd/src/speech.js` | 46 including `en`; BCP 47 mappings for the Web Speech API |
-| `STARTER_LABELS` | `amd/src/speech.js` | 45, no `en` entry |
+| `STARTER_LABELS` | `amd/src/speech.js` | 45, no `en` entry; 12 starters each since v7.5.0 added `focusNext` |
 | `STARTER_PROMPTS` | `amd/src/speech.js` | 46 including `en` |
 
 Two things to know before you "fix" the 45 in that table:
@@ -67,7 +67,7 @@ That test only ever looks at English. It cannot see a missing *translation*. Bec
 
 **`test_translation_parity_has_not_regressed()`** (added in v6.9.5) closes that hole. It takes every key in `lang/en`, walks all 45 non-English locale directories, and fails if a key is absent from any of them unless the key is listed in the `KNOWN_UNTRANSLATED` constant.
 
-`KNOWN_UNTRANSLATED` is currently **empty, and keeping it empty is the intent**. An entry in that list is a deliberate, temporary decision to ship a string untranslated, recorded as debt. It is not the normal way a new string lands. The normal way is: add the English string, translate it into the 45 locales in the same batch, done. If you find yourself adding a key to `KNOWN_UNTRANSLATED` to make the suite green, that is the moment to ask whether the string is really ready to ship.
+`KNOWN_UNTRANSLATED` currently holds **383 keys**, all of them admin-only diagnostic surfaces (`ADMIN_DIAGNOSTIC_UNTRANSLATED`, `SETTINGS_PAGE_UNTRANSLATED`, `BATCH_TIER_UNTRANSLATED`, `MODEL_EOL_UNTRANSLATED`). This page said the list was empty from v6.9.5 until v7.5.0, which was wrong for most of that time. **Nothing a learner sees belongs in it.** An entry in that list is a deliberate, temporary decision to ship a string untranslated, recorded as debt. It is not the normal way a new string lands. The normal way is: add the English string, translate it into the 45 locales in the same batch, done. If you find yourself adding a key to `KNOWN_UNTRANSLATED` to make the suite green, that is the moment to ask whether the string is really ready to ship.
 
 ## A class of rot neither test catches
 
@@ -104,6 +104,36 @@ Two practical lessons from the v6.9.5 batch:
 - 45 stale `settings:rerank_candidates_desc` strings corrected from "default 50" to "default 20".
 - 360 new strings in total (8 keys x 45 locales), roughly 65,000 characters.
 - `KNOWN_UNTRANSLATED` emptied, and the parity test now stands guard over it.
+
+## The v7.5.0 batch
+
+Reported from a live demo: every starter chip's help text was in English whatever
+language the drawer was switched to.
+
+- **14 new starter keys** (`starters:builtin_*`, a name and a description for each
+  of the seven built-ins) translated into all 45 locales. The names were literal
+  English strings inside `starter_manager::get_defaults()`, so the completeness
+  test could not see them at all — the same blind spot v7.0.0 hit with 86
+  settings.
+- **4 source-pill keys** (`source_page`, `source_course`, `source_general`,
+  `source_from`) added to `amd/src/i18n_strings.js` for all 45. The pill under
+  every answer read "From: Course Materials" in every language, because it was
+  built from a hardcoded map in `chat.js`.
+- **7 supplemental-course settings keys** translated into all 45. Admin-facing,
+  and deliberately NOT staged in `KNOWN_UNTRANSLATED`.
+- **`focusNext` added to `STARTER_LABELS`** for all 45. It was the one chip that
+  never followed an in-drawer language switch, because it had no entry.
+- Roughly **1,100 new strings** in total.
+
+One trap this batch exposed, worth knowing before adding another translatable
+default: `starter_manager::save_global_starters()` persists whatever the admin
+form posted back, and that form renders built-in names in the admin's own
+language. So the first time anyone saved the starters page, the built-ins froze
+into that language for every learner on the site. The fix has two halves — the
+save writes the English canonical when the text is unchanged, and
+`localize_builtin()` re-resolves at read time when the stored value still matches
+English — and it is the read-time half that repairs sites already in that state.
+
 
 ## JS String Substitution
 
