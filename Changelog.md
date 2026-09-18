@@ -1,5 +1,70 @@
 # Changelog
 
+## v7.5.1 (18 September 2026): the feedback was always there, nobody could see it
+
+### Every Soapbox score has been written to a drawer since v6.7.0
+
+`soapbox_present.php` never read `practice_scores`. The template had no
+occurrence of "score" or "feedback". `soapbox_scorer::score_recording()` kept
+`scoreid` and `success` and threw the rest away.
+
+So every presentation was transcribed, scored against a rubric, given
+per-criterion written feedback and three next-time tips, all of it generated,
+billed and stored, and none of it ever reached the learner. They saw a table row
+that said "Scored". Saylor's Soapbox courses are fully online and self-paced, so
+there was no instructor to ask for it either: that written feedback was not a
+supplement to teaching, it was the entire product.
+
+This release renders it, and adds what a learner needs around it: a real
+download that saves a file rather than opening a tab, the exact date each
+recording is deleted read from `expires_at`, and setup guidance before recording
+rather than after.
+
+### Body language and gestures
+
+A `video` rubric type adds two criteria to the existing five: gestures that
+support the presentation rather than distract from it, and eye contact and
+camera presence. Two rather than one, because "look at the lens instead of your
+notes" and "stop clicking the pen" are different remedies and one merged number
+would not tell a self-paced learner which half to work on.
+
+Frames are sampled **in the browser**, from the recorded Blob, using a hidden
+video element and a canvas. ffmpeg is not installed on the fleet, verified over
+SSM, and a server-side sampler would have degraded silently to "the visual
+criteria are never assessed" on every site we run. The sampler never reads
+`video.duration`, which is commonly `Infinity` for a MediaRecorder WebM until a
+large seek forces a re-index.
+
+The observation is derived from a recording id the caller must own, never
+accepted as a parameter: `score_speech` is an AJAX external function any learner
+holding `:use` can call, so evidence on the wire would have let a learner award
+themselves both visual criteria, with nothing downstream to catch it.
+
+### Nobody is scored zero for something nobody looked at
+
+A criterion that could not be assessed leaves the prompt, the numerator and the
+denominator. Worked example, five of seven assessed: overall 4 at 76%, against
+overall 3 at 54% if the two were counted as zeros. That is a whole point and 22
+percentage points, taken off a learner for a camera angle, with no appeal path.
+
+What may reach the score is decided by an allowlist built from the criteria
+actually sent to the model, not by the `visual` flag in the rubric JSON. The
+flag is hand-editable and can simply be absent from a criterion an admin added.
+
+### What the guards and the review caught
+
+- `gesture_vision` was a new billable interaction type the spend predicate did
+  not admit, so every body-language call would have been written, counted by
+  nothing and priced at $0.00. The comment above that predicate has now
+  documented this same failure three times.
+- Erasure selected `storage_key` and `deck_key` and then deleted the row, which
+  would have stranded the frame sheet, stills of the learner's face, in the
+  bucket permanently with nothing left pointing at it.
+- With the feature off, which is the default, every video attempt was getting a
+  saved paragraph telling the learner their camera could not be read. Both
+  stated causes were false and the remedy was unactionable.
+
+
 ## v7.5.0 (17 September 2026): a course can answer from another course, and three things a learner sees stop being wrong
 
 ### A learner asks how exams work and the answer is in a different course
