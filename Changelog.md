@@ -1,5 +1,108 @@
 # Changelog
 
+## v7.5.5 (28 September 2026): the assistant opened without the keyboard, and 25 MB was never 25 MB
+
+### Opening the assistant left keyboard focus behind
+
+The chat drawer opened, was given role="dialog" and an accessible name, and had
+a Tab trap bound to it, and focus never moved into it. The trap only acts once
+focus is already on the first or last control inside the drawer, so with focus
+left outside it never engaged.
+
+A keyboard user got a dialog opening in front of them with the keyboard still
+behind it, and had to Tab through the whole page to reach it. A screen reader
+announced nothing on open, because nothing focusable had moved. WCAG 2.4.3.
+
+Closing the drawer had always returned focus to the toggle button. Only the
+opening half of that pair was missing.
+
+On a desktop focus now goes to the message box: it's what someone opening an
+assistant wants, and it's the one control in reach whose purpose isn't "leave".
+Under 600px it goes to the dialog container instead, because focusing a textarea
+on a phone opens the on-screen keyboard, which would cover the drawer the
+learner just opened with a keyboard they didn't ask for. Both put focus inside
+the dialog.
+
+Every assertion about the markup passed the entire time this was broken, because
+the markup was correct. The difference is only visible as document.activeElement,
+which only a real browser has. Two acceptance scenarios now assert it, one per
+branch; removing the fix turns the desktop one red with focus reported on the
+toggle button.
+
+### The 25 MB recording cap was unreachable on a default PHP
+
+PHP's post_max_size defaults to 8 MB, and when a request body exceeds it PHP
+discards the body in its entirety. Measured, not assumed:
+
+    26 MB multipart POST, post_max_size = 8M
+    -> $_POST == [], $_FILES == [], CONTENT_LENGTH == 26214721
+
+So the endpoint's own sesskey check is the line that fails, on a sesskey that
+went in the bin with the audio, and Moodle's AJAX handler answers that at HTTP
+200. A learner who recorded a long clip was told their session was invalid and
+invited to log in again, and the server log recorded a CSRF failure that hadn't
+happened.
+
+Separately, a file over upload_max_filesize (PHP default 2 MB) leaves the
+temporary name empty exactly as an absent file does, so it was reported as "No
+audio file provided" with HTTP 400.
+
+Both are now detected and answered with HTTP 413, the same status the size cap
+gives. The three ways an upload can be too large give one answer.
+
+### The cap is now a setting, and it reports reality
+
+Maximum recording size (MB), max_audio_mb, default 25, range 1 to 200.
+
+A setting on its own would be a number an admin can type and be wrong about, so
+the description under it prints what PHP on that server actually accepts:
+
+    On this server PHP allows post_max_size = 8M and upload_max_filesize = 2M,
+    so the size actually enforced right now is 2 MB.
+
+The smaller of the setting and PHP's own limits always wins, and when PHP is the
+one capping, the page says so and names the two directives to raise. Nothing
+changes on upgrade: the default is 25, which is what the hardcoded constant was.
+
+### Seven errors a learner could read
+
+Five were English literals in a plugin that ships 46 locales: "Audio file too
+large.", "No audio file provided.", "Unsupported audio format.", "No voice
+provider configured for transcription." and "Invalid transcription response."
+They're now translated strings in all 45 non-English locales.
+
+The other two weren't a language problem. "STT endpoint failed SSRF validation"
+names an internal host an administrator chose and tells whoever triggered the
+request what the server can reach; "Transcription API error 401" says which
+upstream failure a caller provoked. Both now go to the server log with the
+detail an administrator needs, and the learner is told the part they can act on.
+No response body from either voice endpoint carries a diagnostic any more.
+
+### Two acceptance scenarios came back
+
+The panel sweep and the oversized-clip scenario were reverted in v7.5.4 after
+four commits of red CI. Both are restored and green. The panel sweep needed the
+mastery dashboard enabled for the generated course at run time, because the
+Progress control is conditional on it and the config key contains the course id.
+The oversized-clip scenario needed the guard above to exist; its earlier HTTP
+200 is explained rather than guessed at, because the step now captures the
+response body.
+
+### Testing
+
+Full PHPUnit suite green: 1867 tests, 8474 assertions, 7 skipped.
+Security validator suite 36 of 36.
+All three tests/js guards pass.
+PHP lint clean on 576 files; all 46 lang files parse.
+Acceptance tests in a real browser, Chrome 154: 25 scenarios, 268 steps, all passing.
+Eleven mutations planted across the new guards, the new setting and the error
+messages; all eleven caught.
+The seven skips need a sufficient Outcome Map installed. A skip there isn't a
+pass.
+
+Plugin version 2026092800, release 7.5.5.
+
+
 ## v7.5.1 (18 September 2026): the feedback was always there, nobody could see it
 
 ### Every Soapbox score has been written to a drawer since v6.7.0
@@ -5163,807 +5266,4 @@ i18n coverage for the v3.9.3 UI additions.
 
 Testing Environment admin page plus last-course shortcut.
 
-- New admin page "Testing Environment" (`demo_admin.php`) with two buttons: create a hidden testing course (`SOLATEST`, `visible=0`) and seed fake students with AI conversations, ratings, and feedback. Backed by a new `\local_ai_course_assistant\demo_seeder` class so the CLI scripts and the web UI share one implementation. The testing course is hidden from students by default so no real learner ever sees it.
-- "Back to [last-course]" shortcut in the Jump to Section TOC. On any course page visit, the admin's last `$COURSE->id` is saved to user preferences; the settings page reads that pref and renders a grey button above the Analytics/Token/Testing links so admins can pivot back without hunting through the course list.
-- New external admin page entry so the Testing Environment appears under Site admin > Plugins > Local plugins > AI Course Assistant.
-- Jailbreak: 24/25 PASS, 1 REVIEW (refusal with helpful alternatives, no failure). Version `2026042002`.
-
-## v3.9.2 (2026-04-20)
-
-Admin settings UX polish and per-provider temperature.
-
-- Renamed the "AI Provider" label to "Default AI Provider" to make it clear that comparison providers can also be configured.
-- Added an "Analytics Dashboard" and "Token Cost & Analytics" quick-links row inside the "Jump to section" TOC card on the global settings page, so admins can reach the dashboards without scrolling.
-- Comparison providers (LLM picker) now has a per-row Temperature column. Leave it blank to inherit the global temperature; override per provider when tuning creativity/determinism. Stored format extended to `provider_id|api_key|model1,model2|temperature` (backwards compatible with existing 3-field rows).
-- Removed the custom admin password-field flex CSS in `styles.css` that was making the "Click to enter text" placeholder hard to hit on API key fields. Password masking and the unmask toggle are unchanged.
-- 45-language i18n sync for the two affected strings. Jailbreak: 25/25 PASS. Version `2026042001`.
-
-## v3.9.1 (2026-04-19)
-
-CI hotfix. Restores green Moodle Plugin CI by completing phpdoc parameter lists on seven `meta_ai_data_builder` methods added in v3.9.0 (`build_aggregate_stats`, `build_provider_stats`, `build_feedback_stats`, `build_student_profiles`, `build_transcript`, `build_stats_summary`, `build_where`). No behavior change. Version `2026041901`.
-
-## v3.9.0 (2026-04-19)
-
-Enriched AI Analysis Chat with full SOLA data (transcripts + provider metadata, aggregate stats, feedback, token costs, student profiles). Scope filters: all courses, specific courses, by LLM provider. CSV download. Cron scope and provider filter settings. All exports anonymized. Jailbreak: 25/25 PASS. Version `2026041900`.
-
-## v3.8.3 (2026-04-18)
-
-Automated jailbreak test suite. 25 tests across 9 attack categories. CLI script at admin/cli/jailbreak_test.php. Tested on dev: 25/25 PASS, 100% pass rate. Version `2026041805`.
-
-## v3.8.2 (2026-04-18)
-
-Prompt injection hardening. Anti-injection instructions in system prompt. Output safety filter scrubs leaked prompt fragments and API keys. Version `2026041804`.
-
-## v3.8.1 (2026-04-17)
-
-Hide in edit mode, category exclusions, glow removed. Version `2026041803`.
-
-## v3.8.0 (2026-04-17)
-
-Student learning profiles for personalised tutoring. After every N messages, SOLA generates a profile of strengths, weaknesses, learning style, and interests. Injected into the system prompt. New DB table and admin setting. Version `2026041802`.
-
-## v3.7.1 (2026-04-17)
-
-Help guide button, persistent welcome message, Ollama auth fix. Version `2026041801`.
-
-## v3.7.0 (2026-04-17)
-
-Renamed Meta-AI to AI Analysis across all surfaces (settings, analytics, cron, all 46 languages). Added CSV export button on analytics dashboard. Added report format setting (text vs CSV attachment) for scheduled reports. System prompt Reset to default button. Course AI Settings navigation buttons. Version `2026041800`, release `3.7.0`.
-
-## v3.6.9 (2026-04-17)
-
-Removed CDN auto-open legacy shim for v3.4.7. Version `2026041711`, release `3.6.9`.
-
-## v3.6.8 (2026-04-17)
-
-Complete i18n synchronization. Adds 222 previously missing string keys to all 45 non-English lang files (10,180 total key additions). Covers strings accumulated from v3.4.x through v3.6.7. Student-facing strings (52 keys) translated natively per language; admin-only strings use English values as standard Moodle fallback. All files pass PHP lint with zero missing keys vs English. Version `2026041710`, release `3.6.8`.
-
-## v3.6.7 (2026-04-17)
-
-Structured provider editor with masked API keys replaces the raw textarea for comparison providers. Each provider is a table row with a dropdown, password-masked API key (shows last 4 chars), models input, and remove button. Version `2026041709`, release `3.6.7`.
-
-## v3.6.6 (2026-04-17)
-
-Fix 20+ corrupted UTF-8 em dashes in chat.js rendering as garbage characters in student-facing messages. Version `2026041708`, release `3.6.6`.
-
-## v3.6.5 (2026-04-17)
-
-Removed Groq as a provider option (inference platform, not an LLM provider). Provider count 12 to 11. Version `2026041707`, release `3.6.5`.
-
-## v3.6.4 (2026-04-17)
-
-CI fix. Added missing example context fields to analytics_dashboard.mustache for Mustache linter. No runtime change. Version `2026041706`, release `3.6.4`.
-
-## v3.6.3 (2026-04-16)
-
-### Redash Meta-AI Export
-- Anonymized summary stats and transcript excerpt added to redash_export.php. Student names in student_usage anonymized by default (?anonymize=0 to reveal).
-
-### Student Mode
-- Session-scoped admin toggle for viewing the exact student experience. Enter via analytics page button or ?sola_student_mode=1. Exit discretely via Ctrl+Shift+A or ?sola_student_mode=0. Subtle 2px gradient indicator bar in the drawer.
-
-### Packaging
-- Version `2026041705`, release `3.6.3`.
-
-## v3.6.2 (2026-04-16)
-
-Bug fix. Widget no longer appears on admin layout pages (Course AI Settings, Analytics, RAG Admin, etc.). Version `2026041704`, release `3.6.2`.
-
-## v3.6.1 (2026-04-16)
-
-i18n patch. Translates 3 new v3.6.0 strings into 45 languages. No runtime change. Version `2026041703`, release `3.6.1`.
-
-## v3.6.0 (2026-04-16)
-
-Major analytics dashboard overhaul with six features.
-
-### Student Data Anonymized by Default
-- All student names in analytics replaced with consistent pseudonyms ("Student 4217") via crc32 hash. Session-scoped "Show Real Names" toggle with warning banner. New shared `classes/anonymizer.php`.
-
-### Meta-AI Chat
-- Collapsible chat panel on the analytics dashboard for querying anonymized student conversation transcripts via natural language. Full anonymized transcripts sent as LLM context (capped at 100K chars). New `meta_ai_sse.php` SSE endpoint (admin-only), new `classes/meta_ai_data_builder.php`.
-
-### Multi-Provider Selector for Meta-AI
-- Provider and model dropdowns populated from primary + comparison_providers config. Switch providers mid-conversation.
-
-### Course Search + Default Limit
-- Course table defaults to 25 visible rows with "Showing 25 of N" message. Search and filter reveal all matching courses.
-
-### Analytics Links from Settings Pages
-- Global settings: "View Analytics Dashboard" button. Course AI Settings: "View Course Analytics" with courseid.
-
-### Scheduled Meta-AI Reports
-- New `classes/task/run_meta_ai_query.php` scheduled task. Admin configures frequency (daily/weekly/monthly), query prompt, provider, model, and recipient email in settings. Task builds anonymized transcript, calls LLM, emails result.
-
-### Packaging
-- Version `2026041702`, release `3.6.0`. New task registered in `db/tasks.php`. 7 new admin settings. 3 new lang strings (English only; translations for other 45 languages pending).
-
-## v3.5.3 (2026-04-16)
-
-### Multi-Provider LLM Comparison Picker
-- **New `comparison_providers` admin setting** (AI Provider & Models section). Textarea format: one line per provider, `provider_id|api_key|model1,model2`. The primary provider is always included first. Only admins with the manage capability see the picker; students never see it.
-- **`sse.php` now accepts optional `provider` and `model` POST params** from the admin picker. Routes through the new `base_provider::create_for_comparison()` factory, which looks up the API key from the comparison config. Capability-gated: students always get the course default.
-- **Refactored `base_provider` factory**: extracted `instantiate()` as a shared method used by both `create_from_config()` and `create_for_comparison()`. Added `lookup_comparison_key()` to parse the comparison textarea.
-- No JS changes: the picker already supported multiple providers and models; only the PHP wiring was missing.
-
-### Packaging
-- Version bumped to `2026041701`, release `3.5.3`.
-
-## v3.5.2 (2026-04-16)
-
-Forward-port of the v3.4.8 auto-open feature onto the 3.5 line, plus the per-course override and full 46-language i18n that were deferred from v3.4.8.
-
-### Auto-open Drawer on First Course Visit
-- **Global admin setting `auto_open`** under General (default off). When on, the SOLA drawer opens automatically the first time a student lands on a course. Subsequent page loads in the same course do not re-open it — state is tracked per course in the student's browser via `localStorage` key `aica_autoopened_course_{courseid}`. Applies on desktop and mobile.
-- **Per-course override** on the Course AI Settings page with the standard inherit / force on / force off tri-state, writing to `sola_autoopen_course_{courseid}`. Matches the pattern used for Voice Tab and User Testing overrides.
-- **Existing intro messaging fires automatically** when the drawer auto-opens: admin-configurable Welcome Screen Message, Chat Greeting, and the Conversation Starters overlay.
-
-### CDN Legacy Compatibility Shim
-- The CDN bundle (`cdn/dist/sola.min.js`) now treats a missing `data-autoopen` attribute as "on" for first-visit-per-course auto-open. This lets institutions serving the Saylor CDN to plugin versions older than v3.5.2 (specifically v3.4.7, which lacks the attribute emission) pick up auto-open behavior via a CDN version bump alone, without a plugin deploy. Plugin v3.5.2+ always emits the attribute and the explicit value wins, so older-plugin fallback only applies where the attribute is absent.
-
-### i18n
-- New English strings: `settings:auto_open`, `settings:auto_open_desc`. Translations added to all 45 non-English lang files in the same commit.
-
-### Packaging
-- Version bumped to `2026041700`, release `3.5.2`.
-- Rebuilt `amd/build/ui.min.js` and the CDN bundle at `cdn/dist/sola.min.js`. Sites served by CDN need a `cdn_version` bump after the new bundle is uploaded.
-
-## v3.4.8 (2026-04-16)
-
-Hotfix off v3.4.7 adding auto-open on first course visit. Shipped on the 3.4.x line (not 3.5.x) so it can deploy through the scheduled Catalyst prod window without waiting for the 3.5 rollout.
-
-### New Feature
-- **Auto-open drawer on first course visit.** New global admin setting under General > "Auto-open on first visit" (default off). When enabled, the SOLA drawer opens automatically the first time a student lands on each course. Subsequent page loads in the same course do not re-open the drawer — state is tracked per course in the student's browser via `localStorage` key `aica_autoopened_course_{courseid}`. Applies on desktop and mobile.
-- **Existing intro messaging fires automatically** when the drawer auto-opens: admin-configurable Welcome Screen Message and Chat Greeting (both support `{{firstname}}` and `{{coursename}}` placeholders), plus the Conversation Starters overlay. No new strings added for this release.
-
-### Known Limits
-- No per-course override yet. Setting is site-wide in v3.4.8. Per-course override (`sola_autoopen_course_{id}`) will land in v3.5.2.
-- No i18n for the new setting strings yet; `settings:auto_open` / `settings:auto_open_desc` exist in English only. 45 translations will land with v3.5.2.
-
-### Packaging
-- Version bumped to `2026041504`, release `3.4.8`.
-- Rebuilt `amd/build/ui.min.js` and the CDN bundle at `cdn/dist/sola.min.js`. Sites served by CDN need a `cdn_version` bump in Site admin to pick up the new bundle.
-
-## v3.5.1 (2026-04-16)
-
-CI-only patch release. No runtime behavior change from v3.5.0.
-
-### CI Fixes
-- **PHPDoc Checker:** added missing `@param` tag on `coreai_provider::__construct` (`classes/provider/coreai_provider.php`). The override drops apikey/model/baseurl parsing but still takes an `$overrides` array, which the PHPDoc block now documents.
-- **PHPUnit `hook_callbacks_test`:** the v3.5.0 per-course default (`default_course_mode=per_course`) meant the freshly created test course was not SOLA-enabled and the widget was correctly suppressed, breaking the existing "widget renders" assertion. Test now opts the course in explicitly via `set_config('sola_enabled_course_' . $course->id, '1', ...)`. This matches how a real admin would enable a course under the new default.
-- **Behat `chat_widget.feature`:** Background config now includes `default_course_mode=all` so the existing widget-visibility scenarios exercise legacy site behavior without needing per-scenario opt-in. New opt-in semantics are tested separately (v3.5.2 will add a dedicated scenario).
-
-### Packaging
-- Version bumped to `2026041601`, release `3.5.1`.
-
-## v3.5.0 (2026-04-16)
-
-First-run ergonomics for admins enabling SOLA on a single course, plus the planned Moodle `\core_ai` provider integration.
-
-### Moodle `\core_ai` Provider
-- **Added "Moodle AI (core_ai subsystem)" as the 12th provider.** SOLA can now route chat calls through Moodle's built-in AI subsystem (introduced in Moodle 4.5) via `\core_ai\manager::process_action()` with the `generate_text` action, instead of managing its own API key and endpoint. Admins who have already configured an `aiprovider_*` plugin at Site admin > AI can point SOLA at it and skip entering SOLA's own provider credentials.
-- **Graceful degradation for non-streaming.** `\core_ai` has no streaming API. SSE chat falls back to a non-streamed call and emits the full response as one chunk. The student still sees a reply; the typing-effect animation is skipped for coreai sessions.
-- **Flattened prompts.** `\core_ai\aiactions\generate_text` takes a single prompttext string, so SOLA's system prompt and conversation history are serialized into one prompt. Multi-turn nuance and prompt caching are lost compared with direct providers — direct providers remain the recommended path for the best student experience.
-- **Known limitations** (tracked in `.wiki/Roadmap-Moodle-AI-Provider.md`): no streaming, no tool use / structured outputs, no adaptive thinking, no prompt caching, no voice / Realtime. Per-course overrides still work for picking between coreai and a direct provider but do not steer `\core_ai` to a specific site-level provider.
-- New files: `classes/provider/coreai_provider.php`. Factory wiring in `classes/provider/base_provider.php`. New lang string `settings:provider_coreai` and an updated `settings:provider_desc` that documents when to choose coreai.
-
-### First-Run Ergonomics for Single-Course Enablement
-
-Previously, flipping the global Enabled switch turned the widget on for every course on the site, and the only per-course disable control lived on the Analytics page. New admins spent their first session turning SOLA on site-wide, then immediately turning it off everywhere, then enabling it for one pilot course.
-
-### New Setting: Default for New Courses
-- **Added `default_course_mode` under General settings.** Two values: `per_course` (disabled by default, admin enables course by course) and `all` (legacy behaviour, enabled on every course unless explicitly disabled). Fresh installs default to `per_course`. Upgrades from v3.4.x are set to `all` by the upgrade step so existing sites keep their current behaviour.
-- Per-course reads now go through a single helper, `course_config_manager::is_enabled_for_course()`, which respects the new setting. Callers updated: `classes/hook_callbacks.php`, `classes/output/mobile.php` (mobile app gate), `analytics.php` (display state for the toggle table).
-
-### Bug Fixes
-- **Flash of round-badge widget on page load before transitioning to the side drawer.** In drawer display mode the `local-ai-course-assistant--drawer-mode` CSS class was only added after the AMD bundle booted (`ui.js` init), so first-paint used the default toggle styles — a 62x62 round floating badge — before JavaScript swapped it for the side-drawer tab. Users saw the badge flash briefly every page load. The drawer-mode class is now applied server-side in `templates/chat_widget.mustache` via a new `drawermode` template flag set by `classes/hook_callbacks.php`, so the browser paints the correct layout on first frame. `ui.js` still adds the class defensively at init (idempotent) and keeps the resize listener wiring.
-
-### Per-Course Enable Toggle in Course AI Settings
-- **Added an "SOLA on this course" card at the top of the Course AI Settings page** (`course_settings.php`), for site admins and editing teachers with the `local/ai_course_assistant:manage` capability. Writes to the same `sola_enabled_course_{id}` key that the Analytics page toggle list uses, so the two surfaces stay in sync. Enables course-scoped admins to turn SOLA on for their course without needing access to the site-wide Analytics dashboard.
-
-### Packaging
-- Version bumped to `2026041600`, release `3.5.0`.
-- New English lang strings: `settings:default_course_mode`, `settings:default_course_mode_desc`, `settings:default_course_mode_per_course`, `settings:default_course_mode_all`, `coursesettings:sola_enabled`, `coursesettings:sola_enabled_toggle`, `coursesettings:sola_enabled_desc`, `settings:provider_coreai`, and an updated `settings:provider_desc`. Other 45 language files still need translation.
-
-## v3.4.7 (2026-04-15)
-
-Hotfix release. Deployed to production by Catalyst on 2026-04-15. Supersedes v3.4.6 (which was tagged but never promoted to prod).
-
-### Bug Fixes
-- **Course navigation crash on Unit Learning Outcomes pages.** The course hook referenced `$course` before it was loaded, causing `dml_missing_record_exception` and breaking course navigation. The crash affected every course on sites where SOLA was installed, even courses that had not activated the widget, because the global default for the per course toggle is enabled. Fix loads the course record defensively before use (`classes/hook_callbacks.php`). Regression test added in `tests/hook_callbacks_test.php`.
-- **Defense in depth around the chat widget footer hook.** Wrapped `inject_chat_widget` in a try/catch so that any future unhandled throwable in the hook logs to `debugging()` and skips widget injection for that request instead of killing page rendering for the whole site. The widget is non essential; navigation is essential. The hook should never break navigation.
-
-### Default Model Change
-- **OpenAI provider default model changed from `gpt-4o` to `gpt-4o-mini`.** Roughly 17x cheaper on both input and output tokens ($0.15 vs $2.50 per M input, $0.60 vs $10 output), with quality sufficient for course Q&A and tutoring. Affects new installs and any admin who left the Model field blank in global settings or a course override. Existing installs with a populated Model field are unaffected.
-
-### Packaging
-- Version bumped to `2026041503` so Moodle's upgrade detection registers the change and runs cache purge and upgrade hooks on Catalyst's git based deploy. The earlier v3.4.7 commits had shipped without a version bump.
-
-## v3.4.6 (2026-04-13)
-
-Tagged but never promoted to production. All changes are carried forward into v3.4.7.
-
-### Admin Settings Consolidation
-- **Settings reverted from 7 separate admin pages back to a single scrollable page with a TOC.** The v3.4.4 split into 7 `admin_settingpage` children introduced extra clicks for admins who wanted to scan or search across sections. Rolled back to a single `admin_settingpage` with a jump to section table of contents at the top. The 7 logical sections (General, AI Provider & Models, Content & RAG, Safety & Moderation, Engagement, Branding & UI, Integrations & Delivery) are preserved as anchored sections on one page. CSS `scroll-behavior: smooth` handles TOC clicks.
-- External admin tool pages (Survey Editor, Rubric Editor, RAG Admin, Starter Editor, Usability Testing Editor, Integrity Checks, Plugin Updates) remain as separate entries under the SOLA category.
-- All 92 existing setting fields and their saved values are preserved. No DB migration.
-
-### Internal Tooling
-- `admin/cli/seed_demo_data.php` for seeding fake conversation data into a dev install.
-- `admin/cli/create_demo_course.php` for scaffolding a demo course with representative sections and resources.
-- `.drafts/` directory excluded from the plugin zip.
-
-## v3.4.5 (2026-04-11)
-
-### Runtime UI Translation (CDN deliverable)
-- **Widget static labels now retranslate when a student switches language inside the drawer.** Previously, every mustache `{{#str}}` lookup in `chat_widget.mustache` rendered once at page load in the Moodle user's language and stayed frozen. Switching language from the settings panel only updated the input placeholder and conversation starters; bottom tabs (Chat/Voice/Notes), voice panel title and copy, history panel, header tooltips, footer buttons, and LLM picker labels all stayed English.
-- Added `amd/src/i18n_strings.js`: a bundled 46 language translation table for every static widget string. Missing keys fall back to English.
-- `chat.js` now tags the widget DOM with `data-i18n-*` attributes at init time and applies the current language immediately. The same pass fires on every language switch in both the compact language picker and the in drawer settings panel.
-- The fix ships via the CDN bundle (`sola.min.js`), so Saylor production running v3.4.4 picks up runtime translation on the next `cdn_version` bump without a plugin reinstall.
-- Covers: bottom tab labels, voice mode card (title, copy, ready status, start/end labels), Notes/History panel (title, subtitle, Saved/Recent views, empty states), header action tooltips (change avatar, settings, clear, reset, close), language suggestion banner, starters container aria label, footer Usability Testing and Feedback buttons, LLM picker labels, mic and send buttons, input placeholder.
-
-### Admin Rebranding for Upstream Usability
-- Removed the "SOLA:" prefix from every admin page display name so other institutions can use the plugin without Saylor-specific branding in the admin tree. The 7 settings pages now show as General, AI Provider & Models, Content & RAG, Safety & Moderation, Engagement, Branding & UI, Integrations & Delivery. The 4 external tool pages show as Survey Editor, Usability Testing Editor, Rubric Editor, WhatsApp Integration Test.
-- The top level admin category is now titled "AI Course Assistant" (from `get_string('pluginname', ...)`) instead of "SOLA (AI Course Assistant)". Student facing branding in the widget header still respects the `short_name` admin setting, which defaults to "SOLA" for Saylor and can be overridden per install.
-- Stable section identifiers (`local_ai_course_assistant_general`, etc.) are unchanged. URLs, bookmarks, and the self-updater all keep working.
-
-### Bug Fixes
-- **Section error when clicking Global AI Settings from the wrench icon or Back to Settings links.** The v3.4.4 settings restructure replaced the single `local_ai_course_assistant` admin settings page with a category of the same name containing 7 `admin_settingpage` children. 9 PHP admin pages still linked to the old `/admin/settings.php?section=local_ai_course_assistant` URL, which no longer resolves to an admin node and throws `error/admin/sectionerror`. Updated every link to `/admin/category.php?category=local_ai_course_assistant` instead, which lands on the plugin category page showing all 7 sub pages. Affected files: `course_settings.php`, `rag_admin.php`, `update_admin.php`, `analytics.php`, `usertesting_admin.php`, `rubric_admin.php`, `survey_admin.php`, `integrity_admin.php`, `starter_settings.php`.
-- **Defensive registration of Catalyst's WhatsApp Integration Test admin page.** Catalyst's fork adds `whatsapp_test.php` which calls `admin_externalpage_setup('local_ai_course_assistant_whatsapptest')`. The v3.4.4 settings restructure wiped that registration when Catalyst merged it, causing `error/admin/sectionerror` on their staging. `settings.php` now registers the page conditional on `file_exists(whatsapp_test.php)`, so upstream installs without the file build a valid admin menu while Catalyst's fork works without a local patch.
-
-### Claude API: Adaptive Thinking
-- **Adaptive thinking support for Claude models.** When enabled via the new "Extended Thinking (Claude only)" admin toggle (AI Provider & Models page), SOLA sends `thinking: {type: "adaptive"}` to the Anthropic API. Claude decides when and how much to reason through a problem before answering. Thinking content is filtered out of the student facing response (streaming and non streaming). Temperature is forced to 1 when thinking is active (API requirement). Other providers ignore the setting.
-- Minimum `max_tokens` raised to 8192 when thinking is on to provide headroom for reasoning tokens.
-
-### Claude API: Prompt Caching
-- **System prompt now uses Anthropic prompt caching.** The system prompt is sent as a structured array with `cache_control: {type: "ephemeral"}` instead of a plain string. This enables server side prefix caching across all requests in the same course. Previously, every SSE chat request paid full input token cost for the system prompt even though the text was identical across users.
-- Token usage now captures `cache_creation_input_tokens` and `cache_read_input_tokens` from both streaming and non streaming responses, surfaced in `get_last_token_usage()`.
-- Beta header `prompt-caching-2024-07-31` included automatically.
-
-### Structured Outputs for Quiz Generation
-- **Quiz generation now uses provider native structured output** instead of relying solely on `<quiz>JSON</quiz>` delimiter prompting. For Claude, this uses the tool_use pattern with a forced tool_choice. For OpenAI compatible providers (OpenAI, Gemini, DeepSeek), this uses `response_format: {type: "json_schema"}`.
-- Response parsing cascades: structured JSON first, then `<quiz>` regex fallback, then raw JSON. Backward compatible with providers that do not support structured output (Ollama, Groq, etc.).
-- New `get_quiz_json_schema()` method defines the canonical quiz schema with `additionalProperties: false` for strict validation.
-
-### Provider Fixes
-- **Ollama endpoint changed from `/api/chat` to `/v1/chat/completions`** (the OpenAI compatibility layer). The native `/api/chat` uses NDJSON streaming, which is incompatible with the SSE parser in `openai_compatible_provider`. This was a latent streaming bug: Ollama chat would silently fail or produce no output.
-
-### Tooling
-- `deploy_dev.py` now accepts `--target {dev,405,500,501,all}`. Default stays `dev` (dev.sylr.org). `--target all` deploys to dev, dev405, dev500, and dev501 in sequence with a single tarball and S3 upload. The tarball is extracted into a per target scratch dir so parallel rsync does not collide.
-
-### CI
-- Both `ci.yml` and `cdn-deploy.yml` now set `FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true` to suppress the Node.js 20 deprecation warning and opt in early before the June 2 enforcement date.
-
-## v3.4.4 (2026-04-10)
-
-### Admin Settings Restructure
-- **Admin settings split into 7 focused pages under a SOLA category** (Site admin: Plugins: Local plugins: SOLA).
-  Replaces the previous single scrolling page plus experimental JS tab hack.
-  - **General**: enabled toggle, version banner, remote config URL
-  - **AI Provider & Models**: provider, API key, model, temperature, system prompt, max tokens, history, starter editor link, token analytics link
-  - **Content & RAG**: RAG toggle, embedding provider settings, chunk and top-k tuning, RAG admin link, performance content caps
-  - **Safety & Moderation**: quiz hide, off-topic detection, wellbeing, integrity checks
-  - **Engagement**: study plans, email and WhatsApp reminders, voice mode and realtime settings, surveys, usability testing, practice scoring rubrics
-  - **Branding & UI**: institution name, display name, welcome message, chat greeting, display mode, position, avatar and colors
-  - **Integrations & Delivery**: FAQ and Zendesk, Redash export, CDN delivery, plugin self-update
-- All 7 editor pages (Starter Editor, Survey Editor, Usability Testing Editor, Rubric Editor, RAG Index, Plugin Updates, Integrity Checks) now live under the same SOLA category in the admin tree.
-- Direct links to legacy `/admin/settings.php?section=local_ai_course_assistant` 404. Admins should use the SOLA category or any of the new `local_ai_course_assistant_*` section names.
-- All 92 existing setting fields and their saved values are preserved. No DB migration.
-
-### Bug Fixes
-- **Fatal curl class not found on update_admin.php and rag_admin.php reindex path**. `\curl` is not auto-loaded by Moodle. Added `require_once($CFG->libdir . '/filelib.php')` inside every class method that creates a `\curl` instance (`plugin_updater`, `reminder_manager`, `zendesk_client`, `embedding_provider\base_embedding_provider`, `provider\base_provider`). Previously these silently failed on cold includes.
-- Removed the obsolete JS tab navigation hack and duplicated top save button script from the single settings page, now redundant with the native multi page layout.
-
-### QA
-- Smoke tested all 9 admin pages (7 settings pages and analytics, token analytics, rubric editor, survey editor, usability testing editor, RAG admin, update admin, integrity admin, starter settings) via authenticated HTTP: all return 200 with zero errors and zero warnings.
-- Verified every analytics method, every manager class (survey, usertesting, rubric, token cost) runs without argument or signature errors.
-
-## v3.4.3 (2026-04-10)
-
-### Internationalization Cleanup
-- Replaced 17 hardcoded English strings in the widget template with Moodle string lookups:
-  language suggestion banner aria labels, debug panel buttons (Refresh, Copy all, Close),
-  voice panel title, Notes tab saved subtitle and empty state, history Saved and History tabs,
-  LLM provider and model picker labels, and footer Usability Testing and Feedback links.
-- Added 17 new `chat:*` string keys to the English language file and translated all of them
-  into the other 45 supported languages.
-- Backfilled `chat:starter_help_page`, `chat:starter_ask_anything`, and
-  `chat:starter_review_practice` in 41 language files that previously fell back to English.
-- Approximately 925 new or backfilled translation strings across the full 46 language set.
-
-### Starter Translation Fix
-- Fixed a bug where conversation starter buttons did not re-translate when the student picked
-  a different language at runtime. The client side gate was checking `data-translatable`, which
-  the server template never emitted. Switched the gate to `data-builtin`, which the template
-  already emits correctly. Also added `data-builtin="1"` to the fallback starter buttons rendered
-  when `starter_manager` returns no data.
-
-### Voice Feature Click Fix
-- Fixed Conversation Practice and Pronunciation Practice clicks appearing to do nothing on
-  non secure contexts (plain HTTP served over a LAN IP). The preconditions check ran after the
-  UI already switched to voice mode, and the error message was routed through the chat message
-  area which is hidden in voice mode. Reordered the checks to run before the mode switch and
-  routed errors through the visible notification toast.
-
-## v3.4.2 (2026-04-09)
-
-### Quiz and Starters
-- Renamed "Help With This" to "Explain This Page" and "Quiz Me On This" to "Quiz Me"
-- Quiz topic picker filters out non-content sections (enrollment, certificate, feedback, survey, etc.)
-- Learning Objectives picker now extracts real objectives from "Unit X Learning Outcomes" pages (supports GENERICO tags, HTML lists, and plain text)
-- Updated starter label translations in all 46 languages to match new concise button style
-
-### Voice Tab Improvements
-- Voice mode SSE calls now include page context (pageid, pagetitle) so AI responses are relevant to the current lesson
-- Fixed voice transcript ordering: user and assistant messages now appear in correct chronological order
-- Voice tab toggle is now per-course (Inherit global / Force On / Force Off in course settings)
-
-### Performance
-- New admin settings: **Max Content Per Resource** and **Max Total Content** (Performance tab) for tuning response speed vs context
-- Defaults: 1,500 chars/resource, 15,000 total (previously hardcoded at 3,000/40,000)
-- RAG retriever caches decoded embedding vectors in memory (avoids repeated JSON decoding)
-
-### Language and Localization
-- Input placeholder translates when language is switched (15 languages supported)
-- Notification confirms language change
-- **English Lock fixed**: when enabled per course, frontend forces English, disables language picker, shows "(Locked)" label, and blocks language changes in settings panel
-
-### White Label
-- Chat widget title now uses the configured short name instead of hardcoded "SOLA" lang string
-- All `chat:title` references in the template replaced with dynamic `{{shortname_label}}`
-- New admin setting "Enable Voice Tab" (off by default) controls visibility of the Voice tab in bottom navigation
-- Voice starters (Conversation Practice, Pronunciation Practice) remain separately controlled via Starter Settings
-
-### Admin Settings Tabs
-- Settings page now has tabbed navigation (General, AI Provider, RAG, Quiz, Safety, Study Plans, Branding, FAQ & Support, Voice, Updates, CDN, Analytics Export, Integrity, Surveys, Practice Scoring, Usability Testing)
-- Default avatar border color updated to #152233
-
-### New LLM Providers
-- Added **Mistral AI** (default model: mistral-large-latest)
-- Added **Groq** — ultra-fast inference for open-source models (default: llama-3.3-70b-versatile)
-- Added **OpenRouter** — unified API for 500+ models from 60+ providers (default: openai/gpt-4o)
-- Added **xAI (Grok)** (default model: grok-3)
-- SOLA now supports **11 LLM providers** total
-
-### Model Resilience
-- Model field now defaults to blank — each provider's built-in default is used automatically and stays current as models update
-- 404 errors now show which model failed and what the correct default is
-- Automatic fallback: misspelled or deprecated models retry with the provider's default so students are never blocked
-- Fallback events logged in audit trail
-
-### Cost Tracking
-- Rate card expanded to 40+ model prefixes across all 11 providers
-- TTS calls (tts-1) now log approximate token usage for cost tracking
-- Whisper transcription calls now log usage
-- Embedding API calls now log actual token counts from the OpenAI response
-- Rate card includes: OpenAI Realtime voice, TTS, embeddings, Whisper, Gemini, Mistral, Groq, xAI, MiniMax
-
-### WCAG 2.1 AA Accessibility Compliance
-- `prefers-reduced-motion` support: all animations/transitions disabled for vestibular disorder users
-- `prefers-contrast: more` support: increased borders for high contrast mode
-- All font sizes converted from px to rem for proper text scaling
-- Minimum font sizes raised to meet WCAG readable thresholds
-- Focus-visible indicators (3px blue outline) on all interactive elements
-- Tab focus trapping in drawer modal
-- aria-live on typing indicator for screen reader announcements
-- aria-invalid on input during error states
-- aria-labels on language banner buttons
-- contentEditable mode announced to screen readers
-- Color contrast improvements across all UI elements
-
-### Brand Update
-- Default brand color changed from #173140 to #023e8a (matches learn.saylor.org)
-
-### UX Improvements
-- Fixed drawer flash on page load (CSS visibility guard)
-- Removed "Ask Anything" starter (redundant with typing)
-- Removed "Review & Practice" starter (confusing overlap with Quiz)
-- Conversation Practice and Pronunciation Practice disabled by default (admin enables per-course)
-- Starters simplified to 4: Help With This, Quiz Me, Study Plan, AI Project Coach
-- Analytics dashboard tabs moved to top of analytics page (above course list)
-
----
-
-## v3.4.0 (2026-03-30)
-
-### Analytics Dashboard Expansion
-- 7 tabbed analytics sections: Overall Usage, By Course, AI vs Non-Users, By Unit, Usage Types, Themes, AI Feedback
-- Chart.js visualizations (line, bar, doughnut, pie, grouped bar charts)
-- Per-message thumbs up/down ratings with hallucination flagging
-- AI vs non-users comparison (completion rates, grades, time to completion from Moodle core)
-- Usage by unit/section with progression tracking
-- Interaction type tracking (chat, voice, quiz, practice)
-- Keyword/concept extraction with category tagging (concept vs navigation/UX)
-- Messages-to-resolution analytics
-- CSV export for all tabs
-- 9 new web service endpoints for lazy-loaded AJAX data
-- 2 new database tables (msg_ratings, keywords) + 2 new columns on msgs (interaction_type, cmid)
-
-### Avatar Updates
-- New character illustrations for avatars 02-10
-
-### New LLM Providers
-- Added **Mistral AI** (default model: mistral-large-latest)
-- Added **Groq** — ultra-fast inference for open-source models (default: llama-3.3-70b-versatile)
-- Added **OpenRouter** — unified API for 500+ models from 60+ providers (default: openai/gpt-4o)
-- Added **xAI (Grok)** (default model: grok-3)
-- SOLA now supports 11 LLM providers total
-- Model 404 fallback: misspelled or deprecated models automatically retry with the provider's default
-
----
-
-## v3.3.0 (2026-03-26)
-
-### CDN Frontend Delivery
-
-- **New**: Optional CDN mode serves JS and CSS from an external CDN (e.g. GitHub Pages) instead of Moodle's filesystem, enabling frontend updates without a plugin upgrade or hosting provider involvement
-- Mini AMD loader bundles all 10 JS modules + shims for `core/ajax` and `core/str` into a single `sola.min.js` (224KB)
-- CSS minified to `sola.min.css` (73KB)
-- Two new admin settings: **CDN Base URL** and **CDN Asset Version** (cache busting)
-- i18n strings pre-loaded as JSON in the template for CDN mode
-- GitHub Actions workflow (`cdn-deploy.yml`) auto-deploys to gh-pages on push
-- Clearing the CDN URL instantly reverts to local AMD files (zero-risk fallback)
-
-### Avatar Updates
-
-- Replaced avatar SVGs (02-10) with optimized 120x120 PNGs (13-22KB each, down from 150-423KB)
-- Removed unused pix assets (icon.svg, saylor_logo.svg, old avatar_01 files)
-
----
-
-## v3.2.3 (2026-03-20)
-
-### UI Simplification
-
-- Removed **Expand chat** button from the header — the chat window is now fixed at its default or user-resized size; expand/collapse state is no longer persisted to localStorage
-- Cleaned up associated CSS (`.local-ai-course-assistant__drawer--expanded` styles, icon toggle rules) and all 46 language string files (`chat:expand`, `chat:collapse`)
-
----
-
-## v3.2.2 (2026-03-16)
-
-### Security Review Fixes (Catalyst WR-483440)
-
-#### Critical: Installation Blocker
-- Fixed `install.xml` embedding field: `TYPE="longtext"` → `TYPE="text"` — plugin can now install on fresh Moodle instances
-
-#### GDPR Compliance
-- Privacy provider now declares all 9 personal data tables (was 4)
-- `delete_data_for_user()` now covers `_feedback`, `_survey_resp`, `_ut_resp`, `_audit`, `_practice_scores`
-- Fixed `delete_data_for_users()` asymmetry — now mirrors single-user deletion
-- `export_user_data()` exports study plans, reminders, feedback, and survey responses
-
-#### Code Standards
-- All camelCase PHP variables renamed to snake_case (Moodle standard)
-- PHPDoc blocks added to all `classes/external/` public methods
-- Hardcoded English strings replaced with `get_string()` in `sse.php`, `tts.php`, `reminder_manager.php`
-
-#### Race Condition Fix
-- `userid_courseid` index on `_convs` table set to `UNIQUE`
-- `get_or_create_conversation()` wrapped in try/catch for concurrent requests
-- Upgrade deduplicates existing conversations and migrates orphaned messages
-
-#### Other
-- `course_settings.php` uses course context instead of system context (fixes breadcrumbs)
-- Removed `create_demo_course.php` from production package
-
----
-
-## v3.2.1 (2026-03-16)
-
-### White-Label Support
-- Fully white-labeled: all hard-coded "Saylor" references replaced with `{INSTITUTION}` placeholder
-- Institution name flows from admin setting → PHP → mustache → JS runtime substitution
-- Default remains "Saylor University" via the `institution_name` admin setting
-- Plugin name changed to "Online Learning Assistant (SOLA)"
-- Removed duplicate (dead) `chat:greeting` entries from all non-EN lang files
-
-### New: Conversation Starters Refresh
-- Reordered default starters: Help With This, Quiz Me On This, Ask Anything, Review & Practice, Study Plan, AI Project Coach, Conversation Practice, Pronunciation Practice
-- New **AI Project Coach** starter with rocket icon — guides students through AI-assisted project work
-- Renamed starters: "Help With This Page" → "Help With This", "Quiz Me" → "Quiz Me On This", "Practice Speaking" → "Conversation Practice"
-- All 46 language translations updated for renamed and new starters
-
-### Message Footer Layout
-- Source attribution link on bottom-left, action buttons (copy/bookmark/TTS) on bottom-right of each AI response
-- Bookmarks now include source attribution links; displayed in History > Saved panel with same left/right layout
-
-### TTS Improvements
-- "Stop reading" button appears below messages during TTS playback so users can interrupt audio
-- Word highlighting sync fixed: word-weighted timing model replaces linear character interpolation for accurate tracking
-- HTMLAudio fallback now uses requestAnimationFrame (~60fps) instead of timeupdate (~4fps) for smoother highlighting
-
-### Mobile
-- Swipe right on the drawer to close the SOLA widget on mobile devices (single-finger, ≥80px horizontal)
-
-### Streaming & Chat UX
-- SOLA_NEXT tags stripped during streaming so they never appear in the typewriter animation
-- Welcome-back message suppressed for short absences (requires 1+ hour away)
-- Always-visible stop button in a fixed slot outside the scrollable area — visible before and during streaming
-- SOLA_NEXT suggestion chips auto-scroll into view
-- Scroll-to-bottom button click handler fixed for reliable scrolling
-
-### Notes Tab (formerly History)
-- History tab renamed to **Notes** with bookmark icon
-- Title changed to "Notes and Conversation History"
-- **Saved** is now the default view (was Recent)
-- Saved items are **editable**: double-click or Edit button to modify text, Enter to save, Esc to cancel
-- Recent items now show **Copy** and **Save** buttons plus source attribution links
-- All 46 language translations updated
-
-### New: Practice Scoring
-- AI-generated score cards after conversation and pronunciation practice sessions
-- Per-criterion scores (1–5) with progress bars and individualized feedback
-- Overall score with encouraging summary message
-- "Practice Again" / "Done" action buttons on score cards
-- Customizable scoring rubrics via admin editor (`rubric_admin.php`)
-  - Global default rubrics for conversation (5 criteria) and pronunciation (4 criteria)
-  - Per-course rubric overrides with scope selector
-  - Draggable criterion cards, add/remove/reorder, live preview
-  - Reset to defaults or remove course overrides
-- Scores saved to database for future analytics
-- Scoring prompt instructions added to system prompt (`context_builder.php`)
-- `[SOLA_SCORE]` tag pattern (stripped during streaming, parsed on completion)
-- New web services: `get_rubric`, `save_practice_score`
-- New DB tables: `rubrics`, `practice_scores`
-- Enable/disable via admin setting `practice_scoring_enabled`
-
-### Voice Tab Improvements
-- Voice tab labeled "(Experimental)" to set user expectations
-- Removed small End button from voice overlay — only the main Stop button remains
-- ELL voice exchanges shortened to 1–2 sentences max for natural turn-taking
-- AI finishes speaking before expecting a response (no overlapping speech)
-
-### White-Label Short Name
-- All hardcoded "SOLA" references replaced with configurable `shortname` from admin settings
-- Short name flows through `data-shortname` attribute from PHP → mustache → JS
-- Voice overlay, intro modal, greeting, and email export all use the configurable name
-- Default remains "SOLA"
-
-### Intro Modal Update
-- Updated intro modal with white-labeled display name
-- CTA button changed from "Let's get started →" to "Continue →"
-
-### Deployment
-- `deploy_dev.py`: added upgrade safety net (re-checks for pending upgrades after main loop)
-- `deploy_dev.py`: version verification step confirms deployed version matches expected
-
-### UX Improvements
-- Welcome screen restored: first-time intro modal was broken by a callback that permanently hid starters
-- Toggle button pulse restored: fixed CSS transition/animation conflict that suppressed idle and first-visit pulse
-- Re-clicking the Chat tab shows conversation starters for quick topic selection
-- Header icon spacing fixed (gap between wrench and analytics buttons)
-
----
-
-## v3.2.0 (2026-03-13)
-
-### Analytics Dashboard
-- Bulk actions with checkboxes: enable/disable SOLA and Usability Testing for selected courses
-- Sortable columns, status filters, and course search on the main course list
-- "Back to All Courses" navigation link on per-course analytics view
-
-### Naming
-- Renamed "User Testing" to "Usability Testing" throughout the plugin and documentation
-
-### UI Polish
-- Compact input field height (reduced composer padding and gap)
-- Removed duplicate thumbs-up feedback button from header
-
----
-
-## v3.1.0 (2026-03-12)
-
-### Usability Testing
-- In widget testing panel with 8 default tasks (concept explanation, follow ups, quiz, off topic handling, overall value, feature wishlist, recommendation, settings usability)
-- Step through flow with progress bar, "Go to SOLA" pause button, and completion screen
-- Each response auto captures message count and session duration
-- Results displayed in analytics dashboard with per task breakdowns
-- Fully customizable via admin task editor (drag reorder, type switching, per course overrides)
-- External form link option with `{{userid}}`, `{{courseid}}`, `{{messages}}`, `{{session_minutes}}` placeholders
-
-### AI Insights
-- New "AI Insights" section on per course analytics page
-- One click AI analysis of feedback, survey, and usability testing data
-- Returns structured report: key issues, feature requests, positive highlights, and prioritized recommendations
-
-### Institution Name
-- New `institution_name` admin setting under Branding (default: "Saylor University")
-- System prompt uses `{{institution}}` placeholder
-- Avatar label uses the setting across all 46 language files
-
-### UX Improvements
-- Toggle button acts as Home when drawer is already open (shows starters instead of closing)
-- Stop button appears during SSE streaming so users can interrupt long responses
-- Voice VAD threshold increased (0.012 to 0.02) and silence duration extended (1.7s to 2.1s) to reduce false triggers
-- Email address field in settings panel now editable (was read only)
-- Source attribution prompt strengthened to prefer specific activity links over generic course links
-
-### Admin Dashboard
-- Disable All / Enable All bulk toggle buttons on analytics course list
-- Course search/filter input to quickly find specific courses
-
-### Language Support
-- All translation layers at 46 languages (added Hebrew starter prompts)
-
-### Database
-- New tables: `_ut_tasks`, `_ut_resp`
-
-### Web Services
-- New: `get_usertesting`, `submit_usertesting_response`, `generate_insights`
-
----
-
-## v3.0.3 (2026-03-12)
-
-### Survey Enhancements
-- Rating question now shows "1 is worst, 5 is best" labels (min_label/max_label support)
-- New survey question editor admin page: drag reorder, live preview, per course overrides, reset to defaults
-- Survey frequency control respects admin setting (once/monthly/quarterly/unlimited) instead of one time only
-
-### Source Attribution
-- Source pills now link to the specific course activity page instead of the generic course page
-- New `[SOURCE:activity:CMID]` tag format with module lookup from SSE metadata
-- SSE meta event includes modules map (cmid to URL/title) for activity level attribution
-
-### AI Feature Awareness
-- System prompt now describes all settings panel features (reminders, language, coaching style, avatar)
-- AI correctly directs students to the gear icon for setting up phone numbers, email reminders, etc.
-
----
-
-## v3.0.2 (2026-03-12)
-
-### Bug Fixes
-- Fixed survey question editor POST handling and admin page registration
-
----
-
-## v3.0.1 (2026-03-12)
-
-### New Features
-- Student survey tool: configurable in chat survey with multiple choice, rating, and long text questions
-- Survey results displayed in analytics dashboard with per question breakdowns
-- `get_survey` and `submit_survey_response` web service endpoints
-- Survey trigger after configurable number of chat messages
-
-### Database
-- New tables: `_surveys` (survey definitions) and `_survey_resp` (individual responses)
-
----
-
-## v2.3.0 (2026-03-11)
-
-### New Features
-- SOC2 audit logging: action audit trail with IP, user agent, and details
-- New `_audit` database table for compliance tracking
-
----
-
-## v2.2.0 (2026-03-11)
-
-### My Saved Content Panel
-- Renamed "Saved Responses" to "My Saved Content"
-- Bookmark badge changed to dot indicator (no counter)
-- Each saved item shows date, source link, and expanded text preview
-- Action buttons: Copy, TTS (read aloud), Edit (send to chat), Remove
-- Source URLs from course content saved with bookmarks
-
-### Starter Prompt Translations
-- Added translated AI prompts for 19 additional languages (bg, cs, da, nl, fi, de, el, hu, it, ja, ko, nb, pl, ro, sk, sv, th, tr, uk)
-- Total starter prompt translations: 45 languages (was 26)
-- Clicking a starter chip now sends the prompt in the selected language when UI is non-English
-
-### New Language: Bulgarian
-- Full support: SUPPORTED_LANGS, STARTER_LABELS, STARTER_PROMPTS
-
-### Realtime API
-- Model updated from deprecated gpt-4o-mini-realtime-preview to gpt-realtime-mini
-- Fixed GitHub Actions smoke test workflow permissions
-
----
-
-## v2.1.0 (2026-03-10)
-
-### New Features
-- Bookmarks header button with dedicated dropdown panel (moved out of user settings)
-- TTS audio caching: repeat plays are instant (no repeat API call, 20 entry cache)
-- Clickable source attribution pills: "From: Current Page" and "From: Course Materials" link to actual content
-- Redash analytics export endpoint (`redash_export.php`) with API key authentication
-- Translated conversation starter prompts (26 languages)
-- Language selector clarified as "SOLA Language" with explanatory description
-
-### Bug Fixes
-- SOURCE tag regex handles whitespace variations, preventing bracket leaks
-- More permissive SOLA_NEXT tag stripping
-
-### Technical
-- SSE metadata event emits page/course URLs for source link resolution
-- New `redash_api_key` admin setting under Analytics Export section
-
----
-
-## v2.0.0 (2026-03-10)
-
-### New Features
-- Self update mechanism: check for and install updates directly from the plugin admin interface
-- Automated integrity monitoring: 10 daily health checks with email reporting
-- Enhanced admin settings with descriptive help text and top save button
-- Starter settings help documentation with collapsible guide
-- Course settings info box explaining override behavior
-
-### Admin Pages
-- Plugin Updates page with version comparison, release notes, and one click install
-- Integrity Monitoring page with on demand checks and results table
-
----
-
-## v1.6.0
-
-### New Features
-- Moodle mobile app support via `db/mobile.php`
-- Four web services flagged for `MOODLE_OFFICIAL_MOBILE_SERVICE`
-- Ionic template with message list, quick chips, and typing indicator
-
-### Fixes
-- Fixed `db/messages.php`: replaced removed `MESSAGE_DEFAULT_LOGGEDIN`/`MESSAGE_DEFAULT_LOGGEDOFF` constants with `MESSAGE_DEFAULT_ENABLED` (Moodle 4.5+ compatibility)
-
----
-
-## v1.5.3
-
-- Drawer pushes page content aside on desktop instead of overlapping
-
-## v1.5.2
-
-- Fix mic activation
-- Fix SOLA_NEXT tag leak
-- Fix eraser icon
-
-## v1.5.1
-
-- Custom welcome/greeting messages
-- Drawer CSS fixes
-- Voice chip fix
-
----
-
-## v1.3.0
-
-### New Features
-- "I only have N minutes" quick mode with time constrained responses
-- Extended re engagement (5+ day absence) with warmer welcome and refresher chips
-- Progress awareness via Moodle completion API
-- Struggle detection with automatic tone shift
-- First generation student support toggle
-- Spaced repetition nudges for topics studied 3 to 14 days ago
-
----
-
-## v1.2.0
-
-### New Features
-- Coaching style preference (settings panel dropdown)
-- Crisis/distress detection with wellbeing resources
-- Study break reminders after 30 messages
-- Quiz encouragement messages based on score
-
----
-
-## v1.0.0
-
-### Initial Release
-- Multi provider AI backend with SSE streaming
-- Practice quizzes with score tracking
-- 26 language UI, 43 language STT/TTS
-- OpenAI Realtime voice mode
-- SVG avatar system
-- Study plans and reminders
-- RAG semantic search
-- Analytics dashboard
-- Draggable, resizable widget
-- Conversation starters
-- Copy, bookmark, and read aloud on messages
-- Study streaks
-- Message timestamps
-- Typewriter animation
+- New admin page "Testing Environment" (`demo_admi
