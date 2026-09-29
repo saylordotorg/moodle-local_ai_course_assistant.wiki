@@ -1,5 +1,69 @@
 # Changelog
 
+## v7.5.8 (28 September 2026): lang-file tidy before the directory submission
+
+No functional change. The v7.5.7 translation pass wrote a `// v7.5.7: support
+mode outside courses.` comment into each of the 45 non-English locale files, and
+Moodle's code checker flags every one of them twice: comments are discouraged in
+lang files, and the line does not start with a capital. That is ninety warnings a
+plugin-directory reviewer would read, on a submission whose whole purpose is a
+code review.
+
+The comments are removed. All six support-mode strings remain in all 46 locales.
+
+## v7.5.7 (28 September 2026): the assistant outside a course
+
+Learners with a technical, enrolment or account problem could not reach the
+assistant at all, because it only rendered inside a course. That is the group
+with the most urgent questions and the least ability to self-serve.
+
+Support mode is off by default. An administrator turns it on and names a real,
+visible course holding the getting started and orientation material. The widget
+then appears on pages that are not a course -- the dashboard, a profile, the site
+home -- and answers from that course plus the site FAQ. When it cannot answer
+accurately it says so and offers to pass the question to the support team, using
+the Zendesk escalation path that already existed.
+
+**Bound to a designated course rather than to the site course.** The obvious
+implementation is to render off-course and pass SITEID as the course id. SITEID
+already means five different things in this plugin, and two of them would have
+produced wrong answers: conversations are keyed UNIQUE on (userid, courseid) and
+a SITEID conversation already exists, written by Learning Radar, so a support
+turn would have loaded the learner's Radar prose as its chat history; and the
+spend cap is per course, so every user's support traffic site-wide would have
+metered against the site course's single cap. Binding to a real course avoids
+both by construction, and lets the forty-odd existing per-course capability
+checks keep working unchanged.
+
+**An exam-lock bypass, found before release.** The first cut scoped the quiz lock
+to the course the widget rendered against. The support course holds no quizzes,
+so the lock matched nothing and never fired: a learner could open an exam in one
+tab, the dashboard in another, and get an unlocked assistant. Every chat path now
+routes its course id through `support_mode::integrity_scope()`, which is the
+identity function in a course and falls back to the site-wide test on the support
+surface. A test asserts the bypass is closed, and a second asserts no future call
+site can reopen it.
+
+Existing sites are unaffected until an administrator switches it on.
+
+## v7.5.6 (28 September 2026): the consent notice was unreadable in dark mode
+
+The panel a learner sees the first time they open the assistant carried the only
+dark-mode rule in the whole stylesheet. Its contents set their colours inline in
+the template, and inline styles beat a media query, so the background went dark
+and the text did not follow. Measured: body text at 1.24:1 against its
+background, where the accessibility standard asks for 4.5:1. The affected text
+is the privacy notice itself.
+
+Not new in v7.5.5. It came in with v7.2.7 on 31 August and is in every release
+since, including v7.4.1. v7.5.6 is the first without it.
+
+The rule is removed rather than the colours corrected: the drawer behind the
+notice is hardcoded white and nothing else in the widget responds to dark mode,
+so the notice was the single dark surface in a light widget. On white the same
+colours measure 12.63:1, 10.20:1 and 5.74:1. Real dark-mode support for the
+widget is separate work.
+
 ## v7.5.5 (28 September 2026): the assistant opened without the keyboard, and 25 MB was never 25 MB
 
 ### Opening the assistant left keyboard focus behind
