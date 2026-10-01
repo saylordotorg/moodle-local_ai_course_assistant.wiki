@@ -1,5 +1,70 @@
 # Changelog
 
+## v7.6.0 (1 October 2026): the plugin-directory review, eight of fourteen
+
+Two approval blockers and six other findings from CONTRIB-10574. The reviewer
+looked at 7.5.2; every finding below was re-checked against the current tree
+before being acted on, and five of them were wrong or incomplete as filed.
+
+**Remote configuration is now opt-in (blocker).** Every installation fetched
+`sola-config.json` from a branch of one GitHub repository once an hour and
+applied its system prompt, instruction blocks and default model to the assistant
+its learners talk to, including the house-style block that carries the self-harm
+and crisis guidance. Clearing the setting did not switch it off, because an empty
+value fell back to the same URL. The default is now empty, empty means disabled,
+and there is nothing to fall back to. An upgrade step clears the setting on sites
+that still carry the old default, since they never chose it, and leaves a site
+that set its own URL alone.
+
+**The privacy provider finds all learner data (blocker).** Ten course-linked
+tables were invisible to subject access and deletion requests: flashcards,
+obj_att, learner_goals, streak, learner_memory, profiles, struggle_signal,
+outreach_log, avatar_sess and email_optout. A learner who had only used
+flashcards in a course was returned by neither discovery method, so their data
+was never exported and never deleted. The cause was structural, one hand-written
+query per table in each of two methods, so both now iterate a single list and a
+test reads db/install.xml and fails when a table is missing from it. This was
+reported in June and fixed partially; the test is what stops a third round.
+
+Adversarial review of that fix found an eleventh table. The first list exempted
+msgs and msg_ratings on the grounds that both hang off a conversation, so a
+learner holding either was already found through convs. That was not true:
+clearing a conversation deletes the conversation and its messages and leaves the
+ratings, and a learner reaches that path through the trash button. Rate a reply,
+press Clear, never return to the course, and you held rows in a course that
+neither discovery method returned. Both tables are now listed, clearing a
+conversation takes its ratings with it, and the exemption that hid this is down
+to one entry which now has to be proved by a test rather than argued for. The
+coverage test read the source; the new tests insert rows and run the real
+queries, so a column renamed by a later upgrade step can no longer look
+covered. A second review round added a negative control to those tests: a
+bystander in the same course with no rows of their own, so a query that lost
+its userid filter and returned the course for everybody can no longer pass.
+
+The upgrade step's comparison moved into `remote_config_manager` for the same
+reason. A test cannot run an upgrade step, so an inline copy could only be
+covered by a test that reimplemented it, and that test would have passed
+whatever the real step did: a typo in the URL, or an inverted comparison, would
+have left every site fetching while the suite stayed green. Both now call one
+method.
+
+**Chart.js comes from core.** The bundled 4.4.7 copy and the two scripts that
+hid `define.amd` across its load are gone, along with thirdpartylibs.xml, which
+had no other entry. The plugin now ships no third-party code.
+
+Also: the Remote config URL setting no longer tells administrators that blank
+means the default GitHub URL, which is now the opposite of what the code does;
+the one impure language-file assignment is a single literal again; the
+course-deletion observer reads settings through the configuration API instead of
+querying config_plugins; the conversation-starter admin page passes its 9 KB of
+configuration in a data attribute rather than as a js_call_amd argument, which
+Moodle warned about on every page load; and three global constants in the CLI
+scripts carry the Frankenstyle prefix, not the one the review cited.
+
+Still open and tracked: Pyodide's CDN dependency, the remaining hard-coded
+interface text, the last two JSON endpoints, and the template and AMD conversion
+of the admin pages.
+
 ## v7.5.8 (28 September 2026): lang-file tidy before the directory submission
 
 No functional change. The v7.5.7 translation pass wrote a `// v7.5.7: support
