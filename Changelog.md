@@ -1,5 +1,66 @@
 # Changelog
 
+## v7.6.1 (1 October 2026): five more directory findings, and a sandbox that was dead in French
+
+Six of the fourteen CONTRIB-10574 findings were still open after v7.6.0. Five
+are addressed here. The sixth is the Marketplace listing text, which lives on
+moodle.org rather than in this repository.
+
+**The Python sandbox has been broken on non-English sites, and not by any of
+this.** `sandbox.php` built three JavaScript string literals by echoing
+`get_string()` between single quotes. The French translation of
+`sandbox:load_error` is "Impossible de charger l'environnement d'exécution
+Python", and the first apostrophe closes the literal, so the entire inline
+script fails to parse. Not one broken message: the Pyodide loader, the Run
+button and the output pane never run at all. Turkish and Oromo hit the same
+thing on `sandbox:ready`. The strings now go through `json_encode`, which emits
+its own quotes, and a test pushes every real translation through the encoder so
+a future locale cannot reintroduce it. This was present in every release that
+shipped the sandbox.
+
+**The sandbox no longer hardcodes a CDN (#271).** Pyodide was fetched from
+three hardcoded jsDelivr URLs with no override. The issue quoted two of them;
+the third was inside the `loadPyodide()` call and would have kept the WASM
+coming from jsDelivr even after the quoted lines were fixed. There is now an
+administrator-set base URL, and an empty value means the sandbox is off, with
+no fallback, matching the shape of the remote-configuration fix in v7.6.0. The
+privacy provider declares what the host of that URL learns, which is every
+learner's IP address and browser, and the setting description says so.
+
+**Five AJAX endpoints became external services (#275).** The four Learning
+Radar schedule actions and the avatar session endpoint are now registered
+external functions with their capability and context checks intact.
+`radar_schedule.php` and `talking_avatar_session.php` are deleted. The
+`action=list` branch the review asked about had no caller anywhere, so it was
+removed rather than ported.
+
+Porting them tightened input validation in a way the interface had not caught
+up with. `external_value::validate()` throws when a cleaned value differs from
+what was submitted, where the old `optional_param()` cleaned it silently, so an
+administrator who typed "2, 5, 12" with spaces into the course filter got
+"Invalid parameter value detected" and no saved schedule. The modal normalizes
+before sending, so the field is forgiving again and the server-side check stays
+strict.
+
+**Thirty-four hard-coded English strings became lang strings (#274), in all 46
+locales.** They were briefly English-only, which turned the plugin's own
+translation-parity gate red. That gate exists to stop exactly that deferral,
+because "the translations follow next release" does not happen and the plugin
+goes on claiming 46 of 46. The 21 affected keys are translated.
+
+**HTML built in JavaScript now uses templates (#278), and one page moved to the
+Output API (#273).** Both are partial on purpose. #273 is roughly 3,800 lines
+across seven pages; one page is migrated completely and the rest are
+inventoried, because a half-migrated page is worse than an untouched one.
+
+Also: two docblocks still named a deleted endpoint, and the new sandbox setting
+is documented as accepting more than the sandbox will actually run, since
+`code_sandbox::validate()` is narrower than `PARAM_URL` and runs on every use.
+
+1,989 tests, 0 failures, 7 skipped. Validators 36 of 36. PHP lint clean across
+595 files.
+
+
 ## v7.6.0 (1 October 2026): the plugin-directory review, eight of fourteen
 
 Two approval blockers and six other findings from CONTRIB-10574. The reviewer
