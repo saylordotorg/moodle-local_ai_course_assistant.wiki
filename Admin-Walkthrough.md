@@ -32,9 +32,9 @@ Site admin → Plugins → Local plugins → AI Course Assistant.
 | Step | Setting | Notes |
 |---|---|---|
 | 1 | `enabled` | Set to 1 globally; per-course enablement is governed separately. |
-| 2 | `provider` | Primary LLM driver. Default `auto` (uses a configured SOLA key, else the Moodle `core_ai` subsystem if available, else a direct provider). Explicit options: `openai`, `claude`, `gemini`, `mistral`, `deepseek`, `xai`, `minimax`, `openrouter`, `ollama`, `coreai`, `openai_compatible`, `custom`. |
-| 3 | `apikey` | Provider API key. Encrypted at rest by Moodle's config subsystem. Leave blank with `auto` to route through Moodle `core_ai`. |
-| 4 | `model` | Provider-specific model identifier (e.g. `gpt-4o-mini`, `claude-sonnet-4-20250514`). |
+| 2 | `provider` | Primary LLM driver. Default `auto` (uses a configured SOLA key, else the Moodle `core_ai` subsystem if available, else a direct provider). Explicit options: `openai`, `claude`, `gemini`, `mistral`, `deepseek`, `xai`, `minimax`, `openrouter`, `together`, `ollama`, `coreai`, `custom` (any OpenAI-compatible endpoint). |
+| 3 | `apikey` | Provider API key. Masked in the form but stored as plain text in the database, like any Moodle plugin setting, so it appears in database backups. Leave blank with `auto` to route through Moodle `core_ai`. |
+| 4 | `model` | Provider-specific model identifier (e.g. `gemini-2.5-flash`, `gpt-4o-mini`, `claude-sonnet-5-5`). |
 | 5 | `apibaseurl` | Override for self-hosted or compatible endpoints. Leave empty for provider defaults. |
 | 6 | `default_course_mode` | `per_course` (opt-in, recommended for new installs) or `all` (opt-out, legacy). |
 

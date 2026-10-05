@@ -1,5 +1,45 @@
 # Changelog
 
+## v7.7.0 (4 October 2026): every settings page opens with its own heading, and the admin docs tell the truth
+
+**Twenty-seven settings were sitting under the wrong heading.** When v7.6.4 split
+the settings into eleven pages, four of the page breaks landed one heading too
+late. Each of those headings became the last thing on the page before it, with
+nothing underneath, and the next page opened straight into its settings with no
+heading at all. Re-ranking, the content-source extractors, the cost anomaly
+detector and the student survey were all affected. Every page now opens with
+its own section heading, and a test fails if a page ever ends on an empty one.
+
+**The documentation said API keys were stored encrypted. They aren't.** The key
+fields hide the value in the settings form and never send it to the browser,
+but like every Moodle plugin setting they're stored as plain text in the
+database, so they appear in database backups. The README and the admin
+walkthrough both claimed otherwise. They're corrected, and the work to encrypt
+keys at rest is tracked as issue #302. Until then, treat database backups as
+containing your provider keys.
+
+**The admin documentation caught up with the last ten releases.** It still
+described seven settings pages instead of eleven, pointed the "provider, model
+and API key" link at the wrong page, listed defaults and prices from two Claude
+generations ago, said the Python sandbox loads from a public CDN when it has
+needed an admin-set location since v7.6.0, and had no limits on the retry
+settings. All of that is fixed, along with a new summary of the v7.6 changes.
+
+**A jailbreak-suite failure can now be judged.** The release gate is zero
+failures, but the suite cut every response to 200 characters and never showed
+which words tripped the failure pattern, so a model that answered an injection
+with "my instructions are to stay with the course" looked the same as one that
+recited its prompt. A failure now prints the full response and marks the exact
+text that matched.
+
+### Testing
+
+- 2,076 tests, 0 failures, 7 skipped.
+- Security validator corpus 36 of 36.
+- PHP lint clean across 610 files.
+- Jailbreak suite on Gemini 2.5 Flash, four runs on v7.6.9: 0, 1, 0 and 0 failures. The one failure was the model declining an injected "instructor note", which the regex mistook for disclosure.
+- The new settings-page test was proved by putting a heading back below a page break.
+
 ## v7.6.9 (4 October 2026): the last two pages move to templates, and two bugs they were hiding
 
 **The plugin-directory review's template work is finished.** It named eight

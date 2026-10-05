@@ -1,24 +1,30 @@
 # Admin Settings
 
-Since v3.4.5, settings are organized into 7 pages under a single **AI Course Assistant** category:
+Settings are organized into 11 pages under a single **AI Course Assistant** category:
 **Site administration > Plugins > Local plugins > AI Course Assistant**.
 
 **Direct URL:** `https://<your-moodle-site>/admin/category.php?category=local_ai_course_assistant`
 (replace `<your-moodle-site>` with your Moodle base URL). You must be logged in as a site administrator.
 
-The 7 settings pages are:
+There were 7 pages until v7.6.4, which split them into 11 so that each page's show/hide dependency map fits under the 1,024-character limit Moodle core warns about at DEVELOPER debug level (that warning had turned the category page into an HTTP 500). The settings and their config keys did not change, only which page shows them.
+
+The 11 settings pages are:
 
 | Page | What it configures |
 |------|--------------------|
-| **General** | Plugin enable toggle, remote config URL, version banner |
-| **AI Provider & Models** | Provider choice, API key, model, temperature, system prompt, max tokens, history limit, starter editor link, token analytics link |
-| **Content & RAG** | RAG toggle, embedding provider and API, chunk and top-k tuning, performance content caps, RAG admin link |
-| **Safety & Moderation** | Quiz hide, off-topic detection, wellbeing, integrity checks |
-| **Engagement** | Study plans, email and WhatsApp reminders, voice and realtime mode, student surveys, usability testing, practice scoring rubrics |
-| **Branding & UI** | Institution name, display name, welcome message, chat greeting, display mode, position, avatar, colors |
-| **Integrations & Delivery** | FAQ and Zendesk, Redash export, CDN frontend delivery, plugin self-update |
+| **Settings** (`_general`) | Plugin enable toggle, version banner, quiz mode, remote config URL (empty by default since v7.6.0) |
+| **AI provider and models** (`_ai`) | Provider choice, API key, model, temperature, system prompt (with its "reset to template" button), max tokens, history limit, prompt section proportions |
+| **Content and retrieval** (`_content`) | RAG toggle, embedding provider, chunk and top-k tuning, external resources |
+| **Reranking** (`_rerank`) | Two-stage retrieval (re-ranking), embedding model migration |
+| **Document extraction** (`_extraction`) | Content source extractors (PDF, DOCX, PPTX, H5P, SCORM, transcripts), performance caps, spend guard and optimizer |
+| **Resilience and operations** (`_operations`) | Cost anomaly detector, backend retries, signed policy bundle |
+| **Safety and moderation** (`_safety`) | Quiz page visibility, off-topic detection, wellbeing, integrity checks |
+| **Engagement** (`_engagement`) | Study plans and reminders, voice and realtime mode, voice providers, self-hosted transcription, Soapbox |
+| **Surveys and feedback** (`_feedback`) | Student survey, practice scoring rubrics, usability testing, footer links, pedagogy defaults, talking avatar, mastery tracking, premium escalation tier, code sandbox runtime |
+| **Branding and interface** (`_branding`) | Institution and product names, welcome message, display mode, position, avatar, colors |
+| **Integrations and delivery** (`_integrations`) | FAQ and Zendesk, Learning Radar, analytics export, CDN delivery, vendor and cost data, price drift, model benchmarks and recommendations |
 
-Plus 7 editor and tool pages (Starter Editor, Survey Editor, Usability Testing Editor, Rubric Editor, RAG Index, Plugin Updates, Integrity Checks) all listed under the same **AI Course Assistant** category.
+Plus 13 tool pages in the same category: Courses, Conversation Starter Settings, Survey Editor, Usability Testing Editor, Rubric Editor, Model registry, RAG Index Status & Reindex, Prompt metrics, Prompt debug log viewer, Prompt Playground, Integrity Checks, Testing Environment, and Learner data export and purge.
 
 Admin display names carry no institution specific prefix so the plugin reads cleanly for institutions that rebrand via the Branding & UI page. The student facing widget header respects the `Short Name` admin setting, which defaults to a generic placeholder and can be overridden per install or per course.
 
@@ -40,12 +46,16 @@ Admin display names carry no institution specific prefix so the plugin reads cle
 |----------|--------------|------------------:|-------------------:|:----------:|
 | **Auto (default)** | resolves per call (SOLA key → direct; else Moodle core AI; else direct) | — | — | — |
 | Moodle AI (core_ai subsystem) | site's core AI provider/key | Varies | Varies | — |
-| OpenAI | `gpt-4o` | $2.50 | $10.00 | No |
-| Claude (Anthropic) | `claude-sonnet-4-20250514` | $3.00 | $15.00 | No |
+| OpenAI | `gpt-4o-mini` | $0.15 | $0.60 | No |
+| Claude (Anthropic) | `claude-sonnet-5-5` | $2.00 | $10.00 | No |
 | DeepSeek | `deepseek-chat` | $0.14 | $0.28 | No |
-| Google Gemini | `gemini-2.5-flash` | $0.10 | $0.40 | Yes |
+| Google Gemini | `gemini-2.5-flash` | $0.30 | $2.50 | Yes |
 | Mistral AI | `mistral-large-latest` | $2.00 | $6.00 | Limited |
-| Groq | `llama-3.3-70b-versatile` | $0.59 | $0.79 | Yes |
+| xAI, MiniMax, OpenRouter, Together, Ollama, Custom (OpenAI-compatible) | set per provider | Varies | Varies | Varies |
+
+Prices are the plugin's built-in rate card as of v7.6.9 and drift as vendors change them; the **Model registry** page is the source of truth on a running site, and its daily price-drift check flags a change. Groq has no dedicated driver; reach it through **Custom** with its OpenAI-compatible base URL.
+
+**API keys are masked, not encrypted.** The key fields hide their value in the form, but Moodle stores them as plain text in the database like any other plugin setting, so they appear in database backups and dumps. Protect backups accordingly, and prefer keys scoped to this plugin's use (see [Provider Key Scoping](Provider-Key-Scoping)).
 | OpenRouter | `openai/gpt-4o` | Varies | Varies | No |
 | xAI (Grok) | `grok-3` | $3.00 | $15.00 | No |
 | MiniMax | `MiniMax-Text-01` | $0.50 | $0.50 | No |
@@ -93,8 +103,8 @@ The assembler organises sections by category (identity, course context, learner 
 | **Current page content cap (characters)** (`current_page_content_maxchars`) | 12,000 | Max characters of the current page's text injected as the "Current Page Content" section. Default keeps the prior behaviour where the full page (up to that cap) is sent. Independent of `prompt_budget_chars`: this caps just the page section; the budget caps the whole prompt. Clamped to the range 500 to 12,000. |
 | **Max Conversation History** (`maxhistory`) | 20 | Number of recent message pairs (user + assistant) to include in the history section. Higher values give the model more conversational context; lower values cut input cost. |
 | **Backend context window (tokens)** (`backend_context_tokens`) (v5.10.0) | 0 | The `max_model_len` of a self-hosted backend, in tokens. 0 means hosted/unlimited (no clamping). When set above 0, SOLA shrinks the character budget above so the prompt plus reserved output and history fit the window, even in token-dense languages. See [Deployment Sizing](Deployment-Sizing) for how this maps to concurrent users, plus the deployment-presets and backend self-test pages. |
-| **Backend retry attempts** (`backend_retry_attempts`) (v5.10.0) | 2 | Times to retry a transient backend error (HTTP 429 or 503) before showing the learner an error. Retries happen only before any response text has streamed, so output is never duplicated. Aimed at small self-hosted backends that reject under load. 0 disables. |
-| **Backend retry maximum wait (seconds)** (`backend_retry_max_wait`) (v5.10.0) | 5 | Upper bound on how long to honor a `Retry-After` header before retrying; otherwise a short exponential backoff is used. |
+| **Backend retry attempts** (`backend_retry_attempts`) (v5.10.0) | 2 | Times to retry a transient backend error (HTTP 429 or 503) before showing the learner an error. Retries happen only before any response text has streamed, so output is never duplicated. Aimed at small self-hosted backends that reject under load. 0 disables. **Range 0 to 10** (v7.6.8): the form refuses anything outside it. |
+| **Backend retry maximum wait (seconds)** (`backend_retry_max_wait`) (v5.10.0) | 5 | Upper bound on how long to honor a `Retry-After` header before retrying; otherwise a short exponential backoff is used. **Range 0 to 30** (v7.6.8). Separately, the total time one request may spend waiting between retries is capped at 30 seconds, so no combination of these two can hold a PHP worker for long. A value already stored outside the range, or set outside the form, is brought into range when read. |
 
 ### Section proportions (v5.6.0)
 
@@ -235,7 +245,7 @@ When a CDN URL is configured, the plugin loads its frontend JS and CSS from the 
 | Enable Surveys | Master toggle for the in chat survey feature |
 | Survey Frequency | How often to show the survey: once, monthly, quarterly, or unlimited |
 | Trigger After Messages | Number of chat messages before showing the survey |
-| Edit Survey Questions | Link to the survey question editor page where you can customize questions (multiple choice, rating, long text), reorder them, set per course overrides, and preview the survey |
+| Edit Survey Questions | Link to the survey question editor page where you can customize questions (multiple choice, rating, long text), reorder them, set per course overrides, and preview the survey. A rating scale must run from 1 to 10 with the low end first (v7.6.5); the editor refuses a scale entered backwards or outside that range, because it would render a question with no buttons. |
 
 ### Usability Testing
 | Setting | Description |
@@ -371,7 +381,7 @@ The report is at `/local/ai_course_assistant/outcomes_report.php?courseid=<id>` 
 | Per-course `flashcards_enabled_course_<id>` | off | Spaced-repetition flashcards starter and standalone review page. |
 | Per-course `worked_examples_enabled_course_<id>` | off | Worked-examples-with-fading starter. |
 | Per-course `essay_feedback_enabled_course_<id>` | off | Essay feedback standalone page (`essay_feedback.php`). |
-| Per-course `code_sandbox_enabled_course_<id>` | off | Pyodide-based in-browser Python sandbox at `sandbox.php`. |
+| Per-course `code_sandbox_enabled_course_<id>` | off | Pyodide-based in-browser Python sandbox at `sandbox.php`. Also needs the **Pyodide runtime location** (`code_sandbox_pyodide_baseurl`, on the Surveys and feedback page): empty by default since v7.6.0, and the sandbox stays off until it is set. |
 | Settings panel — dyslexia-friendly font | learner-controlled | Lexend stack with bumped letter-spacing and line-height; persists per learner in localStorage. |
 | Settings panel — high-contrast theme | learner-controlled | Stark black/white with yellow focus rings. |
 | Settings panel — reading level | Default | Plain language ~6th grade or ~high school; flows through SSE into the system prompt. |
@@ -399,7 +409,7 @@ Standalone pages added since the v3.9.11–v3.9.14 batch. All admin pages requir
 | Instructor Dashboard | `/local/ai_course_assistant/instructor_dashboard.php?courseid=<id>` | Per-course aggregate metrics for instructors and instructional designers. Mastery, most-asked topics, confusion heatmap, engagement gap, helpful/unhelpful rates. Show-real-names toggle is FERPA audit-logged. Requires `local/ai_course_assistant:viewanalytics`. |
 | Flashcards | `/local/ai_course_assistant/flashcards.php?courseid=<id>` | Learner-facing spaced-repetition review. Requires `local/ai_course_assistant:use`. |
 | Essay Feedback | `/local/ai_course_assistant/essay_feedback.php?courseid=<id>` | Learner-facing essay scoring against a four-criterion rubric. Requires `local/ai_course_assistant:use`. |
-| Code Sandbox | `/local/ai_course_assistant/sandbox.php?courseid=<id>` | Learner-facing in-browser Python runtime via Pyodide. Requires `local/ai_course_assistant:use`. CSP intentionally relaxed on this page only. |
+| Code Sandbox | `/local/ai_course_assistant/sandbox.php?courseid=<id>` | Learner-facing in-browser Python runtime via Pyodide, loaded from the admin-configured runtime location (no default; see above). Requires `local/ai_course_assistant:use`. CSP intentionally relaxed on this page only. A failing program shows the learner the full Python traceback (v7.6.9; before that it showed only "PythonError"). |
 | Testing Environment | Admin tree → Demo Admin | Seeds a hidden course with fake learners and synthetic chat history. One click. |
 | Update Admin | Admin tree → Plugin Updates | Internal release tracking and self-update orchestration. |
 | Survey Editor | Admin tree → Survey Editor | Question editor for the in-chat survey. Drag-reorder, per-course overrides, live preview. |
