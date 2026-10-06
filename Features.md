@@ -138,6 +138,18 @@
 - **Audit retention sweeper**: Daily scheduled task at 04:30 purges audit rows older than `audit_retention_days` (default 365).
 - **Conversation retention sweeper**: Daily scheduled task at 04:45 purges conversation and message rows older than `conversation_retention_days` (default 730).
 
+## Keys encrypted at rest (v7.7.3)
+
+- **Every key and secret is encrypted at rest** with Moodle's own encryption (`\core\encryption`, site key in `moodledata/secret/key/`): the main, Realtime, embedding and re-rank keys, speech-to-text, Zendesk, Redash, WhatsApp, the spend-export key, recording storage, the xAI proxy secret, each talking-avatar key and webhook secret, per-course key overrides, and the keys in the Voice providers table. A database backup on its own no longer reveals them.
+- **No key reaches the browser.** Key fields show only whether a value is set, and the Voice providers page carries the encrypted form rather than the key.
+- **One read path, enforced by a test.** Code reads a secret only through `secrets::get()`; a test fails on any direct `get_config()` read of one.
+- Still plain text: keys typed into the free-text comparison providers and spend guard fallback lists.
+
+## Phones and auto-open (v7.7.2)
+
+- **Typing works with Moodle's menu open.** On small screens Moodle traps focus inside an open drawer; the assistant closes Moodle's drawers when it opens and whenever it's tapped, so its text box always takes typing.
+- **Auto-open is for course pages.** The assistant opens by itself only on a course page, and only when auto-open is on. The dashboard and other site pages never open it unasked.
+
 ## Security hardening (v3.9.10 to v3.9.14)
 
 - **AI output sanitizer**: `amd/src/markdown.js` exports a `sanitize()` helper that strips `<script>`, `<iframe>`, `<object>`, `<embed>`, `<form>`, inline event handler attributes, and dangerous URI schemes. Applied to every AI response in `amd/src/ui.js`.

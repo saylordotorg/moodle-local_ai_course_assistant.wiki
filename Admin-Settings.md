@@ -55,7 +55,7 @@ Admin display names carry no institution specific prefix so the plugin reads cle
 
 Prices are the plugin's built-in rate card as of v7.6.9 and drift as vendors change them; the **Model registry** page is the source of truth on a running site, and its daily price-drift check flags a change. Groq has no dedicated driver; reach it through **Custom** with its OpenAI-compatible base URL.
 
-**API keys are masked, not encrypted.** The key fields hide their value in the form, but Moodle stores them as plain text in the database like any other plugin setting, so they appear in database backups and dumps. Protect backups accordingly, and prefer keys scoped to this plugin's use (see [Provider Key Scoping](Provider-Key-Scoping)).
+**API keys are encrypted at rest (v7.7.3).** Every key and secret setting is a Moodle encrypted-password setting, backed by `\core\encryption` and a site key in `moodledata/secret/key/`, so a database backup on its own doesn't reveal them. The field shows "Click to enter text" or that a value is set; click it to type a new key. Per-course keys and the keys in the **Voice providers** table are encrypted the same way. Two consequences: back up `moodledata/secret/key/` with the database, and a database restored onto another site (a staging copy, say) can't decrypt the keys, so enter them again there. Keys typed into the free-text **comparison providers** and **spend guard fallback** lists are still plain text. Prefer keys scoped to this plugin's use either way (see [Provider Key Scoping](Provider-Key-Scoping)).
 | OpenRouter | `openai/gpt-4o` | Varies | Varies | No |
 | xAI (Grok) | `grok-3` | $3.00 | $15.00 | No |
 | MiniMax | `MiniMax-Text-01` | $0.50 | $0.50 | No |

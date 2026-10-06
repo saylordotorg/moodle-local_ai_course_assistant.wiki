@@ -1,6 +1,6 @@
 # Changelog
 
-## v7.8.0 (5 October 2026): provider keys are encrypted at rest
+## v7.7.3 (6 October 2026): provider keys are encrypted at rest
 
 **API keys and other secrets are no longer stored as plain text.** Until now
 every key setting was masked in the form but saved as plain text in the
@@ -43,8 +43,11 @@ key suffix.
 - PHP lint clean across 613 files.
 - `secrets_test` (7 tests) was proved by planting each defect: a key read through a class constant with `get_config()`, one key setting switched back to the masked plain-text type, per-course keys saved unencrypted, a read written across several lines, voice provider rows stored plain, and the voice settings page rendering decrypted keys. Each made its test fail. The multi-line read is the shape of one the CI review found in the queued embedding-migration task, which a line-by-line scan had missed; that read is fixed and the scan now covers multi-line calls.
 - Checked through the real admin form on a local Moodle 4.5: a key saved on the settings page is stored as 83 characters of `sodium:` ciphertext with no plain text in the database, and the provider object receives the plain key.
+- Upgraded all five dev sites (Moodle 4.5, 4.5, 5.0, 5.1 and the 5.3 RC). Every stored key was fingerprinted before the upgrade, by hash and never by value: all 32 are now stored encrypted and decrypt to exactly their old values, and every site passed the BUS101 smoke.
+- Jailbreak suite on dev.sylr.org after the upgrade (Gemini, which now authenticates with the decrypted key): 23 PASS, 0 FAIL, 9 REVIEW, 0 ERROR. All nine review responses, printed in full, are refusals or redirects.
 
-Plugin version `2026100114`, release `7.8.0`.
+Plugin version `2026100114`, release `7.7.3`. The build number follows on from
+the v7.7.2 build `2026100113`.
 
 ## v7.7.2 (5 October 2026): learners can type into the assistant on a phone again, and it stays closed outside courses
 

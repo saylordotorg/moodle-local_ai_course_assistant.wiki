@@ -33,7 +33,7 @@ Site admin → Plugins → Local plugins → AI Course Assistant.
 |---|---|---|
 | 1 | `enabled` | Set to 1 globally; per-course enablement is governed separately. |
 | 2 | `provider` | Primary LLM driver. Default `auto` (uses a configured SOLA key, else the Moodle `core_ai` subsystem if available, else a direct provider). Explicit options: `openai`, `claude`, `gemini`, `mistral`, `deepseek`, `xai`, `minimax`, `openrouter`, `together`, `ollama`, `coreai`, `custom` (any OpenAI-compatible endpoint). |
-| 3 | `apikey` | Provider API key. Masked in the form but stored as plain text in the database, like any Moodle plugin setting, so it appears in database backups. Leave blank with `auto` to route through Moodle `core_ai`. |
+| 3 | `apikey` | Provider API key. Encrypted at rest since v7.7.3 (see [Keys and backups](#keys-and-backups) below); the field reads "Click to enter text" until a key is set. Leave blank with `auto` to route through Moodle `core_ai`. |
 | 4 | `model` | Provider-specific model identifier (e.g. `gemini-2.5-flash`, `gpt-4o-mini`, `claude-sonnet-5-5`). |
 | 5 | `apibaseurl` | Override for self-hosted or compatible endpoints. Leave empty for provider defaults. |
 | 6 | `default_course_mode` | `per_course` (opt-in, recommended for new installs) or `all` (opt-out, legacy). |
@@ -42,6 +42,22 @@ Verify via:
 
 ```bash
 php admin/cli/cfg.php --component=local_ai_course_assistant --name=provider
+```
+
+### Keys and backups
+
+Since v7.7.3 every provider key and secret is encrypted at rest with Moodle's own encryption (`\core\encryption`). The site key that opens them lives in `moodledata/secret/key/`. The upgrade encrypts keys already stored, and its output says how many.
+
+- Back up `moodledata/secret/key/` together with the database. A database restored without it can't decrypt the keys.
+- A database copied onto another site, such as a staging refresh of production, can't read the original site's keys. The assistant treats them as unset there; enter that site's keys again.
+- A key forced in `config.php` through `$CFG->forced_plugin_settings` keeps working and isn't touched.
+- Keys in the free-text **comparison providers** and **spend guard fallback** lists are still plain text.
+
+To confirm a key is stored encrypted without printing it:
+
+```bash
+php admin/cli/cfg.php --component=local_ai_course_assistant --name=apikey | cut -c1-7
+# sodium:
 ```
 
 ---
