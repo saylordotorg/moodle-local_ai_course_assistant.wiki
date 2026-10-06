@@ -1,5 +1,51 @@
 # Changelog
 
+## v7.8.0 (5 October 2026): provider keys are encrypted at rest
+
+**API keys and other secrets are no longer stored as plain text.** Until now
+every key setting was masked in the form but saved as plain text in the
+database, so it appeared in every database backup and dump (#302). The 22
+secret settings (the main and Realtime provider keys, embedding and re-ranking
+keys, speech-to-text, Zendesk, Redash, WhatsApp, the spend-export key, recording
+storage, the xAI proxy secret, and each talking-avatar key and webhook secret)
+now use Moodle's own encrypted setting, backed by `\core\encryption` and a site
+key kept in moodledata. Per-course key overrides are encrypted the same way. The
+upgrade encrypts the keys already stored, so nothing has to be entered again.
+
+**Voice provider keys are encrypted too, and no longer reach the browser.** The
+**Voice providers** table keeps a key in each row. Each row's key is now
+encrypted when it's saved. The settings page used to write every stored voice
+key into the page in full, hidden in a password box; it now carries only the
+encrypted form.
+
+**What administrators need to know.**
+
+- Back up moodledata's encryption key (`moodledata/secret/key/`) with the
+  database. A database restored without it can't decrypt the keys.
+- A database copied onto another site, a staging copy of production for
+  example, can't read production's keys. The assistant treats them as unset
+  there, so enter that site's keys again.
+- A key set in `config.php` through `$CFG->forced_plugin_settings` keeps
+  working and isn't touched.
+- Keys typed into the free-text **comparison providers** and **spend guard
+  fallback** lists are still stored as plain text, because those are
+  multi-line text settings that can't change type.
+
+**How it's kept honest.** Every read of a secret goes through one helper that
+decrypts it. A test fails if any code reads a secret with `get_config()`
+directly, by its name, through a class constant, or by building the name from a
+key suffix.
+
+### Testing
+
+- 2,085 tests, 0 failures, 7 skipped.
+- Security validator corpus 36 of 36.
+- PHP lint clean across 613 files.
+- `secrets_test` (7 tests) was proved by planting each defect: a key read through a class constant with `get_config()`, one key setting switched back to the masked plain-text type, per-course keys saved unencrypted, a read written across several lines, voice provider rows stored plain, and the voice settings page rendering decrypted keys. Each made its test fail. The multi-line read is the shape of one the CI review found in the queued embedding-migration task, which a line-by-line scan had missed; that read is fixed and the scan now covers multi-line calls.
+- Checked through the real admin form on a local Moodle 4.5: a key saved on the settings page is stored as 83 characters of `sodium:` ciphertext with no plain text in the database, and the provider object receives the plain key.
+
+Plugin version `2026100114`, release `7.8.0`.
+
 ## v7.7.2 (5 October 2026): learners can type into the assistant on a phone again, and it stays closed outside courses
 
 **On a phone, tapping the assistant's text box could send the cursor somewhere else.**
