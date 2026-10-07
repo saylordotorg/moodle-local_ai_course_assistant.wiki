@@ -1,5 +1,61 @@
 # Changelog
 
+## v7.7.6 (7 October 2026): Gemini answers no longer stop mid-sentence, and tables render in the chat
+
+**Answers from Gemini could stop mid-sentence.** Gemini 2.5 Flash, the default
+chat model, thinks before it answers, and on the endpoint SOLA uses that
+thinking is taken from the same allowance as the answer: the **Max tokens**
+setting, 1,024 by default. When Gemini thought for a long time, little was left
+for the answer, and Google ended it at the limit. In a test with a typical
+tutor prompt, 5 of 9 answers stopped early, the worst after 979 tokens of
+thinking and 41 of answer, and the follow-up suggestion chips that come at the
+end were lost with them. SOLA now gives Gemini's thinking its own allowance (up
+to 2,048 tokens, scaled to the request), so Max tokens is room for the answer
+itself. In the same test after the fix, none of the 9 stopped early and all 9
+had their suggestion chips. Thinking stays on, as it was when Gemini 2.5 Flash
+was benchmarked.
+
+**A cut-off answer used to look finished.** SOLA never read the reason a model
+stopped, so an answer that hit the limit was saved as complete. It now reads it:
+an answer that runs out of room is stored as `truncated`, and the learner sees
+"This answer was cut short. Ask me to continue." under it. This applies to
+Claude as well as Gemini.
+
+**Gemini's thinking is now counted in spend, so reported Gemini costs go up.**
+Google bills thinking as output but doesn't report it the way SOLA expected, so
+it was never logged; one reconciliation against the Gemini invoice found 0.35M
+output tokens logged against 1.78M billed. SOLA now works it out from the total
+Google reports. The token analytics, spend caps, cost anomaly check and spend
+export all include it from this release. **Your bill doesn't change, but the
+spend SOLA reports for Gemini will rise to match it, and a per-course spend cap
+set against the old numbers may now be reached sooner.** See step 1 of the
+admin walkthrough.
+
+**Tables in the chat.** Models answer comparison questions with tables, and
+SOLA showed them as rows of pipes and dashes. The chat now renders tables, with
+column alignment, plus block quotes, horizontal rules, strikethrough and
+smaller headings. Wide tables scroll sideways inside the message rather than
+stretching the drawer. Everything in them is escaped and link-checked exactly
+like ordinary text.
+
+### Testing
+
+- 2,104 tests, 0 failures. New tests cover the Gemini request (thinking budget
+  present only for Gemini thinking models, never over Gemini's 65,536 output
+  limit), reading the stop reason and storing `truncated`, working out Gemini
+  thinking from the totals without double counting OpenAI, the "cut short"
+  note, and the table renderer. Each was proved by planting the defect and
+  watching it fail: 23 planted defects in all, every one caught. The renderer
+  check fails 23 checks against the old renderer.
+- Live on alpha.sylr.org with SOLA's Gemini key: 5 of 9 streamed answers
+  stopped early before the fix, 0 of 9 after; thinking stayed under the budget
+  on Gemini 2.5 Flash and 2.5 Pro.
+- In a browser on Moodle 4.5: a four-column table with alignment, a quote, a
+  rule, a heading and strikethrough render in the drawer, and the table scrolls
+  inside a 296px message.
+
+Plugin version `2026100117`, release `7.7.6`.
+
 ## v7.7.5 (7 October 2026): opening the assistant no longer covers Moodle's course index or block drawer
 
 **On Moodle 5.3, opening the assistant pushed the course page under the course
