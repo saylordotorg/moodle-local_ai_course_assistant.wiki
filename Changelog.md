@@ -1,5 +1,57 @@
 # Changelog
 
+## v7.7.5 (7 October 2026): opening the assistant no longer covers Moodle's course index or block drawer
+
+**On Moodle 5.3, opening the assistant pushed the course page under the course
+index.** When the assistant opens on a desktop screen it makes room by widening
+the page's right margin, which moves centered content to the left. Moodle 5.3
+changed where its side drawers sit on course pages: instead of pinning the
+course index to the left edge of the window, it floats it beside the centered
+content. The content moved and the course index didn't, so the index covered
+the start of the course (164px of it on a 2,186px window). Moodle 4.5 pins the
+index to the edge, which is why this only appeared on 5.3.
+
+**The block drawer slid under the assistant, on 5.3 and on 4.5.** With Moodle's
+right-hand block drawer open, Moodle already gives the page a right margin for
+it. The assistant replaced that margin with its own instead of adding to it, so
+on 4.5 the whole block drawer sat under the assistant, and on 5.3 the floating
+one was partly covered.
+
+**What it does now.** Whenever the assistant opens or closes, a Moodle drawer
+opens or closes, or the window is resized, the assistant lays out around
+Moodle's drawers. A floating left drawer moves with the content. A floating
+right drawer moves just far enough to clear the assistant. A right drawer pinned
+to the window edge moves beside the assistant, and the page margin covers both.
+A drawer pinned to the left edge is never moved. Closing the assistant puts
+everything back.
+At 600px and narrower the assistant overlays the page rather than pushing it,
+so there it leaves Moodle's drawers and margin alone, including after the
+window is narrowed with the assistant open.
+
+### Testing
+
+- Measured on Moodle 5.3 (alpha.sylr.org) with the fix installed, in every
+  state: closed, block drawer then assistant, assistant only, assistant then
+  block drawer, and closed again. Course page, page, book (with a block
+  drawer), forum, quiz, glossary and participants: no drawer covers the
+  content or sits under the assistant, and closing restores the original
+  positions. On the course page the index keeps its 28px gap from the content.
+- Measured on Moodle 4.5 (local) the same way, with a block added to bring up
+  the right-hand drawer: the course index stays pinned and untouched; with
+  blocks and the assistant both open the block drawer sits beside the assistant
+  and the content clears both.
+- Narrowed a window to 500px with the assistant open, then opened the block
+  drawer, with the assistant open and again after closing it: the block drawer
+  stays at the window edge and the page gets no margin. Widening again brings
+  the desktop layout back.
+- All 35 of SOLA's admin pages on 5.3 return HTTP 200 with no error box or PHP
+  notice, and the analytics, AI settings, rubric and survey editors load with
+  no SOLA console error.
+- The grader report scrolls sideways on 5.3 with or without the assistant: its
+  table is wider than the window. Not changed.
+
+Plugin version `2026100116`, release `7.7.5`.
+
 ## v7.7.4 (6 October 2026): chat history no longer shows a stray space before full stops
 
 **Answers reloaded from chat history read "labor ." instead of "labor."** When
