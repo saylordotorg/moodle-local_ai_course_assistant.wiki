@@ -1,5 +1,45 @@
 # Changelog
 
+## v7.7.4 (6 October 2026): chat history no longer shows a stray space before full stops
+
+**Answers reloaded from chat history read "labor ." instead of "labor."** When
+SOLA answers from course content it marks each claim with an inline citation,
+written after the claim and before its full stop. The live answer turns those
+into a source link. The copy saved for history has the markers removed, and the
+removal left the space that came before each one, so a reloaded answer showed a
+space before nearly every full stop and comma. A citation that sits before
+punctuation or a line end now takes those spaces with it. Answers saved before
+this release keep their spaces; the fix applies to new answers.
+
+Found while testing the chat as a learner on Moodle 5.3 (alpha.sylr.org).
+
+**Known limit, unchanged:** history doesn't show the "From: ..." source link the
+live answer has. The stored copy has never kept source attribution, and keeping
+it needs new storage, so it's a separate piece of work.
+
+### Testing
+
+- Three new `protocol_markers_test` cases, from the shapes seen on alpha: a
+  citation before a full stop, two citations before a comma, and a citation at
+  a line end. All three fail on the previous code and pass on this one; the
+  file's other eleven cases are unchanged and pass.
+- On Moodle 5.3 (alpha.sylr.org), the fixed class turns
+  "labor [[c:0]]. capital [[c:1]] [[c:2]], land" into "labor. capital, land".
+  In the browser, two answers saved under the old code show 4 and 2 stray
+  spaces after a reload; the first answer saved with the fix in place shows
+  none. That answer's raw text wasn't inspected, so whether it carried
+  citations isn't confirmed.
+- Learner check on Moodle 5.3 with the Student role: consent notice, welcome
+  screen, streamed answer with a working source link and four follow-up chips,
+  practice quiz with feedback, settings panel; admin-only model pickers and the
+  debug inspector are hidden from students.
+- PHP lint clean across 613 files; JS checks pass.
+- CI: 2,085 tests, 0 failures, 7 skipped, on PHP 8.1 to 8.3 against Moodle 4.5,
+  5.0 and 5.1 with MariaDB and PostgreSQL. The new cases sit inside an existing
+  data-driven test, so the count is unchanged.
+
+Plugin version `2026100115`, release `7.7.4`.
+
 ## v7.7.3 (6 October 2026): provider keys are encrypted at rest
 
 **API keys and other secrets are no longer stored as plain text.** Until now
