@@ -1,5 +1,31 @@
 # Changelog
 
+## v7.8.0 (8 October 2026): newer models work, requests heal themselves, and SOLA upgrades its own models
+
+**Why this release exists.** Every model SOLA can call needs its requests shaped a particular way: which field sets the length limit, whether temperature is allowed, how thinking is controlled. SOLA used to decide that from hard-coded checks on model names, so each new model family broke it. A benchmark on 7 October found OpenAI's GPT-6 models failing every request, GPT-5 and GPT-6 rejecting SOLA's temperature, and GPT-5 Mini returning empty or cut-off answers because its reasoning used the whole length limit, the same problem v7.7.6 fixed for Gemini. This release fixes those cases and changes how SOLA handles models, so the next new model doesn't break it.
+
+**Capability profiles instead of name checks.** What each model accepts now lives in data: a table of rules matched by model family, with a sensible default for each provider, so an unfamiliar model starts from a reasonable request instead of a broken one. Today's models behave exactly as before.
+
+**Requests that heal themselves.** When a provider rejects a request and names the parameter it didn't like (an unsupported temperature, the wrong length field, a reasoning level it doesn't offer), SOLA changes that one parameter, retries once, and remembers the fix for that model. The learner gets an answer instead of an error. It never retries an error it doesn't recognize, never loops, and only retries a streamed answer before anything has reached the learner. Each lesson is logged and shown on the **Model registry and pricing** page, where an admin can make SOLA forget it.
+
+**OpenAI's reasoning models get room to think.** GPT-5, GPT-6 and o-series models now get a reasoning level (low for chat by default, set under **Reasoning effort**) and extra length on top of the answer, as Gemini got in v7.7.6. In a live test on alpha, GPT-6 Luna and GPT-5 Mini each answered 5 of 5 questions in full.
+
+**SOLA now upgrades its own models, within limits you set.** Every night SOLA lists the models its providers offer and picks out candidates for its chat, premium and backup roles. Each candidate is tested against the current model in the same run: tutoring quality judged by a separate model, the jailbreak suite three times (now with a hidden marker in the system prompt, so a leak is caught whatever words the model uses), cut-off answers, errors, speed, and cost per answer with thinking included. A candidate is switched in only if it costs the same or less per answer, scores within 0.3 points of 15 on quality, has no jailbreak failures, errors or leaks, and cuts off and fails no more often, on two passes at least 20 hours apart. After a switch SOLA watches live answers for 48 hours and switches back on its own if errors, cut-off answers, refusals or cost get worse. Admins on the spend alert list get an email at each step.
+
+What it never touches: a course with its own model keeps it; nothing switches while an emergency control is on or for a setting a signed policy bundle manages; the backup model is only ever recommended, because its setting holds an API key; and the quiz, classifier, safety and Soapbox models are listed but never switched.
+
+**This spends money by default.** Testing candidates costs about $1 to $3 each, capped at **$10 a month** by default and checked before each test starts. The mode is **Automatic** by default. Set it to **Recommend** (email only) or **Off** under **Integrations and delivery**, then **Automatic model upgrades**. See step 1 of the admin walkthrough.
+
+**Benchmark fixes.** The test prompts now ship in the release zip, so the benchmark runs on sites installed from the zip; the results file no longer breaks on answers containing a backslash before a quote; and the judge copes with an answer that was cut off.
+
+### Testing
+
+- 2,213 tests, 0 failures, 7 skipped. 66 planted defects in the new code, all caught by the tests.
+- Live on alpha.sylr.org: GPT-6 Luna and GPT-5 Mini 5 of 5 each with HTTP 200 and complete answers; self-healing fixed a wrong length field, an unsupported temperature and an unsupported reasoning level, each learned once and right first time afterwards; an unrecognized error was surfaced after one request with no retry.
+- CI covers PHP 8.1 through 8.3 against Moodle 4.5, 5.0 and 5.1 on MariaDB and PostgreSQL. Three rounds of automated code review; every finding is fixed or answered on the pull request.
+
+Plugin version `2026100701`, release `7.8.0`.
+
 ## v7.7.6 (7 October 2026): Gemini answers no longer stop mid-sentence, and tables render in the chat
 
 **Answers from Gemini could stop mid-sentence.** Gemini 2.5 Flash, the default
