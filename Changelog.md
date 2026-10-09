@@ -8,6 +8,44 @@
 
 **Smaller fixes.** The browser's language is no longer written into the saved setting on a first visit, because that made a guess look like a choice. A reloaded chat shows the two buttons again, and the question is no longer stored twice. When a learner returns to the chat from voice, history, progress, a quiz or a study panel, the usual starter chips show together with the follow-up chips from the most recent reply.
 
+## v7.8.4 (9 October 2026): a reloaded answer keeps its source link
+
+A chat answer grounded in a course activity shows a "From: ..." link while it streams. Reopening the chat used to drop it, because the saved copy of an answer has every internal marker removed, including the one that named its source, so a grounded answer looked ungrounded.
+
+The source is now saved with the message (a new nullable column, added by the upgrade) and drawn again when history loads. The link is worked out for the learner reading it: an activity that was deleted or has since been hidden from them links to the course instead, and its name is never shown. Answers written before this version have no saved source and show no link, as before. Course backup and restore carry the new field.
+
+Plugin version `2026100901`, release `7.8.4`.
+
+## v7.8.3 (8 October 2026): cleaner wrong answers in practice quizzes
+
+On 15 course pages, 53% of Claude Haiku 4.5's questions had an absolute word ("all", "only", "exact", "eliminate") in a wrong choice, which tells a learner it's wrong without knowing the subject. Those choices are now rewritten. The same pass fixes the answer-key length: the correct answer was the longest choice on 72% of Haiku questions before 7.8.2, 64% after it, and is now 29% (about 25% is chance).
+
+With Claude Sonnet 5.5 the absolute-word rate went from 20% to 0% and the longest-key rate from 52% to 37%. A second request handles the hard cases, and the better of two attempts is kept. No wrong keys were added, and the number a reviewer judged ambiguous stayed within noise.
+
+Plugin version `2026100803`, release `7.8.3`.
+
+## v7.8.2 (8 October 2026): balanced quiz answer keys and an essay model setting
+
+**Quiz keys.** Every question's correct answer now moves to a random letter (before, most models almost never keyed D). Where the correct answer is noticeably the longest choice, the distractors are rewritten to match its length, so picking the longest choice no longer scores well. Explanations that name a letter follow the shuffle.
+
+**Essay feedback** has its own optional provider and model settings. Left empty, it uses the chat model, as before.
+
+**Reasoning effort** now reaches Claude Sonnet 5.5 and Opus 5.5 (effort, and the lowest thinking setting where the model allows it), and Claude thinking tokens are recorded. Prices were added for claude-haiku-5-5 and gpt-oss-120b and corrected for OpenRouter's Llama 3.1 8B, so cost estimates and automatic model upgrades handle them.
+
+**Model discovery** now makes a one-token call before offering a model, so a model the provider lists but refuses isn't proposed. The Max tokens and reasoning-effort help texts say what the limits really are.
+
+Plugin version `2026100802`, release `7.8.2`.
+
+## v7.8.1 (8 October 2026): Automatic follows the model, and a status check for the backup
+
+**Automatic provider.** A site that set a Gemini or Claude key and left the provider on Automatic used to send its chat to OpenAI. Those calls were rejected and quietly answered by the backup model. Automatic now picks the provider that makes the configured model.
+
+**Status check.** Under **Site administration > Reports > Status**, a new check says when the main chat provider has been failing and the backup is answering instead.
+
+**Settings saves.** Every save now ends with a notice naming each setting it changed (credentials are never shown). The all-settings page saves about 350 fields at once, so the README now points admins to the individual settings pages.
+
+Plugin version `2026100801`, release `7.8.1`.
+
 ## v7.8.0 (8 October 2026): newer models work, requests heal themselves, and SOLA upgrades its own models
 
 **Why this release exists.** Every model SOLA can call needs its requests shaped a particular way: which field sets the length limit, whether temperature is allowed, how thinking is controlled. SOLA used to decide that from hard-coded checks on model names, so each new model family broke it. A benchmark on 7 October found OpenAI's GPT-6 models failing every request, GPT-5 and GPT-6 rejecting SOLA's temperature, and GPT-5 Mini returning empty or cut-off answers because its reasoning used the whole length limit, the same problem v7.7.6 fixed for Gemini. This release fixes those cases and changes how SOLA handles models, so the next new model doesn't break it.
