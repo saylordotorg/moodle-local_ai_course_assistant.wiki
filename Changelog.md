@@ -1,5 +1,13 @@
 # Changelog
 
+## v7.8.5 (9 October 2026): SOLA answers in the language you write in
+
+**What changed.** SOLA now picks the language of each reply in this order: the language the question is written in, then the language saved in SOLA's language picker, then the browser's language. It answers in 46 languages.
+
+**Asking before switching.** If a learner who saved a language writes in a different one, SOLA asks in chat, in the language they wrote in, whether to switch, with a button for each language named in its own script. The saved setting changes only if they agree. Typing "yes" or "no" works too, in any language. A refusal is remembered for the session. A learner who never chose a language is just answered in the language they write in. English-locked courses never ask.
+
+**Smaller fixes.** The browser's language is no longer written into the saved setting on a first visit, because that made a guess look like a choice. A reloaded chat shows the two buttons again, and the question is no longer stored twice. When a learner returns to the chat from voice, history, progress, a quiz or a study panel, the usual starter chips show together with the follow-up chips from the most recent reply.
+
 ## v7.8.0 (8 October 2026): newer models work, requests heal themselves, and SOLA upgrades its own models
 
 **Why this release exists.** Every model SOLA can call needs its requests shaped a particular way: which field sets the length limit, whether temperature is allowed, how thinking is controlled. SOLA used to decide that from hard-coded checks on model names, so each new model family broke it. A benchmark on 7 October found OpenAI's GPT-6 models failing every request, GPT-5 and GPT-6 rejecting SOLA's temperature, and GPT-5 Mini returning empty or cut-off answers because its reasoning used the whole length limit, the same problem v7.7.6 fixed for Gemini. This release fixes those cases and changes how SOLA handles models, so the next new model doesn't break it.
