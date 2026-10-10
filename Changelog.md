@@ -1,5 +1,11 @@
 # Changelog
 
+## v7.8.6 (9 October 2026): the starter chips come back when you switch to Chat
+
+In v7.8.5 the usual starter chips and the latest follow-up chips came back only if a learner clicked the Chat tab while already on Chat. Switching to Chat from Voice, History or Progress left the chip area empty. Found in a browser smoke test on dev. Both sets of chips now return on any switch to Chat.
+
+Plugin version `2026100904`, release `7.8.6`.
+
 ## v7.8.5 (9 October 2026): SOLA answers in the language you write in
 
 **What changed.** SOLA now picks the language of each reply in this order: the language the question is written in, then the language saved in SOLA's language picker, then the browser's language. It answers in 46 languages.
