@@ -1,5 +1,13 @@
 # Changelog
 
+## v7.8.7 (10 October 2026): the language question is asked more reliably
+
+When a learner has saved a SOLA language and writes in a different one, SOLA is meant to ask in chat whether to switch. On the lighter model Gemini 3.1 Flash-Lite it almost never did: in testing it asked on none of six tries and just answered. The rule now sits at the very end of the instructions SOLA reads, where the model follows it, and it states that English counts as a language like any other. With that change Flash-Lite asked on every Spanish and German test question, and it did not ask on questions already in the saved language, short replies like "ok thanks", or "how do you say..." questions. Claude Sonnet 5.5 asked correctly every time.
+
+**Known limit.** On Flash-Lite, an English question from a learner whose saved language is not English is still answered in the saved language without asking. Stronger models ask correctly.
+
+Plugin version `2026100905`, release `7.8.7`.
+
 ## v7.8.6 (9 October 2026): the starter chips come back when you switch to Chat
 
 In v7.8.5 the usual starter chips and the latest follow-up chips came back only if a learner clicked the Chat tab while already on Chat. Switching to Chat from Voice, History or Progress left the chip area empty. Found in a browser smoke test on dev. Both sets of chips now return on any switch to Chat.
