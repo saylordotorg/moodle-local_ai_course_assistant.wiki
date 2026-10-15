@@ -429,6 +429,30 @@ Standalone pages added since the v3.9.11–v3.9.14 batch. All admin pages requir
 
 See [Adaptive Learning Engine](Adaptive-Learning-Engine) for the end-to-end picture and [Mastery Tracking](Mastery-Tracking) for the underlying schema and scoring constants.
 
+## Backup checks, alerts and audit access (v7.8.8)
+
+**Failover backup checks.** Site administration > Plugins > Local plugins > AI Course Assistant lists the failover chain (lines such as `chat:openai`) and Comparison providers (one row per provider: label, key, models, temperature, base URL). The plugin now checks them:
+
+- **After you save** either setting, or the per-call failover switch, a notice lists problems that need no network: a chain line with no row or no key (it is skipped at runtime), per-call failover on with no backup at all, and a model written with capitals or spaces on a hosted provider (write `gpt-4o-mini`, not `GPT-4o-mini`; a display name can fail every real failover while the admin LLM picker still works).
+- **Daily** (scheduled task "Check the failover backup providers", 04:25) and **on demand** (`php local/ai_course_assistant/admin/cli/verify_failover.php`, add `--settings-only` to skip the requests), each chat backup gets one tiny real request. It is built by the same code a failover uses, so the model goes out exactly as typed. Each result is a `failover_probe` row in the audit log. The task is skipped while an emergency control is active. Each probe costs a few tokens and is not counted in token analytics or spend caps. It tests the site-level settings only: a course with its own provider is not probed.
+- **Reports > Status** shows "AI Course Assistant backup providers": a settings problem or one failed check is a warning, two failed checks in a row is an error, and a backup you have since removed or corrected is not reported until the next check.
+
+**Course keys.** Reports > Status also shows "AI Course Assistant course keys", listing any course whose saved key clearly belongs to a different provider than the one it uses (a Claude key under Gemini, for example). Saving a course's AI settings refuses such a key and removes a stored one that no longer fits, with a notice. Courses with their own base URL are never checked.
+
+**Unanswered-question alert** (Site administration > Plugins > Local plugins > AI Course Assistant, off by default). It emails `spend_notify_emails` (or the site administrators) once a day when learners ask and do not get answers:
+
+| Setting | Default | What it does |
+|---|---|---|
+| `unanswered_check_enabled` | off | Turns the check (every two hours) on |
+| `unanswered_window_hours` | 6 | How far back it looks |
+| `unanswered_min_questions` | 5 | Questions a course needs before its answer rate is judged |
+| `unanswered_min_answer_rate` | 0.5 | A course answering fewer than this share of questions is failing |
+| `unanswered_min_failed_turns` | 3 | Failed replies anywhere on the site in the window that raise the alert by themselves; 0 turns this test off |
+
+A reply that failed at the provider counts as failed, not as an answer. A chat stopped on purpose (the emergency pause) or refused by a limit before any provider was reached is stored as blocked and counts as neither. The email lists failed replies per course and the most common provider message.
+
+**Audit log access.** `audit_log.php` opens for anyone with `moodle/site:config` or the new capability `local/ai_course_assistant:viewaudit` ("View the AI tutor audit log"). No role has the new capability by default; grant it at the system level to a monitoring account that should read the log without being able to change settings. It has no menu link, so give that account the page address.
+
 ## Per Course Settings
 
 Per course settings override global defaults. Access via **Course > Settings > AI Course Assistant** (requires `local/ai_course_assistant:manage` capability).

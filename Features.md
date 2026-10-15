@@ -145,6 +145,15 @@
 - **One read path, enforced by a test.** Code reads a secret only through `secrets::get()`; a test fails on any direct `get_config()` read of one.
 - Still plain text: keys typed into the free-text comparison providers and spend guard fallback lists.
 
+## Reliability and failover (v7.8.8)
+
+- **Backups are checked:** a daily task, a command-line check and a settings notice test every chat backup with the settings a real failover would use, and flag a missing key or a model written as a display name. Results are under Reports > Status.
+- **Failures explain themselves:** the audit log records what a provider actually said, with credentials removed. A refused long or malformed conversation is retried repaired, then shortened, and the variant that worked is remembered for that learner for five minutes.
+- **One course cannot block the others:** a provider is paused only for the key and model that failed. A request it called malformed never pauses it, an account or key problem pauses it at once for that key, and a passing fault needs two failures in a row within five minutes, and a provider that refuses six requests in a row (from at least three different learners) with nothing getting through is paused too.
+- **Course key guard:** a course cannot keep another provider's key.
+- **Failure alerts:** the unanswered-question alert counts failed replies correctly and also fires on a set number of failures site-wide.
+- **Read-only audit access:** a dedicated capability for a monitoring account.
+
 ## Phones and auto-open (v7.7.2)
 
 - **Typing works with Moodle's menu open.** On small screens Moodle traps focus inside an open drawer; the assistant closes Moodle's drawers when it opens and whenever it's tapped, so its text box always takes typing.
