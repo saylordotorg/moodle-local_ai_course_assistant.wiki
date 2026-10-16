@@ -33,7 +33,7 @@ Site admin → Plugins → Local plugins → AI Course Assistant.
 |---|---|---|
 | 1 | `enabled` | Set to 1 globally; per-course enablement is governed separately. |
 | 2 | `provider` | Primary LLM driver. Default `auto` (uses a configured SOLA key, else the Moodle `core_ai` subsystem if available, else a direct provider). Explicit options: `openai`, `claude`, `gemini`, `mistral`, `deepseek`, `xai`, `minimax`, `openrouter`, `together`, `ollama`, `coreai`, `custom` (any OpenAI-compatible endpoint). |
-| 3 | `apikey` | Provider API key. Encrypted at rest since v7.7.3 (see [Keys and backups](#keys-and-backups) below); the field reads "Click to enter text" until a key is set. Leave blank with `auto` to route through Moodle `core_ai`. |
+| 3 | `apikey` | The default provider's API key. Since v7.9.0 there is no API Key field on the settings page: this value is an automatic copy of the default provider's key from the Providers and keys table, kept in step whenever you save. It is encrypted at rest (v7.7.3, see [Keys and backups](#keys-and-backups) below) and never shown on any settings page. With `auto` and no key, chat routes through Moodle `core_ai`. |
 | 4 | `model` | Provider-specific model identifier (e.g. `gemini-2.5-flash`, `gpt-4o-mini`, `claude-sonnet-5-5`). |
 | 5 | `apibaseurl` | Override for self-hosted or compatible endpoints. Leave empty for provider defaults. |
 | 6 | `default_course_mode` | `per_course` (opt-in, recommended for new installs) or `all` (opt-out, legacy). |
@@ -51,7 +51,7 @@ Since v7.7.3 every provider key and secret is encrypted at rest with Moodle's ow
 - Back up `moodledata/secret/key/` together with the database. A database restored without it can't decrypt the keys.
 - A database copied onto another site, such as a staging refresh of production, can't read the original site's keys. The assistant treats them as unset there; enter that site's keys again.
 - A key forced in `config.php` through `$CFG->forced_plugin_settings` keeps working and isn't touched.
-- Keys in the free-text **comparison providers** and **spend guard fallback** lists are still plain text.
+- Keys in the Providers and keys table, the Voice providers table and the two anomaly-digest webhook URLs are encrypted since v7.9.0, and no settings page ever shows a key. The spend guard fallback list holds labels only, no keys.
 
 To confirm a key is stored encrypted without printing it:
 
@@ -191,7 +191,7 @@ chat:mistral-free
 voice:openai-tts-1
 ```
 
-Labels resolve against comparison providers (chat, analytics) or voice providers (voice).
+Labels resolve against the Providers and keys table (chat, analytics) or the Voice providers table (voice).
 
 ---
 

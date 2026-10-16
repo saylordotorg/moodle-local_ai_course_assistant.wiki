@@ -143,7 +143,7 @@
 - **Every key and secret is encrypted at rest** with Moodle's own encryption (`\core\encryption`, site key in `moodledata/secret/key/`): the main, Realtime, embedding and re-rank keys, speech-to-text, Zendesk, Redash, WhatsApp, the spend-export key, recording storage, the xAI proxy secret, each talking-avatar key and webhook secret, per-course key overrides, and the keys in the Voice providers table. A database backup on its own no longer reveals them.
 - **No key reaches the browser.** Key fields show only whether a value is set, and the Voice providers page carries the encrypted form rather than the key.
 - **One read path, enforced by a test.** Code reads a secret only through `secrets::get()`; a test fails on any direct `get_config()` read of one.
-- Still plain text: keys typed into the free-text comparison providers and spend guard fallback lists.
+- Since v7.9.0 the Providers and keys table, the Voice providers table and the anomaly-digest webhook URLs are encrypted too, and no settings page shows a key or its ciphertext. The spend guard fallback list holds labels only.
 
 ## Reliability and failover (v7.8.8)
 
@@ -186,7 +186,7 @@
 - **Model registry** (v7.4.0): model prices live in a database table with provenance — which layer supplied each price, who set it, when — and are corrected through an admin form rather than a code edit. Vendor pricing feeds are configurable rows with a declarative parse spec, and a daily task proposes corrections without ever applying one silently. Its top-severity finding is a model appearing in real traffic with no price at all, which is the case that silently reports spend as $0.00 — exactly what had happened to the primary chat model before this shipped. Benchmark results persist, so "similar quality at lower cost" is a measurement with a sample size attached rather than an assertion
 - **Background RAG spend counted** (v6.9.5): embedding and rerank cost, previously omitted from every spend surface (token analytics per-model table, Learning Radar Tokens (30d) chip, LLM Optimizer, cost-anomaly detector and digest, Redash export), now counts everywhere, so a runaway reindex is visible to the anomaly alert. Voyage AI embedding and reranker rates are in the rate card, so RAG spend reports dollars rather than "unknown".
 - **Multi-provider voice registry**: Active provider chosen separately for Realtime, TTS, and STT. Adds Grok voice via Cloudflare Worker proxy.
-- **Per-provider temperature**: Comparison providers list lets each driver carry its own temperature override for the LLM picker.
+- **Per-provider temperature**: the Providers and keys table lets each row carry its own temperature override for the LLM picker.
 - **Course AI Settings shortcut**: Global settings TOC links straight back to a chosen course's per-course settings page for one-click pivot.
 
 ## Mastery tracking (v3.9.17 to v3.9.19)

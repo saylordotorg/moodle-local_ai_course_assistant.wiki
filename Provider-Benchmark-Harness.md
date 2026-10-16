@@ -19,7 +19,7 @@ It runs a fixed 50-prompt set through every row in `comparison_providers`, recor
 
 ## Prerequisites
 
-1. Each candidate provider must have a row in `comparison_providers` (Site Admin → SOLA → Comparison providers). Format: `label | apikey | model | temperature | base_url`. The 5th column is optional (v5.5.2+); blank means the provider class's hardcoded default URL is used. Use it when routing one provider class through an alternate endpoint (e.g., an `openrouter` row aimed at a regional gateway, or a `custom` row pointed at a self-hosted OpenAI-compatible server).
+1. Each candidate provider must have a row in the Providers and keys table (Site Admin → SOLA → Providers and keys): provider, API key, models, and optionally a temperature and a base URL. A blank base URL means the provider class's hardcoded default URL is used. Use it when routing one provider class through an alternate endpoint (e.g., an `openrouter` row aimed at a regional gateway, or a `custom` row pointed at a self-hosted OpenAI-compatible server).
 2. The rubric judge defaults to `claude` / `claude-sonnet-4-6`. If using Claude requires its own row, add it. Override with `--judge-provider=<id>` and `--judge-model=<name>`.
 3. `tests/golden/tutor_prompts.json` is shipped with the plugin. Periodically refresh from real `local_ai_course_assistant_msgs` log samples for stronger week-N signal; week-1 the generic set is fine.
 
