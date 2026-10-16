@@ -1,5 +1,60 @@
 # Changelog
 
+## v7.9.0 (2026-10-16): one table for provider keys, and no secret ever shown in settings
+
+**Why this release exists.** Rotating an OpenAI key on 15 and 16 October looked like it required switching the default chat provider first, because the one API Key field belonged to whichever provider was the default, and saving would have rerouted every learner's chat. A review of the settings pages for that rotation also found real keys in the page source: the comparison providers table put each row's key in a password box (hidden on screen, readable in the page source) and stored the keys as plain text. This release fixes both.
+
+**One table for every provider key.** Under **AI provider and models**, a new **Providers and keys** table has one row per provider: provider, API key, models, temperature and base URL. A saved key shows as "Saved, ends in ab12" with a **Change** button, so you can match it to the key in the provider's console. Leave the key blank when you save and the stored one stays. Rows for Ollama and Moodle AI can be saved without a key, which the old table couldn't do. The old **API Key** field is gone. **Default chat AI provider** now only chooses which row chat uses, and changing it never changes a key. Behind the scenes the old `apikey` setting is an automatic copy of the default provider's row key. It's copied again whenever you save the table, the default provider, the model or the base URL on the settings page, so everything that read it keeps working.
+
+**No secret in any settings page.** No SOLA settings page contains a key, token, webhook URL or the encrypted form of one. That holds on first load, on reload, after a save and after a failed save (a key you typed comes back as an empty box, with a message to type it again). A new test seeds a marker into every secret setting and every table row, renders every settings page through Moodle's own save path, and fails if a marker, a piece of one or any encrypted text shows up. The **Voice providers** table uses the same rows editor, and every single-key field shows "Saved key ends in ab12." under its description. A saved URL shows only "A URL is saved.", because the end of a webhook URL is part of its secret.
+
+**Everything is encrypted.** The table's keys, which were plain text before, are now encrypted like the other secrets. So are the Slack and Teams anomaly-digest webhook URLs, which were plain text boxes. The webhook fields still check that the value is an http(s) address with a host and no user name or password.
+
+**Embedding, Rerank and Voice can use a row's key.** Three new selects, **Embedding key source**, **Rerank key source** and **Voice and TTS key source**, let each one use the key from a provider row instead of a pasted copy. Voice offers OpenAI rows only, and ignores a row that has its own base URL. Embedding and Rerank skip a row key that's clearly another vendor's and use the pasted key instead. `voyage` is a new row type for Embedding and Rerank only, and the LLM pickers and the benchmark skip it. Nothing switches on by itself: an OpenAI row added for failover doesn't turn on the speak button, but choosing it as the Voice key source does, along with the Conversation Practice chip and the speech-to-text fallback, even with Voice Mode off. The RAG fixture benchmark command refuses to run while Embedding or Rerank points at a row, because the row would override the key each benchmark arm sets.
+
+**Better warnings.** If **Model Name** is a display name such as "GPT-4o-mini" on a hosted provider, the next admin page after a save says so, as 7.8.8 already did for backup rows. The same page warns when the default provider has no key anywhere, or when the saved key looks like another vendor's. A base URL in the table can't carry a user name, a password, a credential-like query parameter (key, token, secret, signature, auth, code and similar) or a `#` part, and a value saved earlier shows masked as `***`.
+
+**Hidden in notices and logs.** The "settings changed" notice shows "changed (value hidden)" for a secret and "A saved key changed. Keys are never shown here." for a table row's key. When you save a SOLA secret on a settings page, Moodle's configuration log now records `********`, and for the two tables it records `********` in the key column (Moodle's own encrypted-password field used to write the whole encrypted value there). Rows written before 7.9.0 are still in the log. `php local/ai_course_assistant/admin/cli/audit_config_log_secrets.php` now also finds old rows for both provider tables and for the two webhook URLs, and with `--redact` or `--ids=` overwrites them (only the key column, for the tables). The audit tool doesn't read `#` comment lines in a table, and it doesn't find or redact credentials in a row's base URL.
+
+**What the upgrade does to your site.**
+
+- It encrypts every stored secret still in plain text: the table's keys, the Voice providers keys and the two webhook URLs.
+- The default provider gets a row carrying its key and base URL, if it has no keyed row for the same base URL.
+- If it already had a row with a different key than the one chat was using, the row takes the default's key. One notice names the provider and the last four characters of both keys. It shows on the first admin page you open in a browser after the upgrade, even when the upgrade ran from the command line. The key it replaced is kept, still encrypted, in the `provider_keys_displaced` setting for one release (a later release deletes it), and an audit row records the change.
+- A key forced in `config.php` is never copied into the database. A table forced in `config.php` is never written, and it shows read-only.
+- `auto` with no saved key (a site that uses Moodle's AI subsystem) never starts using a direct provider.
+- A site that configures nothing new behaves the same: the same key for the same call, the same failover chain, the same LLM picker. Three differences are visible. Voyage rows no longer appear in the LLM pickers or the benchmark. On `auto` sites the new default row adds a picker entry with no models, and a `chat:<primary provider>` failover line now resolves. Where a conflict was resolved, comparison and failover use the default's key for that provider.
+
+**What it can't do.** 7.9.0 can't hold two different keys for the same provider and base URL as a primary and a failover backup. The default provider uses its row's key, and the first row with a key serves failover. You can list a provider twice (the golden tutor bake-off script reads two rows for one provider), and saving shows a warning that the first row with a key is the one used.
+
+**Rolling back.** 7.8.x doesn't understand encrypted rows. The `apikey` copy still works, so the default provider's key does, but the row keys don't, because 7.8.x would send the encrypted text as the key. Moodle blocks a code-only downgrade, so a rollback means restoring the database from before the upgrade.
+
+**After you upgrade.** Purge caches: a benchmark payload cached by an earlier release can still hold plain row keys until then. Then run the audit command above and read what it finds.
+
+**Known limits.**
+
+- Plain base URL text fields (`apibaseurl`, and the embedding and rerank base URLs) aren't masked. Only the table's base URL column refuses and masks credentials.
+- Learning Radar schedule webhooks are still plain database columns. The page that reads them is admin-only.
+- The admin presets export carries the encrypted value of every secret, and applying a preset writes its raw values to the configuration log.
+- A row keeps its key when you change the row's base URL host. Retype the key after moving a row to another host. A later release is meant to require it.
+- The Voice key-source select is hidden while Voice Mode is off, the same as the pasted key.
+- On the all-settings hub page, a row and the key-source choice that names it can't both be applied in the same save, because the choices are built before the save. Use the individual pages.
+- A typed key that only starts with an encryption prefix (`sodium:` or `openssl-aes-256-ctr:`) is stored as typed.
+- The copy into `apikey` runs when you save on the settings page. A provider or model change written by a signed policy bundle doesn't trigger it.
+
+**Translations.** The 65 new or reworded admin strings are translated into all 45 other languages by machine, then checked by translating each one back to English without the original in view. That check found eight strings with the wrong meaning (in Bambara, Hausa, Yoruba and Zulu), and they were retranslated. The rest still need a native-speaker review, most of all in Wolof, Yoruba, Zulu, Tagalog, Bambara, Oromo, Somali, Hausa, Igbo and Amharic. The Tamil wording for "lowercase" needs a look too, and the existing Wolof and Bambara files use some terms inconsistently.
+
+**Production.** Saylor's production sites (Learn and Degrees) stay on 7.5.7, frozen until 2027. This release goes to the dev fleet and the Marketplace only.
+
+### Testing
+
+- The full suite on the table-editor branch: 2,697 tests, 0 failures, 7 skipped. 7.8.9 ran 2,417. Later changes added more tests, and the count for the release commit is recorded on the release pull request.
+- The no-leak test renders every settings page, and runs a save and a failed save through Moodle's own path, with a marker in every secret. The rules that matter most (nothing rendered, a blank key keeps the stored one, encryption on write, the upgrade's conflict and forced-setting cases) were each proven by planting the defect and watching a test fail.
+- The upgrade has its own tests: it's safe to run twice, it handles a forced key and a forced table, an `auto` site with no key, a base URL on a gateway, and two different keys for one provider.
+- CI covers PHP 8.1 through 8.3 against Moodle 4.5, 5.0 and 5.1 on MariaDB and PostgreSQL. Each of the first two pull requests had an independent security review, and every finding was fixed or deliberately deferred.
+
+Plugin version `2026101601`, release `7.9.0`.
+
 ## v7.8.9 (15 October 2026): server faults count as failures, and one learner can't pause a provider
 
 A review of the whole 7.8.8 change found six problems. This patch fixes them. Nothing here changes the database or adds a setting.

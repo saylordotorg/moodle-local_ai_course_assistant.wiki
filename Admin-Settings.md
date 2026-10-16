@@ -13,7 +13,7 @@ The 11 settings pages are:
 | Page | What it configures |
 |------|--------------------|
 | **Settings** (`_general`) | Plugin enable toggle, version banner, quiz mode, remote config URL (empty by default since v7.6.0) |
-| **AI provider and models** (`_ai`) | Provider choice, API key, model, temperature, system prompt (with its "reset to template" button), max tokens, history limit, prompt section proportions |
+| **AI provider and models** (`_ai`) | The Providers and keys table (every provider's key, models and base URL), default provider, model, temperature, system prompt (with its "reset to template" button), max tokens, history limit, prompt section proportions |
 | **Content and retrieval** (`_content`) | RAG toggle, embedding provider, chunk and top-k tuning, external resources |
 | **Reranking** (`_rerank`) | Two-stage retrieval (re-ranking), embedding model migration |
 | **Document extraction** (`_extraction`) | Content source extractors (PDF, DOCX, PPTX, H5P, SCORM, transcripts), performance caps, spend guard and optimizer |
@@ -34,38 +34,91 @@ Admin display names carry no institution specific prefix so the plugin reads cle
 - **Enable plugin**: Master on/off switch for the entire plugin
 
 ### AI Provider & Conversation
+
+These settings are on the **AI provider and models** page, in this order: the **Providers and keys** table, then **Default provider**, then the model and conversation settings.
+
 | Setting | Description |
 |---------|-------------|
-| Provider | `Auto` (default) plus 11 direct providers and `Moodle AI (core_ai subsystem)` — see table below. **Auto** resolves at call time: it uses your SOLA-configured key if one is set; otherwise, if Moodle's core AI subsystem is available and configured, it routes through that; otherwise a direct provider. Any explicit choice overrides. |
-| API Key | Provider API key. Leave blank with `Auto` selected to let SOLA route through Moodle's core AI subsystem (for sites that centralize LLM credentials in Moodle). |
-| Model | Leave blank to use the provider's default (see table below). Override only when needed. If a model is misspelled or deprecated, the plugin automatically falls back to the default. |
+| Providers and keys (`comparison_providers`) | One row per AI provider, holding its key, models, temperature and base URL. This is the only place a provider key is entered. See [Providers and keys (v7.9.0)](#providers-and-keys-v790) below. |
+| Default chat AI provider (`provider`) | `Auto` (default) plus 11 direct providers and `Moodle AI (core_ai subsystem)`, see the table below. Choosing a provider never changes a key: it picks which row's key chat uses. **Auto** goes direct only when the site already has a saved key for its default provider, and then picks the provider from the model name. With no saved key it routes through Moodle's core AI subsystem when that's configured, and otherwise tries OpenAI, which reports that a key is missing. Adding rows to the table doesn't change this on its own, so to move a site that's on Auto with no key onto a direct provider, choose that provider here. |
+| Model Name (`model`) | Leave blank to use the provider's default (see table below). Override only when needed. If a model is misspelled or deprecated, the plugin automatically falls back to the default. A hosted provider's model id is lowercase with no spaces, so a display name such as `GPT-4o-mini` gets a warning on the next admin page after a save. |
+| API Base URL | Custom endpoint URL (required for Custom provider). |
+| Temperature | Response creativity (0.0 to 1.0). |
+| System Prompt | Base instructions for the AI. |
+| Max Tokens | Maximum response length. |
+| History Limit | Number of conversation pairs to include as context. |
 
 #### Provider Defaults & Costs
 
 | Provider | Default Model | Input $/M tokens | Output $/M tokens | Free Tier? |
 |----------|--------------|------------------:|-------------------:|:----------:|
-| **Auto (default)** | resolves per call (SOLA key → direct; else Moodle core AI; else direct) | — | — | — |
-| Moodle AI (core_ai subsystem) | site's core AI provider/key | Varies | Varies | — |
+| **Auto (default)** | resolves per call (SOLA key → direct; else Moodle core AI; else direct) | n/a | n/a | n/a |
+| Moodle AI (core_ai subsystem) | site's core AI provider/key | Varies | Varies | n/a |
 | OpenAI | `gpt-4o-mini` | $0.15 | $0.60 | No |
 | Claude (Anthropic) | `claude-sonnet-5-5` | $2.00 | $10.00 | No |
 | DeepSeek | `deepseek-chat` | $0.14 | $0.28 | No |
 | Google Gemini | `gemini-2.5-flash` | $0.30 | $2.50 | Yes |
 | Mistral AI | `mistral-large-latest` | $2.00 | $6.00 | Limited |
-| xAI, MiniMax, OpenRouter, Together, Ollama, Custom (OpenAI-compatible) | set per provider | Varies | Varies | Varies |
-
-Prices are the plugin's built-in rate card as of v7.6.9 and drift as vendors change them; the **Model registry** page is the source of truth on a running site, and its daily price-drift check flags a change. Groq has no dedicated driver; reach it through **Custom** with its OpenAI-compatible base URL.
-
-**API keys are encrypted at rest (v7.7.3).** Every key and secret setting is a Moodle encrypted-password setting, backed by `\core\encryption` and a site key in `moodledata/secret/key/`, so a database backup on its own doesn't reveal them. The field shows "Click to enter text" or that a value is set; click it to type a new key. Per-course keys and the keys in the **Voice providers** table are encrypted the same way. Two consequences: back up `moodledata/secret/key/` with the database, and a database restored onto another site (a staging copy, say) can't decrypt the keys, so enter them again there. Keys typed into the free-text **comparison providers** and **spend guard fallback** lists are still plain text. Prefer keys scoped to this plugin's use either way (see [Provider Key Scoping](Provider-Key-Scoping)).
 | OpenRouter | `openai/gpt-4o` | Varies | Varies | No |
 | xAI (Grok) | `grok-3` | $3.00 | $15.00 | No |
 | MiniMax | `MiniMax-Text-01` | $0.50 | $0.50 | No |
 | Ollama | `llama3` | Free | Free | Local |
-| Custom | (user-defined) | — | — | — |
-| API Base URL | Custom endpoint URL (required for Custom provider) |
-| Temperature | Response creativity (0.0 to 1.0) |
-| System Prompt | Base instructions for the AI |
-| Max Tokens | Maximum response length |
-| History Limit | Number of conversation pairs to include as context |
+| Together AI | set per provider | Varies | Varies | Varies |
+| Custom (OpenAI-compatible) | (user-defined) | n/a | n/a | n/a |
+
+Prices are the plugin's built-in rate card as of v7.6.9 and drift as vendors change them; the **Model registry** page is the source of truth on a running site, and its daily price-drift check flags a change. Groq has no dedicated driver; reach it through **Custom** with its OpenAI-compatible base URL.
+
+#### Providers and keys (v7.9.0)
+
+One table holds every provider key. Add a row for each provider you use, whether for chat, for failover, for the admin LLM picker, or as the source of an Embedding, Rerank or Voice key. Before 7.9.0 the chat key lived in an **API Key** field that belonged to whichever provider was the default, and other providers' keys went in a comparison table that stored them as plain text. Both are gone.
+
+| Column | What it holds |
+|--------|---------------|
+| Provider | `openai`, `claude`, `deepseek`, `gemini`, `ollama`, `minimax`, `mistral`, `openrouter`, `together`, `xai`, `coreai` or `custom`, plus `voyage`, a key for Embedding and Rerank only that the LLM pickers and the benchmark skip. |
+| API key | A saved key shows as "Saved, ends in ab12" (a key shorter than 12 characters shows just "Saved") with a **Change** button. Press Change to type a new key; leave the box blank when you save and the stored key stays. A new row has an empty box. Ollama and Moodle AI rows can be saved without a key. |
+| Models | A comma-separated list. The first is that row's default model. |
+| Temp. | Optional, 0 to 2. Blank uses the global temperature. |
+| Base URL | Optional, starting `http://` or `https://`, for a gateway or a regional endpoint. |
+| Remove | The x button drops the row and its key. |
+
+**The display rule.** No SOLA settings page ever contains a key, token, webhook URL or the encrypted form of one: not on first load, not on reload, not after a save, and not after a save that failed. A key box is always empty. The page carries only a short row id, which is a keyed hash and not the key. A key you typed into a form that failed to save comes back as an empty box, with "Nothing was saved. Keys are never shown again, so type any key you changed once more." The **Voice providers** table follows the same rule. Every single-key field shows "Saved key ends in ab12." under its description, and the two anomaly-digest webhook fields show only "A URL is saved." because the end of a webhook URL is part of its secret. The settings-changed notice and Moodle's configuration log hide secrets as well. A test renders every settings page with a marker in every secret and fails if one shows up.
+
+**How the table is used.**
+
+- The default provider uses the key of its own row. The old `apikey` setting is no longer on the page. It's an automatic copy of that key, made again whenever you save the table, **Default chat AI provider**, **Model Name** or **API Base URL**, so every part of the plugin that reads it keeps working. A key forced in `config.php` is left alone.
+- Switching the default provider picks another row's key. If the new default has no keyed row, the next admin page warns you, and names the other vendor when the saved key clearly belongs to one.
+- Failover (the `chat:<provider>` lines of the failover chain) uses the first row that has a key for a provider. The admin LLM picker (in the chat widget and on the analytics page) lists a provider once, and the provider benchmark reads the same rows.
+- A provider can be listed more than once, and saving shows a warning. 7.9.0 can't keep one key for the default provider and a different one for a failover backup of the same provider and base URL.
+- Saving rewrites the list from the rows shown, so lines that start with `#` aren't kept, and a stray one-column line shows as a row that needs a key.
+- A typed key can't contain `|` or a line break. A base URL can't contain a user name, a password, a credential-like query parameter (key, token, secret, signature, auth, code and similar) or a `#` part, and a base URL saved earlier shows those parts as `***`.
+- A table forced in `config.php` shows read-only and is never written to the database.
+
+**Key sources for Embedding, Rerank and Voice.** Three selects let a feature use a row's key instead of its own pasted one:
+
+| Setting | Page | Offers |
+|---------|------|--------|
+| Embedding key source (`embed_key_from`) | Content and retrieval | "Use the key pasted below" and every provider that has a keyed row |
+| Rerank key source (`rerank_key_from`) | Reranking | The same |
+| Voice and TTS key source (`realtime_key_from`) | Engagement | "Use the key pasted below" and the OpenAI row |
+
+- A chosen row's key wins over the pasted one. If the row is gone, has no key or can't be decrypted, the pasted key is used, with no message.
+- Embedding and Rerank also skip a chosen row whose key is clearly another vendor's (an OpenAI key chosen for Voyage, say), unless a base URL is set, and use the pasted key.
+- Voice takes only an OpenAI row with no base URL of its own. Choosing it turns on the speak button, the Conversation Practice chip (for courses that enable it) and the speech-to-text fallback, even with Voice Mode off. Adding an OpenAI row for failover alone doesn't. The select is hidden while Voice Mode is off, the same as the pasted key.
+- `admin/cli/run_rag_fixture_benchmark.php` refuses to run while Embedding or Rerank points at a row, because the row would override the key each benchmark arm sets.
+
+**What the 7.9.0 upgrade did to your site.**
+
+- Encrypted every stored key still in plain text: the table, the Voice providers table and the two webhook URLs.
+- Gave the default provider a keyed row carrying its key and base URL, if it had none for that address. A site on Auto with no saved key (a core AI site) gets nothing and never starts using a direct provider.
+- Where the default provider already had a row with a different key from the one chat was using, the row now holds the key chat was using. One notice named the provider and the last four characters of both keys, on the first admin page opened in a browser after the upgrade. The replaced key is kept, still encrypted, in the `provider_keys_displaced` setting for one release, and an audit row (`provider_key_displaced`) records it.
+- Left everything else alone. A site that configured nothing new behaves the same, with three visible differences: voyage rows no longer appear in the LLM pickers or the benchmark; on Auto sites the new default row adds a picker entry with no models, and a `chat:<primary provider>` failover line now resolves; and where a conflict was resolved, comparison and failover use the default's key for that provider.
+- Rolling back: 7.8.x doesn't understand encrypted rows. The `apikey` copy still works but the row keys don't, and Moodle blocks a code-only downgrade, so a rollback means restoring the database from before the upgrade. After upgrading, purge caches (a benchmark payload cached by an earlier release can still hold plain row keys) and run the audit command described under [Credential settings and the config log](#credential-settings-and-the-config-log-v695).
+
+**Voice providers table (Engagement page).** It uses the same row editor: provider (`openai` or `xai`), label, realtime voice, TTS voice, and a key that's never shown. A blank key keeps the stored one. Adding an OpenAI or xAI row here turns on the speak button, the Conversation Practice chip (for courses that enable it) and the speech-to-text fallback, even with Voice Mode off.
+
+**Known limits.** Plain base URL fields (`apibaseurl` and the embedding and rerank base URLs) aren't masked, only the table's base URL column is. Learning Radar schedule webhooks are still plain database columns, behind an admin-only page. The admin presets export carries the encrypted value of every secret, and applying a preset writes its raw values to the configuration log. Changing a row's base URL host keeps its key, so retype the key after moving a row to another host. On the all-settings hub page a new row and a key-source choice naming it can't both be applied in one save, so use the individual pages. A typed key that only starts with an encryption prefix (`sodium:`) is stored as typed. A provider or model change written by a signed policy bundle doesn't trigger the copy into `apikey`.
+
+**Keys are encrypted at rest (v7.7.3).** Every key and secret setting is stored with Moodle's own encryption (`\core\encryption`, with a site key in `moodledata/secret/key/`), so a database backup on its own doesn't reveal them. That covers the table's keys (plain text before 7.9.0), the Voice providers table, the two webhook URLs and per-course keys. A single-key field shows "Click to enter text" or that a value is set; click it to type a new key. The failover chain lists provider names only and holds no key. Two consequences: back up `moodledata/secret/key/` with the database, and a database restored onto another site (a staging copy, say) can't decrypt the keys, so enter them again there. Prefer keys scoped to this plugin's use either way (see [Provider Key Scoping](Provider-Key-Scoping)).
 
 ### Conversation Starters
 Link to the dedicated starter configuration page where you define:
@@ -159,7 +212,8 @@ The settings in this section:
 | Enable RAG (`rag_enabled`) | Master toggle, **on by default** (`settings.php` ships it as 1). Turn it off per-course via the per-course settings page if you want it off for some courses but not others. Because it is on by default, a site that has never touched this setting is indexing content and therefore incurring embedding spend, which is worth knowing when reading the RAG line in the spend panel. |
 | Auto-reindex drifted RAG content (`rag_auto_reindex_drifted`) | Daily cron sweep that re-embeds only chunks whose source page changed since the last sweep. Default on; turn off only if your content rewriter triggers the drift sweep too aggressively. |
 | Embedding Provider (`embed_provider`) | Provider for generating embeddings. Default `openai`; supports any OpenAI-compatible embedding API. |
-| Embedding API Key (`embed_apikey`) | API key for the embedding provider. Defaults to the chat provider's key if blank. |
+| Embedding key source (`embed_key_from`) | "Use the key pasted below" (default), or the key of a provider row from [Providers and keys](#providers-and-keys-v790). A chosen row wins over the pasted key, unless its key is clearly another vendor's. |
+| Embedding API Key (`embed_apikey`) | API key for the embedding provider, used when the key source is "Use the key pasted below". Can be different from the chat key. Not required for Ollama. |
 | Embedding Model (`embed_model`) | Model name. Default `text-embedding-3-small` (1536-dim, $0.02 per million tokens with OpenAI). |
 | Embedding Base URL (`embed_apibaseurl`) | Override the embedding provider's endpoint if using a self-hosted or alternate-region endpoint. |
 | Dimensions (`embed_dimensions`) | Embedding vector dimensions. Default 1536. Change only if you switch to a model with a different dimension AND re-index everything. |
@@ -168,7 +222,7 @@ The settings in this section:
 | Retrieval return scope (`rag_return_scope`) | What to inject for each retrieved hit: `chunk` (default) the matched ~400-word chunk; `window` the matched chunk plus neighbouring chunks from the same page; `page` the whole module page. window/page give the model coherent, complete passages and help most on conversational, multi-part questions, at the cost of a larger prompt (more tokens). **Default `chunk` (off).** See RAG-Guide for the benchmark and when to enable. |
 | Retrieval window size (`rag_window_size`) | For `window` scope: neighbouring chunks to include on each side of a match. Default 1. |
 | Parent passage cap (`rag_parent_max_chars`) | Max characters for an expanded window/page passage; an over-cap page falls back to a window, then to the single chunk. Default 6000. |
-| Enable rerank (`rerank_enabled`) | Two-stage retrieval: re-score the top cosine candidates with a cross-encoder (Voyage rerank-2.5) for a relevance-ordered top-k. **Off by default**; needs a rerank API key (`rerank_apikey`, or reuses the Voyage embedding key). The single biggest quality gain in our benchmark; falls back to plain cosine if the key is missing or the call fails. |
+| Enable rerank (`rerank_enabled`) | Two-stage retrieval: re-score the top cosine candidates with a cross-encoder (Voyage rerank-2.5) for a relevance-ordered top-k. **Off by default**; needs a rerank key: a provider row chosen in **Rerank key source** (`rerank_key_from`, for example a `voyage` row), the pasted `rerank_apikey`, or the Voyage embedding key, tried in that order. The single biggest quality gain in our benchmark; falls back to plain cosine if the key is missing or the call fails. |
 | Rerank model (`rerank_model`) | Cross-encoder model. Default `rerank-2.5` (Voyage). |
 | Rerank candidate window (`rerank_candidates`) | How many cosine top-N candidates feed the rerank stage. **Default 20** (was 50 before v6.9.5). Measured over 1,008 queries: 20 matches 30 on recall (R@3 89.0% vs 89.3%) for a third less cost, and 50 costs 2.5x with no measurable gain. Below 10 recall degrades. Cost scales linearly with this value. |
 | Rerank ambiguity threshold (`rerank_margin_threshold`) | Rerank only when the cosine margin between the top-1 and top-3 candidates is below this value, i.e. only when retrieval is ambiguous. Default 0.086, which skips about 30% of queries with no measurable recall loss (and avoids displacing an already-correct top result). Set to 0 to rerank every query. |
@@ -217,7 +271,8 @@ The settings in this section:
 | Setting | Description |
 |---------|-------------|
 | Enable Realtime | Turn on WebSocket voice mode |
-| Realtime API Key | OpenAI API key for Realtime |
+| Voice and TTS key source (`realtime_key_from`) | "Use the key pasted below" (default), or the OpenAI row from [Providers and keys](#providers-and-keys-v790). Choosing the row also turns on the speak button, the Conversation Practice chip (for courses that enable it) and the speech-to-text fallback. Hidden while Voice Mode is off. |
+| Realtime API Key | OpenAI API key for Realtime, the speak button and speech-to-text, used when the key source is "Use the key pasted below" |
 | Voice | Voice selection (alloy, echo, fable, onyx, nova, shimmer) |
 
 ### Plugin Updates
@@ -300,7 +355,7 @@ Three standalone admin pages were added under the SOLA admin tree. All three req
 |---------|-------------|
 | Spend Guard caps | Site, course, and per-capability caps. Period-aligned (daily, weekly, monthly). 60s MUC cache. Hits at 80%, 95%, and 100% email the configured admin address. When the active provider hits its cap, the failover chain promotes the next provider on the list for that capability. |
 | LLM Optimizer weights | Composite cost-and-quality ranking. Default weights bias toward cost; raise the quality weight to favour providers with higher thumbs-up rates. Monthly spend projection visible on the Token Cost page. |
-| Comparison providers list | Per-provider model + temperature override used by the LLM picker and the cost rankings. |
+| Providers and keys table | Per-provider key, models, temperature and base URL, used by failover, the admin LLM picker and the provider benchmark. See [Providers and keys](#providers-and-keys-v790). |
 | Voice provider registry | Active provider chosen separately for Realtime, TTS, and STT (was a single field pre-v3.9.5). |
 
 ## Which spend cap applies (v7.3.1)
@@ -354,6 +409,8 @@ Two things worth knowing before you read this as a behaviour change on your site
 | **Soapbox storage access key ID** (`soapbox_storage_key`) | Changed from a plain text field to a password field (`admin_setting_configpasswordunmask`). Moodle only writes `********` into `mdl_config_log` for password-type settings, so as a text field every value this setting had ever held stayed readable in a table that is never purged. Its sibling `soapbox_storage_secret` was already declared correctly. The same defect was fixed for `redash_api_key` in PR #174. |
 
 No action is required on your side beyond being aware that historical values written before this release are still in `mdl_config_log` in the clear. Treat any access key ID saved on an earlier version as exposed and rotate it.
+
+**Follow-up in v7.9.0.** Moodle's own encrypted-password setting, which every SOLA secret uses, wrote the whole encrypted value into `mdl_config_log` when saved on a settings page. SOLA's secret fields now write `********` there, and the Providers and keys and Voice providers tables write it in their key column. Rows written before 7.9.0 are still in the log. Run `php local/ai_course_assistant/admin/cli/audit_config_log_secrets.php` to list them. It covers every plugin on the site, prints no values, and exits 1 when it finds any. Add `--redact` to overwrite them, or `--ids=` for chosen rows: a table row loses only its key column, and any other row is overwritten whole. Besides settings whose names sound like a credential, it now reports every setting this plugin lists as a secret (the two anomaly-digest webhook URLs, which were logged raw before 7.9.0, among them) and the two key tables. It skips table lines that start with `#` and doesn't look at a table row's base URL, so check those by hand. Redacting isn't rotating: treat any key it lists as disclosed.
 
 ## Mastery and instructor analytics (v3.9.17 to v3.9.20)
 
@@ -431,7 +488,7 @@ See [Adaptive Learning Engine](Adaptive-Learning-Engine) for the end-to-end pict
 
 ## Backup checks, alerts and audit access (v7.8.8)
 
-**Failover backup checks.** Site administration > Plugins > Local plugins > AI Course Assistant lists the failover chain (lines such as `chat:openai`) and Comparison providers (one row per provider: label, key, models, temperature, base URL). The plugin now checks them:
+**Failover backup checks.** Site administration > Plugins > Local plugins > AI Course Assistant lists the failover chain (lines such as `chat:openai`) and the Providers and keys table (one row per provider: key, models, temperature, base URL). The plugin now checks them:
 
 - **After you save** either setting, or the per-call failover switch, a notice lists problems that need no network: a chain line with no row or no key (it is skipped at runtime), per-call failover on with no backup at all, and a model written with capitals or spaces on a hosted provider (write `gpt-4o-mini`, not `GPT-4o-mini`; a display name can fail every real failover while the admin LLM picker still works).
 - **Daily** (scheduled task "Check the failover backup providers", 04:25) and **on demand** (`php local/ai_course_assistant/admin/cli/verify_failover.php`, add `--settings-only` to skip the requests), each chat backup gets one tiny real request. It is built by the same code a failover uses, so the model goes out exactly as typed. Each result is a `failover_probe` row in the audit log. The task is skipped while an emergency control is active. Each probe costs a few tokens and is not counted in token analytics or spend caps. It tests the site-level settings only: a course with its own provider is not probed.
