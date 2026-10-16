@@ -12,33 +12,29 @@ The plugin was originally built by Tom Caswell and David Ta at Saylor University
 
 | Environment | Host | Notes |
 |---|---|---|
-| dev (default) | `dev.sylr.org` | Primary dev target. Used for day to day integration testing. |
-| dev405 | `dev405.sylr.org` | Moodle 4.5 parity environment. |
-| dev500 | `dev500.sylr.org` | Moodle 5.0 parity environment. |
-| dev501 | `dev501.sylr.org` | Moodle 5.0.1 parity environment. |
+| dev | `dev.sylr.org` | Moodle 4.5. Runs as a container since 2026-10-06. Day to day integration testing. |
+| alpha | `alpha.sylr.org` | Moodle 5.3. Runs as a container since 2026-10-06 (`dev503.sylr.org` redirects here). |
 | Production (Learn, Degrees) | Managed by Catalyst IT Canada | Deployed through the Catalyst change window. |
 
-Learn and Degrees production hosting is managed by Catalyst IT Canada. Production deploys go through the scheduled Catalyst change window rather than the `deploy_dev.py` pipeline below.
+Learn and Degrees production hosting is managed by Catalyst IT Canada. Production deploys go through the scheduled Catalyst change window, not the dev deploy described below.
 
-## `deploy_dev.py` script
+## Deploying to the dev sites
 
-`deploy_dev.py` at the repo root packages the plugin as a tarball, uploads it to S3, and extracts it onto one or more Saylor dev hosts via rsync.
+Since 2026-10-06 `dev.sylr.org` and `alpha.sylr.org` run as containers with the plugin baked into the image. The earlier parity sites (dev405, dev500 and dev501) were retired in that move.
 
-- `deploy_dev.py --target dev` (default): deploys to `dev.sylr.org` only.
-- `deploy_dev.py --target 405` | `500` | `501`: deploys to the matching parity environment.
-- `deploy_dev.py --target all`: deploys to dev, dev405, dev500, and dev501 in sequence using one tarball and one S3 upload. The tarball is extracted into a per-target scratch directory so parallel rsync runs do not collide.
-- Includes an upgrade safety net: re-checks for pending upgrades after the main loop.
-- Includes a version verification step that confirms the deployed version matches what was expected.
+- Deploy the **published GitHub release zip**, not a checkout of the repo. The zip leaves out dev-only files such as source maps, the `cdn/` build tooling and scripts.
+- Use the container deploy tool the Saylor IT team keeps outside this repository (it holds account details). Run its `--dry-run` first, then deploy one site at a time. It archives the previous plugin bundle, rebuilds the image, switches the service, runs the Moodle upgrade, and checks the plugin's build number in the site database. It also takes a deploy lock so two people cannot deploy at once.
+- `deploy_dev.py` at the repo root is **retired** for these sites. It only reaches the old servers, and its smoke test hits the public hostname, so it can report success while changing nothing. It refuses to run unless `--legacy-ec2` is passed.
 
 ### AppleDouble fix
 
 The Saylor plugin source lives in Dropbox, which means macOS metadata files (`._*` AppleDouble companions to every real file) can sneak into a tarball built on a developer's Mac. When those `._*` files end up inside `local/ai_course_assistant/amd/src/`, Moodle's AMD aggregator tries to parse them as JavaScript and the entire AMD bundle for the site fails to build, which bricks the widget until cache purge.
 
-`deploy_dev.py` excludes `._*` files from its tarball to prevent this. If you see AMD failures after a deploy, confirm no AppleDouble files reached the plugin directory on the target host.
+The container deploy tool refuses a release zip or plugin bundle that contains `._*` files. If you see AMD failures after a deploy, confirm no AppleDouble files reached the plugin directory in the image.
 
 ## BUS101 smoke test
 
-BUS101 "Introduction to Business" on `dev.sylr.org` is the canonical smoke test course. After every dev deploy:
+BUS101 "Introduction to Business" on `dev.sylr.org` and `alpha.sylr.org` is the canonical smoke test course. After every dev deploy:
 
 1. Open BUS101 as a test student.
 2. Confirm the chat widget opens, greets by first name, and streams a reply to a simple question.
