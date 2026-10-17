@@ -1,5 +1,29 @@
 # Changelog
 
+## v7.9.1 (2026-10-17): deleting the default provider's row now warns that its old key still answers
+
+The Providers and keys table copies the default provider's key into the old `apikey` setting, which every chat call reads. It only ever copies a key in. So if you deleted the default provider's row, for example because that key leaked or was revoked, the old key stayed in `apikey` and chat kept using it, and no screen showed or cleared it. 7.9.0 said nothing about that. The code review of the 7.9.0 pull request found it. This patch adds a warning. Nothing else changes: no new table, column, setting, scheduled task, capability or upgrade step.
+
+- **The warning.** When the default provider has no key saved in Providers and keys, but an older default key is still saved and fits that provider, the next admin page shows: No key is saved for openai in "Providers and keys", but chat is still using an older default key. Deleting a row doesn't stop that key. Add a key for openai to replace it. The provider's name is in place of openai. The warning names the provider and never shows any part of a key.
+- **When it appears.** On the next admin page after a save that changed the default provider, its model, **API Base URL** or the Providers and keys table, once per save. Deleting the default provider's row is the case it was written for. On **Auto** with a saved key it names the provider the model name points to. When no key is saved anywhere, the existing no-key warning applies instead.
+- **Deleting a row doesn't stop the old key.** The key stays in the `apikey` copy and chat keeps using it. SOLA doesn't clear it for you, because on some upgrade paths that copy is the only copy of a key.
+- **How to replace it.** Add a key for that provider in Providers and keys, either a new row with a key or **Change** on the existing row, and save. The copy takes the new key and the warning goes away. If a key leaked, replace it here first, then revoke the old one in the provider's console.
+- **When it stays quiet.** It isn't raised when the provider needs no key (Ollama, Moodle AI), when **Auto** has no saved key (Moodle's AI subsystem answers), when the saved key looks like another vendor's (that case has its own warning, unchanged), when the row's base URL differs from **API Base URL** (that warning is unchanged too), or when `apikey` or the table is forced in `config.php`, where the copy is off by design. A custom provider with a base URL and a saved key now gets the warning when its row is gone, because chat is still sending that key.
+- **Nothing else changed.** The other three default-provider warnings read and rank as they did.
+
+**Known limits.**
+
+- The warning is shown once, on the next admin page after the save. It isn't on Reports > Status, so if you dismiss it, nothing reminds you until you next save one of those four settings.
+- Rolling back still means restoring the database from before the 7.9.0 upgrade. 7.8.x can't read the encrypted rows, and Moodle blocks a code-only downgrade.
+- The new string is machine-translated into the 45 other languages, and a native speaker hasn't reviewed it, as with the 7.9.0 strings. [FILL AT RELEASE: confirm the 45 translations are in this release.]
+- Saylor's production sites (Learn and Degrees) stay on 7.5.7, frozen until 2027. This release goes to the dev fleet and the Marketplace only.
+
+### Testing
+
+[FILL AT RELEASE: test counts, CI result and the dev and alpha deploy results.]
+
+Plugin version `2026101701`, release `7.9.1`. Change: [FILL AT RELEASE: pull request number].
+
 ## v7.9.0 (2026-10-16): one table for provider keys, and no secret ever shown in settings
 
 **Why this release exists.** Rotating an OpenAI key on 15 and 16 October looked like it required switching the default chat provider first, because the one API Key field belonged to whichever provider was the default, and saving would have rerouted every learner's chat. A review of the settings pages for that rotation also found real keys in the page source: the comparison providers table put each row's key in a password box (hidden on screen, readable in the page source) and stored the keys as plain text. This release fixes both.
