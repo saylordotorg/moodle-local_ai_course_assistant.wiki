@@ -33,7 +33,7 @@ Site admin → Plugins → Local plugins → AI Course Assistant.
 |---|---|---|
 | 1 | `enabled` | Set to 1 globally; per-course enablement is governed separately. |
 | 2 | `provider` | Primary LLM driver. Default `auto` (uses a configured SOLA key, else the Moodle `core_ai` subsystem if available, else a direct provider). Explicit options: `openai`, `claude`, `gemini`, `mistral`, `deepseek`, `xai`, `minimax`, `openrouter`, `together`, `ollama`, `coreai`, `custom` (any OpenAI-compatible endpoint). |
-| 3 | `apikey` | The default provider's API key. Since v7.9.0 there is no API Key field on the settings page: this value is an automatic copy of the default provider's key from the Providers and keys table, kept in step whenever you save. It is encrypted at rest (v7.7.3, see [Keys and backups](#keys-and-backups) below) and never shown on any settings page. With `auto` and no key, chat routes through Moodle `core_ai`. |
+| 3 | `apikey` | The default provider's API key. Since v7.9.0 there is no API Key field on the settings page: this value is an automatic copy of the default provider's key from the Providers and keys table, kept in step whenever the default provider, its model, the base URL or the table changes. It is encrypted at rest (v7.7.3, see [Keys and backups](#keys-and-backups) below) and never shown on any settings page. With `auto` and no key, chat routes through Moodle `core_ai`. |
 | 4 | `model` | Provider-specific model identifier (e.g. `gemini-2.5-flash`, `gpt-4o-mini`, `claude-sonnet-5-5`). |
 | 5 | `apibaseurl` | Override for self-hosted or compatible endpoints. Leave empty for provider defaults. |
 | 6 | `default_course_mode` | `per_course` (opt-in, recommended for new installs) or `all` (opt-out, legacy). |
