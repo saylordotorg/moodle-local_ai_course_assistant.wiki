@@ -559,6 +559,27 @@ Every setting is listed as one of `default`, `changed`, `secret set`, `secret un
 
 **It never prints a value or a secret.** It compares each stored value with the registered default by hash, so a changed setting shows only its name, and a secret shows only whether one is set. It changes nothing and removes nothing. It exists so a later release can remove settings on evidence, not guesses: run it on a site and you know which settings anyone has ever touched.
 
+## Finding and rotating an API key (CLI) (v7.11.0)
+
+`admin/cli/rotate_key.php` shows every place SOLA stores an AI key and replaces one key in all of them at once. It covers the rows of Providers and keys, the five pasted-key settings (Embedding, Rerank, the embedding migration target, Realtime and self-hosted speech-to-text), the Voice providers rows, the legacy `apikey` setting, and the key saved on each course's own AI settings page. Run it from the Moodle root as the web server user:
+
+```bash
+php local/ai_course_assistant/admin/cli/rotate_key.php --list
+read -rs SOLA_NEW_KEY; export SOLA_NEW_KEY    # hidden prompt, nothing is echoed
+php local/ai_course_assistant/admin/cli/rotate_key.php --old-last4=ab12            # dry run, changes nothing
+php local/ai_course_assistant/admin/cli/rotate_key.php --old-last4=ab12 --apply    # replace it everywhere
+```
+
+`--list` prints each key as a fingerprint and its last four characters, with the vendor and every place that holds it, and never a key. Name the old key with `--old-last4=` or, when two keys share an ending or a key is under 12 characters, with `--old-fingerprint=` from the list. Without `--apply` it's a dry run: it prints the places it would change and stops. With `--apply` it replaces the key in every place in one database transaction, re-syncs the `apikey` copy of the default provider's key when a Providers and keys row or `apikey` held it, reads the stores back, and writes one `key_rotated` audit row (last four characters and counts, never a key).
+
+**Where the new key comes from.** An environment variable (`SOLA_NEW_KEY`, or another name with `--new-key-env=NAME`) or the first line of piped standard input with `--stdin`. Never the command line. If sudo drops your variable, pipe it in: `printf '%s\n' "$SOLA_NEW_KEY" | sudo -u www-data php ... --stdin`.
+
+**What it refuses, changing nothing.** A key on the command line (`--new-key`, `--key`, `--apikey` and similar), any unknown option, and `--stdin` on a terminal, where the key would show as you type. An old key that matches no stored key, or more than one (it lists their fingerprints). A new key outside printable ASCII, shorter than 8 or longer than 512 characters, or the same as the old one. A new key whose prefix names another vendor than a place it would go into (for example a Claude key for an OpenAI row). Any place forced in `config.php`, which the command can't write: the dry run prints `FORCED IN config.php`, so put the new key there first and run it again. If any write fails, everything is rolled back.
+
+**Reports > Status.** The check "AI Course Assistant key places" lists each key stored in two or more places, by its last four characters and the places that hold it. The automatic `apikey` copy doesn't count as a place. It's always INFO, advice and not a fault.
+
+It handles AI provider keys only, and it doesn't revoke the old key at the vendor: check that SOLA still answers, then do that yourself. Saylor's Learn and Degrees sites are on 7.5.7, which doesn't have it.
+
 ## Per Course Settings
 
 Per course settings override global defaults. Access via **Course > Settings > AI Course Assistant** (requires `local/ai_course_assistant:manage` capability).

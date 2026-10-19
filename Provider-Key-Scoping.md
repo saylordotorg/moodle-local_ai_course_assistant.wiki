@@ -97,4 +97,23 @@ If a denied endpoint actually responds, the key is over-scoped. Rotate immediate
 | Provider issues a security advisory | Rotate. |
 | You discover a key on a laptop, in a Slack message, or in a doc | Rotate now. Audit how it got there. |
 
-Rotation in SOLA: paste the new key into the admin settings UI, save. The change is immediate — `base_provider::create_from_config` reads the config row on every instantiation, no cache. The old key works until you revoke it on the provider side; rotate-and-revoke as one step where supported.
+Rotation in SOLA: see [Rotating a key](#rotating-a-key) below. The old key keeps working until you revoke it at the provider, so revoke it last, after SOLA answers on the new one.
+
+## Rotating a key
+
+One key can be stored in more than one place, and a copy you miss breaks the day the old key is revoked. SOLA keeps a key in five kinds of place:
+
+1. A row in **Providers and keys**.
+2. One of the five pasted-key settings: Embedding, Rerank, the embedding migration target, Realtime voice and self-hosted speech-to-text.
+3. A row in the **Voice providers** table.
+4. The legacy `apikey` setting, an automatic copy of the default provider's key.
+5. A course's own key, on its AI settings page.
+
+Since v7.11.0 one command finds a key in all five and replaces it in one step:
+
+1. Create the new key at the provider, scoped as described above.
+2. Run `php local/ai_course_assistant/admin/cli/rotate_key.php --list` from the Moodle root. It shows each key by its last four characters and lists the places that hold it. It never prints a key. The **AI Course Assistant key places** check under **Reports > Status** lists the keys stored in two or more places.
+3. Put the new key in the `SOLA_NEW_KEY` environment variable (it never goes on the command line), run the command with `--old-last4=XXXX` for a dry run, then again with `--apply`. It refuses a new key that clearly belongs to another vendor, and a place forced in `config.php`.
+4. Check that SOLA answers, then revoke the old key at the provider.
+
+The full options and refusals are in [Admin Settings](Admin-Settings#finding-and-rotating-an-api-key-cli-v7110). It handles AI provider keys only. On a site older than 7.11.0, such as Saylor's Learn and Degrees (7.5.7), replace the key by hand in each place that holds it.
