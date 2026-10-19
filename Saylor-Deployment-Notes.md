@@ -57,7 +57,7 @@ Other institutions hosting transcripts behind a WAF should adopt a similar allow
 
 ## Saylor branding defaults
 
-For Saylor deployments, set the Branding & UI admin page to:
+For Saylor deployments, set the Essentials admin page (Branding section) to:
 
 - Institution Name: `Saylor University`
 - Institution Short Name: `Saylor U`

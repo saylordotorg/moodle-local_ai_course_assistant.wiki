@@ -1,32 +1,60 @@
 # Admin Settings
 
-Settings are organized into 11 pages under a single **AI Course Assistant** category:
+Since v7.10.0 the settings are organized by task: five task pages and an **Advanced** group of five more, all under a single **AI Course Assistant** category:
 **Site administration > Plugins > Local plugins > AI Course Assistant**.
 
 **Direct URL:** `https://<your-moodle-site>/admin/category.php?category=local_ai_course_assistant`
-(replace `<your-moodle-site>` with your Moodle base URL). You must be logged in as a site administrator.
+(replace `<your-moodle-site>` with your Moodle base URL). You must be logged in as a site administrator. That page shows the five task pages in one form, with **Advanced** as a link to its own combined page. As before, change settings from the individual pages.
 
-There were 7 pages until v7.6.4, which split them into 11 so that each page's show/hide dependency map fits under the 1,024-character limit Moodle core warns about at DEVELOPER debug level (that warning had turned the category page into an HTTP 500). The settings and their config keys did not change, only which page shows them.
+There were 7 pages until v7.6.4, which split them into 11 so that each page's show/hide dependency map fits under the 1,024-character limit Moodle core warns about at DEVELOPER debug level (that warning had turned the category page into an HTTP 500). v7.10.0 replaced those 11 flat pages with the task menu below. It is a move, not a cleanup: no setting was renamed, deleted or given a new default, and the upgrade changes no data. Pages are now balanced by the measured size of their show/hide data, which is why Advanced is five pages and not one. The task pages carry 129 settings and the Advanced pages the other 160. Purge caches after upgrading, because the new markup, strings and CSS are cached.
 
-The 11 settings pages are:
+Every page opens with a row of links to the five task pages and **Advanced**, with the page you're on marked and one sentence saying what it's for. **Advanced** opens Retrieval, and an Advanced page has a second row for the five Advanced pages. The Site administration search box finds a setting on any of the ten pages by its name or label. Page ids are `local_ai_course_assistant_<id>`, for example `admin/settings.php?section=local_ai_course_assistant_models`.
+
+The ten settings pages are:
 
 | Page | What it configures |
 |------|--------------------|
-| **Settings** (`_general`) | Plugin enable toggle, version banner, quiz mode, remote config URL (empty by default since v7.6.0) |
-| **AI provider and models** (`_ai`) | The Providers and keys table (every provider's key, models and base URL), default provider, model, temperature, system prompt (with its "reset to template" button), max tokens, history limit, prompt section proportions |
-| **Content and retrieval** (`_content`) | RAG toggle, embedding provider, chunk and top-k tuning, external resources |
-| **Reranking** (`_rerank`) | Two-stage retrieval (re-ranking), embedding model migration |
-| **Document extraction** (`_extraction`) | Content source extractors (PDF, DOCX, PPTX, H5P, SCORM, transcripts), performance caps, spend guard and optimizer |
-| **Resilience and operations** (`_operations`) | Cost anomaly detector, backend retries, signed policy bundle |
-| **Safety and moderation** (`_safety`) | Quiz page visibility, off-topic detection, wellbeing, integrity checks |
-| **Engagement** (`_engagement`) | Study plans and reminders, voice and realtime mode, voice providers, self-hosted transcription, Soapbox |
-| **Surveys and feedback** (`_feedback`) | Student survey, practice scoring rubrics, usability testing, footer links, pedagogy defaults, talking avatar, mastery tracking, premium escalation tier, code sandbox runtime |
-| **Branding and interface** (`_branding`) | Institution and product names, welcome message, display mode, position, avatar, colors |
-| **Integrations and delivery** (`_integrations`) | FAQ and Zendesk, Learning Radar, analytics export, CDN delivery, vendor and cost data, price drift, model benchmarks and recommendations |
+| **Essentials** (`_essentials`) | Switch SOLA on, default course mode and auto-open, institution and product names, welcome message and avatar, contact and privacy details, FAQ and supplemental courses, footer links. The version banner and the quick links to the tool pages sit at the top. No key, token or webhook is on this page |
+| **Models and keys** (`_models`) | The Providers and keys table (every provider's key, models and base URL), default provider, model, max tokens, reasoning effort and system prompt, model roles (quiz, essay, mastery classifier), premium escalation tier, failover chain and backend retries |
+| **Features** (`_features`) | Pedagogy defaults, mastery and learning paths, study plans and reminders, the voice tab switch, surveys, practice scoring, usability testing, active learners, Learning Radar batch, outreach and other empathy features |
+| **Safety and privacy** (`_safety`) | Quiz lock, hiding on quiz pages, off-topic detection, wellbeing, integrity checks, audit and conversation retention |
+| **Cost and reliability** (`_cost`) | Spend caps and their notify emails, cost anomaly and answer-rate alerts, the anomaly digest, automatic model upgrades |
+| **Advanced > Retrieval** (`_adv_retrieval`) | RAG toggle, external resources, embeddings, search tuning |
+| **Advanced > Reranking and documents** (`_adv_documents`) | Two-stage retrieval (re-ranking), embedding model migration, content source extractors (PDF, DOCX, PPTX, H5P, SCORM, transcripts), content size limits |
+| **Advanced > Prompt, voice and display** (`_adv_prompt`) | Model call details (API Base URL, temperature), prompt budget and debugging, section proportions, history and learner profile, Voice Mode, voice providers, self-hosted speech-to-text, widget appearance and position |
+| **Advanced > Integrations and governance** (`_adv_integrations`) | Support and Zendesk, analytics export, CDN delivery, remote config URL (empty by default since v7.6.0), vendor and cost data, price drift, signed policy bundle, model benchmarks and recommendations, optimizer weights |
+| **Advanced > Soapbox, avatars and legacy** (`_adv_legacy`) | Deprecated Soapbox, talking-avatar vendors, and the deprecated `prompt_budget_auto_tune` |
 
 Plus 13 tool pages in the same category: Courses, Conversation Starter Settings, Survey Editor, Usability Testing Editor, Rubric Editor, Model registry, RAG Index Status & Reindex, Prompt metrics, Prompt debug log viewer, Prompt Playground, Integrity Checks, Testing Environment, and Learner data export and purge.
 
-Admin display names carry no institution specific prefix so the plugin reads cleanly for institutions that rebrand via the Branding & UI page. The student facing widget header respects the `Short Name` admin setting, which defaults to a generic placeholder and can be overridden per install or per course.
+Admin display names carry no institution specific prefix so the plugin reads cleanly for institutions that rebrand via the Branding section of the Essentials page. The student facing widget header respects the `Short Name` admin setting, which defaults to a generic placeholder and can be overridden per install or per course.
+
+## Where did my setting go?
+
+Old settings URLs still work. Ten hidden pages are registered under the old page names and send you to the page named for the same topic, so `admin/settings.php?section=local_ai_course_assistant_ai` lands on Models and keys. The old `_safety` id is still a real page (now Safety and privacy), so it needs no redirect. A redirect lands on one page, but the settings of an old page can now be on several, because the old pages were cut at arbitrary points. If something isn't where you expect, use the search box or this table.
+
+| Old page | Old URL redirects to | Where its settings are now |
+|----------|----------------------|----------------------------|
+| **Settings** (`_general`) | Essentials | Essentials: enable switch, default course mode, auto-open, hidden categories. Safety and privacy: quiz lock. Advanced > Integrations and governance: remote config URL |
+| **AI provider and models** (`_ai`) | Models and keys | Models and keys: Providers and keys table, default provider, model, max tokens, reasoning effort, system prompt. Advanced > Prompt, voice and display: API Base URL, temperature, prompt budget, section proportions, history limit, backend context window, SSRF trusted endpoints, xAI proxy. Advanced > Soapbox, avatars and legacy: `prompt_budget_auto_tune` |
+| **Content and retrieval** (`_content`) | Advanced > Retrieval | All of it: RAG toggle, embeddings, search tuning, external resources |
+| **Reranking** (`_rerank`) | Advanced > Reranking and documents | All of it: re-ranking and embedding model migration |
+| **Document extraction** (`_extraction`) | Advanced > Reranking and documents | Reranking and documents: extractors and content size limits. Cost and reliability: the spend caps. Advanced > Integrations and governance: optimizer weights |
+| **Resilience and operations** (`_operations`) | Cost and reliability | Cost and reliability: cost anomaly detector and unanswered-question alert. Models and keys: failover chain and backend retries. Advanced > Integrations and governance: signed policy bundle |
+| **Safety and moderation** (`_safety`) | None, same id | Safety and privacy: all of it (quiz page visibility, off-topic detection, wellbeing, integrity checks, retention). The quiz lock joins it from Settings |
+| **Engagement** (`_engagement`) | Features | Features: study plans and reminders, voice tab switch. Advanced > Prompt, voice and display: Voice Mode, voice providers, self-hosted speech-to-text. Advanced > Soapbox, avatars and legacy: Soapbox |
+| **Surveys and feedback** (`_feedback`) | Features | Features: surveys, practice scoring, usability testing, pedagogy defaults, mastery tracking, code sandbox runtime location. Essentials: footer links. Models and keys: premium escalation tier and the quiz, essay and mastery classifier roles. Advanced > Soapbox, avatars and legacy: talking avatar |
+| **Branding and interface** (`_branding`) | Essentials | Essentials: names, welcome message, chat greeting, avatar, contact and privacy details. Advanced > Prompt, voice and display: display mode, position, avatar colors and animation |
+| **Integrations and delivery** (`_integrations`) | Advanced > Integrations and governance | Integrations and governance: Support and Zendesk, analytics export, CDN delivery, vendor and cost data, price drift, benchmarks, recommendations. Essentials: FAQ content and supplemental courses. Features: Learning Radar batch, outreach. Cost and reliability: anomaly digest, automatic model upgrades |
+
+Notable moves:
+
+- The signed policy bundle, price drift and Support and Zendesk settings are on Advanced > Integrations and governance, not on Cost and reliability or Features. That page carries almost no show/hide rules, so every rule still fires. Cost and Features would have been over the size limit with them.
+- Soapbox and the talking-avatar settings are on Advanced > Soapbox, avatars and legacy. That's placement, not hiding: a site where one course turns Soapbox on still finds its settings in one place, and nothing was removed.
+- The spend caps and their notify emails are together on Cost and reliability. They used to sit on the old Document extraction page.
+- Branding is split. Names, messages, the avatar choice and contact details are on Essentials. The widget's display mode, position and avatar colors are on Advanced > Prompt, voice and display.
+
+What no longer shows is the old in-page table of contents, the section anchors it linked to, and the "AI Provider & Conversation" heading above the provider table. No setting is among them.
 
 ## Global Settings
 
@@ -35,7 +63,7 @@ Admin display names carry no institution specific prefix so the plugin reads cle
 
 ### AI Provider & Conversation
 
-These settings are on the **AI provider and models** page, in this order: the **Providers and keys** table, then **Default provider**, then the model and conversation settings.
+These settings are on two pages. On **Models and keys**, in this order: the **Providers and keys** table, then **Default provider** (provider, model, max tokens, reasoning effort and system prompt). **API Base URL** and **Temperature** (under Model call details) and **History Limit** (under History and learner profile) are on **Advanced > Prompt, voice and display**.
 
 | Setting | Description |
 |---------|-------------|
@@ -99,9 +127,9 @@ One table holds every provider key. Add a row for each provider you use, whether
 
 | Setting | Page | Offers |
 |---------|------|--------|
-| Embedding key source (`embed_key_from`) | Content and retrieval | "Use the key pasted below" and every provider that has a keyed row |
-| Rerank key source (`rerank_key_from`) | Reranking | The same |
-| Voice and TTS key source (`realtime_key_from`) | Engagement | "Use the key pasted below" and the OpenAI row |
+| Embedding key source (`embed_key_from`) | Advanced > Retrieval | "Use the key pasted below" and every provider that has a keyed row |
+| Rerank key source (`rerank_key_from`) | Advanced > Reranking and documents | The same |
+| Voice and TTS key source (`realtime_key_from`) | Advanced > Prompt, voice and display | "Use the key pasted below" and the OpenAI row |
 
 - A chosen row's key wins over the pasted one. If the row is gone, has no key or can't be decrypted, the pasted key is used, with no message.
 - Embedding and Rerank also skip a chosen row whose key is clearly another vendor's (an OpenAI key chosen for Voyage, say), unless a base URL is set for that feature, and use the pasted key.
@@ -117,7 +145,7 @@ One table holds every provider key. Add a row for each provider you use, whether
 - Left everything else alone. A site that configured nothing new behaves the same, with four visible differences: voyage rows no longer appear in the LLM pickers or the benchmark; on Auto sites the new default row adds a picker entry with no models, and a `chat:<primary provider>` failover line now resolves; where a key conflict was resolved, comparison and failover use the default's key for that provider; and on Auto sites, calls that name a provider by id (the mastery classifier's default `openai`, and quiz, essay and premium calls that name the resolved provider) used to refuse for lack of a row and now run on the new row.
 - Rolling back: 7.8.x doesn't understand encrypted rows. The `apikey` copy still works but the row keys don't, and Moodle blocks a code-only downgrade, so a rollback means restoring the database from before the upgrade. After upgrading, purge caches (a benchmark payload cached by an earlier release can still hold plain row keys) and run the audit command described under [Credential settings and the config log](#credential-settings-and-the-config-log-v695).
 
-**Voice providers table (Engagement page).** It uses the same row editor: provider (`openai` or `xai`), label, realtime voice, TTS voice, and a key that's never shown. A blank key keeps the stored one. Adding an OpenAI or xAI row here turns on the speak button, the Conversation Practice chip (for courses that enable it) and the speech-to-text fallback, even with Voice Mode off.
+**Voice providers table (Advanced > Prompt, voice and display page).** It uses the same row editor: provider (`openai` or `xai`), label, realtime voice, TTS voice, and a key that's never shown. A blank key keeps the stored one. Adding an OpenAI or xAI row here turns on the speak button, the Conversation Practice chip (for courses that enable it) and the speech-to-text fallback, even with Voice Mode off.
 
 **Known limits.** Plain base URL fields (`apibaseurl` and the embedding and rerank base URLs) aren't masked, only the table's base URL column is. Learning Radar schedule webhooks are still plain database columns, behind an admin-only page. The admin presets export carries the encrypted value of every secret and of both provider tables, and applying a preset writes its raw values to the configuration log. Changing a row's base URL host keeps its key, so retype the key after moving a row to another host. A row with its own credential and an empty base URL still sends its key to a course's own gateway URL when that course sets one (that's how it worked before 7.9.0, and it hasn't changed). A table forced in `config.php` can leave a shadowed plain copy in the database if one existed before, because the upgrade doesn't touch a forced table. On Auto sites, a course's own key isn't protected from the new default row for calls that name a provider by id (the fourth visible difference above). On the all-settings hub page a new row and a key-source choice naming it can't both be applied in one save, so use the individual pages. A typed key that only starts with an encryption prefix (`sodium:`) is stored as typed.
 
@@ -151,7 +179,7 @@ Each section serves a different role:
 
 The assembler organises sections by category (identity, course context, learner state, behaviour, markers, safety) and drops or truncates the **lowest-priority sections** when the budget is exceeded. Safety guidance is always preserved in full. Identity is preserved in full. The first thing to get truncated is the course-content section, then course-structure, then history. The current-page section gets clamped to `current_page_content_maxchars` *before* the budget check, so it always lands at its configured size up to that cap.
 
-### Budget knobs (Site Admin → Plugins → Local plugins → AI Course Assistant → AI Provider & Models)
+### Budget knobs (Site Admin → Plugins → Local plugins → AI Course Assistant → Advanced → Prompt, voice and display; the two backend retry settings are on Models and keys, under Failover and retries)
 
 | Setting | Default | What it caps |
 |---|---:|---|
@@ -441,7 +469,7 @@ The report is at `/local/ai_course_assistant/outcomes_report.php?courseid=<id>` 
 | Per-course `flashcards_enabled_course_<id>` | off | Spaced-repetition flashcards starter and standalone review page. |
 | Per-course `worked_examples_enabled_course_<id>` | off | Worked-examples-with-fading starter. |
 | Per-course `essay_feedback_enabled_course_<id>` | off | Essay feedback standalone page (`essay_feedback.php`). |
-| Per-course `code_sandbox_enabled_course_<id>` | off | Pyodide-based in-browser Python sandbox at `sandbox.php`. Also needs the **Pyodide runtime location** (`code_sandbox_pyodide_baseurl`, on the Surveys and feedback page): empty by default since v7.6.0, and the sandbox stays off until it is set. |
+| Per-course `code_sandbox_enabled_course_<id>` | off | Pyodide-based in-browser Python sandbox at `sandbox.php`. Also needs the **Pyodide runtime location** (`code_sandbox_pyodide_baseurl`, on the Features page): empty by default since v7.6.0, and the sandbox stays off until it is set. |
 | Settings panel — dyslexia-friendly font | learner-controlled | Lexend stack with bumped letter-spacing and line-height; persists per learner in localStorage. |
 | Settings panel — high-contrast theme | learner-controlled | Stark black/white with yellow focus rings. |
 | Settings panel — reading level | Default | Plain language ~6th grade or ~high school; flows through SSE into the system prompt. |
@@ -513,11 +541,31 @@ A reply that failed at the provider counts as failed, not as an answer. A chat s
 
 **Audit log access.** `audit_log.php` opens for anyone with `moodle/site:config` or the new capability `local/ai_course_assistant:viewaudit` ("View the AI tutor audit log"). No role has the new capability by default; grant it at the system level to a monitoring account that should read the log without being able to change settings. It has no menu link, so give that account the page address.
 
+## Settings usage report (CLI) (v7.10.0)
+
+`admin/cli/settings_usage_report.php` reports, for the site it runs on, which SOLA settings are still at their default and which were changed. Run it from the Moodle root as the web server user:
+
+```bash
+sudo -u www-data php local/ai_course_assistant/admin/cli/settings_usage_report.php [--json] [--per-course] [--tables]
+```
+
+Every setting is listed as one of `default`, `changed`, `secret set`, `secret unset` or `not stored`. The plain-text report gives a summary count, then one line per changed setting and per secret that is set.
+
+| Option | What it adds |
+|--------|--------------|
+| `--per-course` | Counts of per-course override settings and per-course config rows |
+| `--tables` | Exact row counts for each table the plugin owns |
+| `--json` | Prints the whole report as JSON instead of text, for a script to read |
+
+**It never prints a value or a secret.** It compares each stored value with the registered default by hash, so a changed setting shows only its name, and a secret shows only whether one is set. It changes nothing and removes nothing. It exists so a later release can remove settings on evidence, not guesses: run it on a site and you know which settings anyone has ever touched.
+
 ## Per Course Settings
 
 Per course settings override global defaults. Access via **Course > Settings > AI Course Assistant** (requires `local/ai_course_assistant:manage` capability).
 
 Available overrides: enabled, provider, API key, model, base URL, system prompt, temperature.
+
+Since v7.10.0, **base URL, system prompt, temperature and the monthly spend cap** sit under a closed **More options** section on the course's AI settings page, because almost no course changes them. The section opens by itself when one of the four already has a value. Provider, API key and model stay at the top, and the form saves the same fields as before.
 
 Plus 14 per-course feature toggles, all default off:
 

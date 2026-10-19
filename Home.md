@@ -15,7 +15,7 @@ Everything lives under one hub: **Site administration > Plugins > Local plugins 
 The hub lists every settings page and tool (Analytics, RAG Index, Prompt Debug Log, Emergency Controls, the Starter/Survey/Rubric editors, and more). Other quick ways in:
 
 - **Site administration search**: type "AI Course" in the search box at the top of Site administration; every page is findable by name.
-- **Provider, model and API key**: `/admin/settings.php?section=local_ai_course_assistant_ai` (the settings are split across 11 pages since v7.6.4; the general page is `section=local_ai_course_assistant_general`)
+- **Provider, model and API key**: `/admin/settings.php?section=local_ai_course_assistant_models` (since v7.10.0 the settings are on five task pages plus an Advanced group; the first page is `section=local_ai_course_assistant_essentials`, and old section URLs redirect)
 - **Per-course settings** (staff with the manage capability): `/local/ai_course_assistant/course_settings.php?courseid=<id>`
 - **Course analytics** (staff with the view-analytics capability): `/local/ai_course_assistant/instructor_dashboard.php?courseid=<id>`
 

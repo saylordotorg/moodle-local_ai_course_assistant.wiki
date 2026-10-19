@@ -118,7 +118,7 @@ learners who are not in it.
 
 1. **Site Admin → Plugins → Local plugins → AI Course Assistant → Content & RAG.**
 2. **Enable RAG (rag_enabled):** check the box.
-3. **Embedding provider, model, API key:** these default to OpenAI + `text-embedding-3-small` + the API key configured in the AI Provider & Models page. Override only if you want a different embedding provider.
+3. **Embedding provider, model, API key:** these default to OpenAI + `text-embedding-3-small` + the key in Providers and keys on the Models and keys page. Override only if you want a different embedding provider.
 4. **Dimensions:** leave at 1536 (matches `text-embedding-3-small`). Change only if you switch to a model with a different embedding dimension and re-index everything.
 5. **Top K Chunks (rag_topk):** default 5. Lower to 3 if you want shorter prompts and lower cost; raise to 8 if courses have many narrowly-scoped chunks and the top-5 keeps missing the right one.
 6. **Chunk Size (rag_chunksize):** default 400 words (about 530 tokens), with a 50-word overlap; chunking is paragraph-aware. Lower (200 to 300) for tightly-scoped quizzy content; raise (500 to 800) for narrative content where you want each chunk to carry more context.

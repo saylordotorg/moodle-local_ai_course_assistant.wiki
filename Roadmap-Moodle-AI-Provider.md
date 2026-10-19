@@ -58,7 +58,7 @@ Add `\core_ai` as a 12th provider option inside SOLA's existing provider abstrac
 
 ### Behaviour
 
-- A new admin option **"Moodle AI Provider"** appears in the provider dropdown on the AI Provider & Models settings page.
+- A new admin option **"Moodle AI Provider"** appears in the provider dropdown on the Models and keys settings page.
 - When selected, SOLA routes its action based calls (quiz generation, non streamed chat fallback, insights generation) through `\core_ai`.
 - When the student opens the chat drawer, SOLA detects that streaming is not available through `\core_ai` and falls back gracefully: either a non streamed response, or a prompt to administrators asking them to select a direct provider for this course.
 - Courses that need streaming, tool use, caching, or voice can stay on the direct providers by setting a per course override.
