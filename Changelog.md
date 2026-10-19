@@ -1,5 +1,15 @@
 # Changelog
 
+## v7.12.1 (2026-10-19): a spend cap fails over to the backup's own model, and Soapbox cleanup leaves what PresenterAI's importer holds
+
+A patch for one bug and one guard. It adds no setting, table, column, capability or scheduled task.
+
+- **A spend cap now fails over with the backup's own model.** When a cap tripped and a backup was configured, chat moved to the backup's provider and key but kept the main model name and base URL, so an OpenAI backup behind a Gemini main was asked for `gemini-2.5-flash` and answered HTTP 404. The per-call backup path got this fix in 7.2.8; the cap path never did. Now the backup row's own model and base URL go out. A row with no model of its own uses its provider's default; a backup on the same provider as the main, with no model of its own, keeps the model the call was already using.
+- **Soapbox cleanup skips recordings PresenterAI has taken over.** The nightly task asks PresenterAI's migration map (`presenterai_migration_map`, read only, only if the table exists) which recordings it holds, and leaves them alone: the row, the video, the slide deck and the frame sheet stay, and a held recording still counts toward its learner's newest-attempts window. The body-language note a vision model wrote is still removed when a held recording would have been retired. One `soapbox_cleanup_interlock` audit row per run records how many it skipped. If the lookup fails, a `soapbox_cleanup_interlock_failed` row (error class only) is written and the task fails, so nothing is deleted on a guess. On a site without PresenterAI nothing changes.
+- **Deleting a Soapbox assignment is refused while PresenterAI holds any of its recordings.** Course deletion and privacy erasure still delete everything. If the check itself fails, the delete is refused too, with a different message.
+- **The shared site id doesn't depend on the site address.** `sha1(get_site_identifier())`, so a host rename can't switch the guard off.
+- **Known limits.** A site-level base URL still reaches a backup row that has none of its own, on both failover paths. A tripped cap now spends on the backup vendor, uncapped, until the period ends. `spend_cap_site` is not a site total (see Admin Settings). A bucket lifecycle rule on the Soapbox prefix still deletes held objects whatever the interlock says.
+
 ## v7.12.0 (2026-10-19): cleaning up after the new settings menu
 
 7.10.0 regrouped the settings menu and left a few things behind: one setting that was marked for removal a while ago, the daily task behind it, and strings and code that nothing uses now. This release removes them. It adds no setting, no feature and no string. If you never switched the old auto-tune setting on, you won't see a difference.

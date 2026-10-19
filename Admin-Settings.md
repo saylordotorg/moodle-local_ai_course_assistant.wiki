@@ -402,7 +402,7 @@ applies, and it replaces the others entirely:
 | 1 | Per-course cap | One course | Course settings → *Monthly spend cap for this course* |
 | 2 | Per-capability cap | Site-wide, one capability (chat / voice / rag / analytics) | `spend_cap_chat`, `spend_cap_voice`, `spend_cap_rag`, `spend_cap_analytics` |
 | 3 | Per-course default | Site-wide, applied to every course with no cap of its own | `spend_cap_per_course_default` |
-| 4 | Site cap | The whole installation | `spend_cap_site` |
+| 4 | Site cap | Used when none of the above is set: one course's chat spend, site-wide voice spend, or site-wide retrieval spend (it is not a site total, see below) | `spend_cap_site` |
 
 The rule exists so the setting is predictable: the number you type on a course is
 the number that applies to that course. You do not have to reason about whether a
@@ -410,6 +410,10 @@ site-wide figure is silently overriding it.
 
 An unset cap reads as 0, and 0 means unlimited — so an unset cap is skipped rather
 than treated as "cap everything at zero".
+
+**What a cap is compared with (checked against the code on 2026-10-19, true on every version from 7.3.1).** Nothing adds up the whole site. A cap that applies to chat in a course is compared with that one course's chat spend. The site cap, when it is the one that applies, is compared with one course's chat spend for a course, with site-wide voice spend for voice, and with site-wide embedding and rerank spend for retrieval. So `spend_cap_site` does not stop a site whose spend is spread over many courses, and the help text "Total USD cap across all courses and capabilities" is not what the code does. Two more facts: setting `spend_cap_chat` replaces the per-course default for chat in every course, and `spend_cap_analytics` is shown on the dashboard but never enforced.
+
+**What happens when a cap trips (v7.12.1).** With a backup provider on the `spend_failover_chain` list, chat moves to the first `chat:` line and uses that backup row's own model and base URL (a row with no model of its own uses its provider's default model; before 7.12.1 the main model name went with the call, so a backup from another vendor was asked for a model it doesn't have). The backup is not capped, so everything that builds its provider the standard way in that course (chat, quizzes, essay scoring, the mastery classifier, premium escalation, Soapbox slide and gesture vision) answers and spends on the backup vendor until the period ends. With no backup, learners get "SOLA spend cap reached for this period; no failover provider configured." A tripped retrieval cap drops course passages from every answer without telling the learner. Alerts go out at 80%, 95% and 100% once per level per period, to `spend_notify_emails` or, when that is empty, to every site administrator.
 
 Two things this corrects, both shipped in v7.3.1:
 
