@@ -23,7 +23,7 @@ The ten settings pages are:
 | **Advanced > Reranking and documents** (`_adv_documents`) | Two-stage retrieval (re-ranking), embedding model migration, content source extractors (PDF, DOCX, PPTX, H5P, SCORM, transcripts), content size limits |
 | **Advanced > Prompt, voice and display** (`_adv_prompt`) | Model call details (API Base URL, temperature), prompt budget and debugging, section proportions, history and learner profile, Voice Mode, voice providers, self-hosted speech-to-text, widget appearance and position |
 | **Advanced > Integrations and governance** (`_adv_integrations`) | Support and Zendesk, analytics export, CDN delivery, remote config URL (empty by default since v7.6.0), vendor and cost data, price drift, signed policy bundle, model benchmarks and recommendations, optimizer weights |
-| **Advanced > Soapbox, avatars and legacy** (`_adv_legacy`) | Deprecated Soapbox, talking-avatar vendors, and the deprecated `prompt_budget_auto_tune` |
+| **Advanced > Soapbox, avatars and legacy** (`_adv_legacy`) | Deprecated Soapbox and talking-avatar vendors |
 
 Plus 13 tool pages in the same category: Courses, Conversation Starter Settings, Survey Editor, Usability Testing Editor, Rubric Editor, Model registry, RAG Index Status & Reindex, Prompt metrics, Prompt debug log viewer, Prompt Playground, Integrity Checks, Testing Environment, and Learner data export and purge.
 
@@ -36,7 +36,7 @@ Old settings URLs still work. Ten hidden pages are registered under the old page
 | Old page | Old URL redirects to | Where its settings are now |
 |----------|----------------------|----------------------------|
 | **Settings** (`_general`) | Essentials | Essentials: enable switch, default course mode, auto-open, hidden categories. Safety and privacy: quiz lock. Advanced > Integrations and governance: remote config URL |
-| **AI provider and models** (`_ai`) | Models and keys | Models and keys: Providers and keys table, default provider, model, max tokens, reasoning effort, system prompt. Advanced > Prompt, voice and display: API Base URL, temperature, prompt budget, section proportions, history limit, backend context window, SSRF trusted endpoints, xAI proxy. Advanced > Soapbox, avatars and legacy: `prompt_budget_auto_tune` |
+| **AI provider and models** (`_ai`) | Models and keys | Models and keys: Providers and keys table, default provider, model, max tokens, reasoning effort, system prompt. Advanced > Prompt, voice and display: API Base URL, temperature, prompt budget, section proportions, history limit, backend context window, SSRF trusted endpoints, xAI proxy. The deprecated `prompt_budget_auto_tune` setting was retired in v7.12.0 and no longer exists |
 | **Content and retrieval** (`_content`) | Advanced > Retrieval | All of it: RAG toggle, embeddings, search tuning, external resources |
 | **Reranking** (`_rerank`) | Advanced > Reranking and documents | All of it: re-ranking and embedding model migration |
 | **Document extraction** (`_extraction`) | Advanced > Reranking and documents | Reranking and documents: extractors and content size limits. Cost and reliability: the spend caps. Advanced > Integrations and governance: optimizer weights |
@@ -189,6 +189,8 @@ The assembler organises sections by category (identity, course context, learner 
 | **Backend context window (tokens)** (`backend_context_tokens`) (v5.10.0) | 0 | The `max_model_len` of a self-hosted backend, in tokens. 0 means hosted/unlimited (no clamping). When set above 0, SOLA shrinks the character budget above so the prompt plus reserved output and history fit the window, even in token-dense languages. See [Deployment Sizing](Deployment-Sizing) for how this maps to concurrent users, plus the deployment-presets and backend self-test pages. |
 | **Backend retry attempts** (`backend_retry_attempts`) (v5.10.0) | 2 | Times to retry a transient backend error (HTTP 429 or 503) before showing the learner an error. Retries happen only before any response text has streamed, so output is never duplicated. Aimed at small self-hosted backends that reject under load. 0 disables. **Range 0 to 10** (v7.6.8): the form refuses anything outside it. |
 | **Backend retry maximum wait (seconds)** (`backend_retry_max_wait`) (v5.10.0) | 5 | Upper bound on how long to honor a `Retry-After` header before retrying; otherwise a short exponential backoff is used. **Range 0 to 30** (v7.6.8). Separately, the total time one request may spend waiting between retries is capped at 30 seconds, so no combination of these two can hold a PHP worker for long. A value already stored outside the range, or set outside the form, is brought into range when read. |
+
+The daily auto-tune of the prompt budget (`prompt_budget_auto_tune` and its 03:20 task) was retired in v7.12.0. The upgrade leaves **System prompt character budget** and the budget mode as they were. To tune the budget by hand, open **Prompt metrics + budget recommendation** and press **Apply recommendation**. The button shows when there are at least 30 samples and the recommendation differs from the current budget.
 
 ### Section proportions (v5.6.0)
 
