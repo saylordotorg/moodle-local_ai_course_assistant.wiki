@@ -58,19 +58,30 @@ Five things about it are deliberate:
 - **A per-course value replaces the site list, it does not add to it.** Additive
   would make "this course must NOT see the orientation material" inexpressible,
   and opting one course out is the likelier need. Enter the full set.
-- **Hidden courses are dropped, and that is a weaker guarantee than it sounds.**
-  `visible = 1` means "listed in the catalogue", not "this learner may read it" --
-  a visible course's content is normally behind enrolment, and retrieval takes a
-  course id without checking enrolment, `can_access_course()` or
-  `moodle/course:view`. Activities are also indexed as the administrator who ran
-  the reindex saw them, so a hidden page inside a listed course has already been
-  chunked and can be quoted back even though no link to it is shown. Two
-  consequences: **only list courses whose whole content suits the audience**, and
-  the per-course field is gated on `moodle/site:config` so a course-level actor
-  cannot point retrieval at a course they have not curated. (The course-level
-  filter is still live rather than theoretical: Learn's obvious orientation
-  candidate, "MBA Student Resource Center" id 506, is hidden today, so naming it
-  would do nothing.)
+- **Hidden courses are dropped, and a course you list is shared on purpose.**
+  `visible = 1` means "listed in the catalogue", not "this learner may read it",
+  and a supplemental course needs no enrolment: naming it shares its visible
+  content with the learners of the course it supplements. So **only list courses
+  whose visible content suits the audience**, and the per-course field is gated on
+  `moodle/site:config` so a course-level actor cannot point retrieval at a course
+  they have not curated. (The course-level filter is still live rather than
+  theoretical: Learn's obvious orientation candidate, "MBA Student Resource
+  Center" id 506, is hidden today, so naming it would do nothing.)
+- **Retrieval is filtered for the learner who asks (7.12.2).** Activities are
+  indexed as the administrator who ran the reindex saw them, so the index holds
+  hidden and restricted pages too. Before 7.12.2 a hidden page inside a listed
+  course could be quoted back. Now each retrieved passage is checked against what
+  THAT learner can see (`cm_info::uservisible`: hidden activities, hidden
+  sections, dates, groups, grades and restrictions, with teachers keeping their
+  drafts), passages of activities that no longer exist are dropped, and a learner
+  who can't access the course they are chatting in gets only the site FAQ. The
+  check runs before the reranker, so hidden text is never sent to the rerank
+  vendor, on twice as many candidates as a turn needs, so a few hidden best
+  matches don't leave it short (a course whose best matches are nearly all
+  hidden can still give fewer than five passages). Hidden and restricted
+  sections' titles and summaries are also left out of the course-level passage,
+  and upgrade 2026101903 deleted the old course-level passages and queued one
+  rebuild task per affected course.
 - **SITEID is dropped.** The FAQ clause already reaches those chunks; listing it
   would score them twice.
 - **Capped at five.** Every listed course is loaded and scored on every

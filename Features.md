@@ -170,7 +170,7 @@
 - **Audio upload validation**: 25 MB maximum, finfo MIME sniff against an allowlist of audio formats. 413 or 415 on violation.
 - **X-Forwarded-For tightening**: Rate limiter only honors XFF when `$CFG->reverseproxy` is true.
 - **RAG chunk sanitization at ingest**: Prompt injection markers (`## system`, `[system]`, "ignore previous instructions", etc.) are replaced with `[redacted]` before the chunk is stored. Indexing stats report the neutralized count per run.
-- **xAI Realtime Cloudflare Worker proxy**: `services/xai_rt_proxy/` (`worker.js` plus `wrangler.toml`). Moodle mints a short lived HS256 JWT per learner, course, voice, and nonce; the Worker validates it and opens the upstream WebSocket to api.x.ai with the master key from its own secret store. The master xAI key never reaches the browser. No EC2, no systemd unit, deploys with `wrangler deploy` from the operator laptop.
+- **xAI Realtime Cloudflare Worker proxy**: `services/xai_rt_proxy/` (`worker.js` plus `wrangler.toml`). Moodle mints a short lived HS256 JWT per voice and nonce (no learner or course id since 7.12.2); the Worker validates it and opens the upstream WebSocket to api.x.ai with the master key from its own secret store. The master xAI key never reaches the browser. No EC2, no systemd unit, deploys with `wrangler deploy` from the operator laptop.
 
 ## TTS and voice UX (v3.9.10)
 

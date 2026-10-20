@@ -31,7 +31,7 @@ Admin display names carry no institution specific prefix so the plugin reads cle
 
 ## Where did my setting go?
 
-Old settings URLs still work. Ten hidden pages are registered under the old page names and send you to the page named for the same topic, so `admin/settings.php?section=local_ai_course_assistant_ai` lands on Models and keys. The old `_safety` id is still a real page (now Safety and privacy), so it needs no redirect. A redirect lands on one page, but the settings of an old page can now be on several, because the old pages were cut at arbitrary points. If something isn't where you expect, use the search box or this table.
+Old settings URLs still work. Ten hidden pages are registered under the old page names and, when opened, show a short "this page moved" notice and take you to the page named for the same topic, so `admin/settings.php?section=local_ai_course_assistant_ai` lands on Models and keys (before 7.12.2 the move was a server redirect, which Moodle 5.x turned into a coding error on some pages). The old `_safety` id is still a real page (now Safety and privacy), so it needs no redirect. A redirect lands on one page, but the settings of an old page can now be on several, because the old pages were cut at arbitrary points. If something isn't where you expect, use the search box or this table.
 
 | Old page | Old URL redirects to | Where its settings are now |
 |----------|----------------------|----------------------------|
@@ -400,7 +400,7 @@ applies, and it replaces the others entirely:
 | Order | Cap | Scope | Set in |
 |------:|-----|-------|--------|
 | 1 | Per-course cap | One course | Course settings → *Monthly spend cap for this course* |
-| 2 | Per-capability cap | Site-wide, one capability (chat / voice / rag / analytics) | `spend_cap_chat`, `spend_cap_voice`, `spend_cap_rag`, `spend_cap_analytics` |
+| 2 | Per-capability cap | Site-wide, one capability (chat / voice / rag; `spend_cap_analytics` is stored but never enforced) | `spend_cap_chat`, `spend_cap_voice`, `spend_cap_rag`, `spend_cap_analytics` |
 | 3 | Per-course default | Site-wide, applied to every course with no cap of its own | `spend_cap_per_course_default` |
 | 4 | Site cap | Used when none of the above is set: one course's chat spend, site-wide voice spend, or site-wide retrieval spend (it is not a site total, see below) | `spend_cap_site` |
 

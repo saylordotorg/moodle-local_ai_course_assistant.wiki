@@ -135,7 +135,7 @@ Three paths — learner self-service, admin one-click, and Moodle Privacy API.
 ### Moodle Privacy API
 
 - Site admin → Users → Privacy and policies → Data requests.
-- Plugin implements `\core_privacy\local\metadata\provider`, `\core_privacy\local\request\plugin\provider`, and `\core_privacy\local\request\core_userlist_provider` via `classes/privacy/provider.php`.
+- Plugin implements `\core_privacy\local\metadata\provider`, `\core_privacy\local\request\plugin\provider`, `\core_privacy\local\request\core_userlist_provider` and (since 7.12.2) `\core_privacy\local\request\user_preference_provider` via `classes/privacy/provider.php`. Every external destination that can receive learner data is declared in the metadata, including Soapbox storage, WhatsApp delivery, the widget CDN, browser speech recognition and the usability-testing form; a test scans the code so a new outbound call fails the build until it is declared.
 
 ### Cascade on user deletion
 
@@ -269,7 +269,7 @@ curl https://<worker>.workers.dev/health
 # {"ok":true,"upstream":"wss://api.x.ai/v1/realtime"}
 ```
 
-The master xAI API key never leaves the Worker. Moodle issues a short-lived HS256 JWT per session (scoped `sub`, `courseid`, `voice`, `exp`, `nonce`), and the Worker validates and relays the WebSocket frames to `api.x.ai`.
+The master xAI API key never leaves the Worker. Moodle issues a short-lived HS256 JWT per session (claims `provider`, `voice`, `iat`, `nbf`, `exp`, `nonce`; since 7.12.2 it no longer carries the learner's user id or the course id), and the Worker validates and relays the WebSocket frames to `api.x.ai`.
 
 ---
 
