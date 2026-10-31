@@ -1,5 +1,42 @@
 # Changelog
 
+## v7.12.4 (2026-10-30): the prompt-truncation warning appears only when cuts are frequent, and stops telling you to raise a number that would make things worse
+
+This patch changes one admin-page notice. It adds no setting, table, column, capability or upgrade step.
+
+**The warning needs a pattern.** The system prompt settings page warned for 7 days after a single turn lost retrieved course content. On Learn that was 1 turn in 5,129. It now appears only when course content was cut on more than 2% of the last 7 days' turns, with at least 20 turns recorded. Learn (0.02%) and Degrees (0.9%) would not have shown it.
+
+**The advice matches the mode.** With "Derive from the model" selected, the number left at its 36,000 default and a known model window, the window decides the budget (up to 120,000 characters). Typing any other number makes it a fixed limit and replaces the window, so the old "raise the budget" advice could shrink the budget for large turns. The notice now says not to type a number in that case and suggests retrieving less per question, or setting the mode to Fixed and choosing a larger number on purpose. With a typed number, Fixed mode, or no known window, the original "raise it" text is kept, because there raising the number is the right fix.
+
+**Known limits.** The 2% and 20-turn thresholds are fixed, not settings. The new string is English only for now. The warning still depends on the Prompt metrics log, so a site that turns `prompt_metrics_enabled` off never sees it.
+
+### Testing
+
+- New `prompt_truncation_warning_test` (11 tests). `settings_layout_test`, `settings_usage_test`, `lang_completeness_test`, the i18n drift and placeholder tests, `settings_page_structure_test` and `prompt_budget_ceiling_test` pass on MySQL. Two existing tests now seed turns with frequent cuts, because the notice is no longer built from the timestamp alone.
+- Jailbreak suite and the manual smoke checklist not run: no chat, prompt or learner-facing path changed.
+
+Plugin version `2026103002`, release `7.12.4`. Change: #349.
+
+## v7.12.3 (2026-10-30): the anomaly digest stops alerting on small numbers and stops repeating itself
+
+This patch changes only the daily anomaly digest. It adds no setting, table, column or capability, and no upgrade step.
+
+**Negative ratings need a real jump.** The digest used to alert when negative ratings rose by the threshold percentage week over week, so 4 against 1 was "up 300%" on three extra thumbs-down. It now also needs at least 10 negative ratings in the week and at least 5 more than the week before. Token spend and integrity flags are unchanged.
+
+**An alert is not repeated.** The 7-day windows slide a day at a time, so one small bump stayed over the line and the same digest arrived most days. An alert sent in the last 3 days is now skipped unless its value has risen since. The last-sent time and value are kept per alert in the plugin config (`anomaly_digest_last_negative_ratings`, `_token_spend`, `_integrity_flags`).
+
+**The digest says where to look.** The negative-ratings alert lists the courses with the most thumbs-down in the week. The email also carries up to three of the learners' written reasons (120 characters each); the Slack and Teams posts get course names only, because those webhooks leave the site.
+
+**Known limits.** The floors are fixed at 10 ratings and a rise of 5, and the cooldown at 3 days; none is a setting. The existing threshold and dollar-floor settings work as before, and the dollar floor is still off by default.
+
+### Testing
+
+- New `anomaly_digest_noise_test` (8 tests); the digest floor and webhook tests, `cron_tasks_test`, `settings_usage_test`, `secrets_test` and `benchmark_spend_exclusion_test` pass on MySQL. Two existing tests that seeded 6 ratings against 5 now seed 15 against 5.
+- CI on the change (#347): all PHPUnit jobs pass; the `pgsql` 8.2 job fails on the plugin-wide code-style check, which was already failing on `main`.
+- Jailbreak suite and the manual smoke checklist not run: no chat, prompt or learner-facing path changed.
+
+Plugin version `2026103001`, release `7.12.3`. Change: #347.
+
 ## v7.12.2 (2026-10-19): the Moodle plugin reviewer's four findings, and admin text that matches the code
 
 The Moodle plugin reviewer replied on CONTRIB-10574 on 19 October with four findings (issues #339 to #342). This release fixes all four, and fixes more than the review named where our own audit found the same problem. It adds no setting, table or capability. It has two upgrade steps.
