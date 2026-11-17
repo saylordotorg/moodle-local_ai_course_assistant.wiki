@@ -1,5 +1,32 @@
 # Changelog
 
+## v8.0.0 (2026-11-17): A rebranded site never says "SOLA"
+
+**Why this release exists.** An institution that renamed the assistant in **Essentials > Branding** still saw "SOLA" in places, most visibly in the tooltip on the floating chat button. Reported on a Moodle 5.3 site. The server rendered the right name, then the widget's own translation step overwrote it with a bundled string that hardcoded "SOLA" in all 46 languages. This release routes every learner-facing, model-facing and admin-facing use of the name through the four branding settings. A site that never changed them looks the same as before. There's no new setting, no schema change and no upgrade step.
+
+**The tooltip and the widget.**
+
+- The open-button label ("Open SOLA") in the bundled translations now carries a brand placeholder in every language, in that language's own word order ("Open {$a}", "{$a}を開く").
+- The widget's translation step now fills EVERY `{$a}` with the configured short name and every `[[tutorshort]]`, `[[tutorname]]`, `[[uniname]]` and `[[unishort]]` token from the brand map on the widget root. The help panel uses the same helper, so the two can't drift apart again. Before, it filled only the first `{$a}` and ignored brand tokens.
+- Text the widget builds in JavaScript now uses the configured short name: the settings tour, the explanation-style help, the Voice section heading, the rating panel and its thank-you, the usability-test hints and buttons, the talking-avatar frame title, the quiz intro card and the "paused during quizzes" fallback. The saved-responses empty message falls back to the same wording as its language string.
+
+**What the model hears.** Text the model is told can come back to the learner, so it now uses the configured name too: the voice-mode pronunciation coaching ("You are ... in a real-time voice conversation", both in the browser and on the server), the quiz coach-mode block, and the reply-language section, which used to make the model ask learners whether to "switch SOLA" to another language. The scrub that removes a leaked system-prompt identity line from replies no longer depends on the name, so it still catches "You are Atlas (Online Learning Assistant)".
+
+**Emails and admin pages.** These now use the configured names: the learner milestone email's footer reason, the inactivity reminder, the default end-of-course survey title and the default usability test (title and tasks), the cost anomaly, spend guard, unanswered-question, price drift, anomaly digest, integrity report and Learning Radar emails, the health check and backend self-test messages, the analytics assistant prompt and its transcript labels, the insights prompt, the student profile summary, the mobile app view and the version banner on the settings pages.
+
+**Deliberately left alone.** Protocol tags such as `[SOLA_NEXT]`, identifiers and config names, developer debugging and log lines, the `SOLATEST` demo course, user-agent strings, the internal benchmark prompts, the admin-only Learning Radar Redash setup guide (where "SOLA" names the Redash data source you create), and `'SOLA'` used only as a fallback when the widget root carries no name. An existing default survey or usability test keeps the title it was created with; only a newly created default uses the configured name.
+
+**Upgrade notes.** No upgrade step. Purge caches after upgrading so browsers load the new JavaScript. The Turkish label keeps its suffix as `{$a}'yı aç`, which reads naturally for most names; a name that needs a different suffix may want a local language override.
+
+### Testing
+
+- New `tests/branding_hardcoded_test.php` (6 tests) sets the short name to Atlas and checks the rendered floating button (`title` and `aria-label` read "Open Atlas", `data-shortname` carries it), the default survey title and usability tasks, the cost anomaly email's subject and body, the reply-language prompt, the prompt-leak scrub against "You are Atlas (Online Learning Assistant)", and a stored usability task set that still carries `[[tutorshort]]` (it reaches learners resolved). Four of its guards were proven with `scripts/prove_test.py` by putting the old literal back (email subject, reply-language prompt, scrub pattern, survey title): each was caught.
+- New `tests/js/branding-literal-check.js`: no language's `open` label contains "SOLA" and each carries `{$a}`; the real `resolveBrandText()` from `chat.js` replaces every `{$a}` and every brand token and keeps word order; `applyI18n` and the help panel both use it; a scan of `amd/src` fails on a new learner-facing "SOLA" string literal (allowlist: fallbacks, protocol tags, console logs, comments, the admin-only Redash guide); and the `amd/build` bundles carry the fix. Run against the 7.12.5 sources it fails 12 of its checks.
+- Full plugin PHPUnit suite on MySQL (Moodle 4.5, PHP 8.3): 3242 tests, 105220 assertions, 0 failures, 8 skipped. It ran on the code before the version bump, which is the only change after it. All seven `tests/js` checks pass. ESLint reports no new errors in the five changed JavaScript files.
+- CI on the merge: all 11 PHPUnit jobs (Moodle 4.5 to 5.3, MariaDB and Postgres, PHP 8.1 to 8.3), js-guards and the review gate pass. Validator suite 36/36.
+
+Plugin version `2026111700`, release `8.0.0`. Change: #356.
+
 ## v7.12.4 (2026-10-30): the prompt-truncation warning appears only when cuts are frequent, and stops telling you to raise a number that would make things worse
 
 This patch changes one admin-page notice. It adds no setting, table, column, capability or upgrade step.
