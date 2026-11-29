@@ -232,6 +232,131 @@ Earlier builds. The full run at build 2026112306 was the translations; the per-b
 
 Plugin version `2026112310`, release `8.4.0`.
 
+## v8.3.2 (2026-11-23): Gemini Live starts again (the token request had the wrong shape)
+
+Why this release exists. On dev, Gemini Live always fell back to the regular voice mode ("Live voice isn't available right now, so this conversation uses the regular voice mode."), so the learner could talk but the answer came from the regular mode, not Live.
+
+Cause. To keep the site's Gemini key out of the browser, SOLA mints a short-lived, single-use Live token on the server. The request body nested the session settings one level too deep (bidiGenerateContentSetup.setup). Google refuses that with HTTP 400 (Unknown name "setup" at 'auth_token.bidi_generate_content_setup'), so every Live start failed and the browser fell back. The body shape had been written from documentation and never checked against a live call.
+
+Fix. The settings now sit directly under bidiGenerateContentSetup, with the same locked fields as before. Checked against Google on 2026-11-23: the old shape returns HTTP 400, the new shape returns HTTP 200 and a token.
+
+Upgrade notes. No setting changes, no schema change. Purge caches after upgrading. Sites that never turned Gemini Live on are unaffected.
+
+Tested: the Gemini Live token tests assert the corrected shape, the full CI matrix (Moodle 4.5 to 5.3, PHP 8.1 to 8.3, MariaDB and Postgres) passes, and Google returned HTTP 200 for the corrected request on 2026-11-23. A real two-way Live conversation with real audio is checked by hand.
+
+Plugin version 2026112300, release 8.3.2.
+
+## v8.3.1 (2026-11-23): voice stops listening when nobody speaks, and no raw markers in the voice transcript
+
+**Why this release exists.** Two things found while testing 8.3.0 on dev.
+
+1. **An open microphone costs money.** Live voice is billed for as long as a session is open, and the old Gemini Live silence limit was 90 seconds. Every voice mode now stops listening after a short silence and the learner taps **Resume** to carry on.
+2. **The regular voice mode showed raw markers.** The assistant's replies in voice mode carried the citation marker `[[c:1]]` and the source tag `[SOURCE:activity:522]` inline, and the same text was sent to text to speech, so a marker could also be read aloud. The chat panel turns those markers into its source pill; the voice mode never did.
+
+**Stop listening after silence.**
+
+| Voice mode | Stops after | Setting |
+|---|---|---|
+| Gemini Live (two-way, with the avatar) | 5 seconds (was 90) | Stop listening in Gemini Live after silence (`gemini_live_idle_seconds`), 3 to 600 |
+| OpenAI and xAI realtime, and the regular voice mode that listens, thinks and speaks | 10 seconds (new) | Stop listening in other voice modes after silence (`voice_idle_seconds`), 5 to 600 |
+
+- **What counts as silence.** Time in which the learner has not spoken. The count does not run while the model is answering or about to answer (a long answer can't use it up) and starts again when the model stops talking. A learner's speech, or a typed chip, restarts it. A model that never answers can hold a Live session open for at most 20 seconds before the count starts.
+- **What happens when it trips.** The microphone closes, the live session ends (so nothing more is billed), the session's length and tokens are reported as usual, and the overlay shows "Stopped listening to save credits. Tap Resume when you are ready." with a **Resume** button (and End conversation). Resume opens the microphone again. For the live modes that is a new session: it asks the server for a new token, so it counts toward the per-session cap and the learner's daily Gemini Live allowance, and it does not repeat the opening prompt. The regular voice mode keeps its connection, so its Resume only reopens the microphone.
+- **Where the words live.** Language strings `voice:idle_stopped`, `voice:resume` and `voice:resume_aria` (the button's accessible name), carried to the widget in data attributes. English first; other languages fall back to English until translated.
+- **A real bug fixed on the way.** The Live silence clock used to run from the last audio chunk's arrival, not from the end of playback, so a limit as short as 5 seconds would have ended the session the moment a long answer finished. The count now starts when the model stops.
+- **What the server holds regardless of the browser.** The silence limit is enforced in the learner's browser, because a live session talks to the provider directly. What the server enforces however the browser behaves: the session cap (the token expires), the daily allowance, and the spend caps. A browser that ignores the silence limit can keep one session open until its cap, no longer.
+
+**Upgrade notes: existing sites.**
+
+- **Gemini Live silence limit.** A site whose limit is exactly **90** (the old default) moves to **5** on upgrade. Moodle writes a setting's default to the database the first time the settings page is saved, so 90 almost always means "never changed". Any other value (30, 120, 15, anything an admin typed) is kept as it is. A site that wants 90 sets it again. The upgrade prints a line when it changes the value. The lower bound moved from 15 to 3 seconds.
+- **The new other-modes limit** is 10 seconds on every site, because it did not exist before. It applies to OpenAI and xAI realtime and to the regular voice mode, which used to keep listening indefinitely.
+- No schema change. Purge caches after upgrading so browsers load the new JavaScript.
+
+**No more raw markers.** The voice transcript now drops `[[c:N]]` citation markers and `[SOURCE:...]` tags (any of the forms the model writes: `[SOURCE:activity:522]`, `[[SOURCE:...]]`, free-form labels such as `[SOURCE:Unit 1: Computer Programming]`), wherever the reply happens to be split into chunks. A marker that has only partly arrived is held back, so a bare `[` never flashes. The text sent to text to speech is cleaned the same way, and a full stop or colon inside a half-arrived marker can no longer end a spoken sentence. The Gemini Live and OpenAI realtime transcripts get the same filter. The voice overlay has no source pill, so the sources are not shown there; the chat panel is unchanged.
+
+**Not verified.** Everything below needs a person with a microphone on dev.sylr.org, because the checks here have no real audio:
+
+- the 5 second and 10 second limits against a real microphone and real provider audio;
+- that the Resume button restarts listening on a phone (iOS needs the new audio context to be made inside the tap; it is);
+- that a learner who is thinking for longer than 5 seconds finds the limit acceptable (a longer value is one setting away).
+
+### Testing
+
+- New `tests/voice_idle_test.php` (7 tests): the defaults, the bounds, junk input, the upgrade moving exactly 90 and nothing else, the upgrade being safe to repeat and safe when the setting was never saved, and the wiring.
+- New `tests/js/voice-idle-check.js` (against `amd/src` AND the built `amd/build`): a fake clock drives whole sessions of `gemini_live.js`, `realtime.js` and `voice.js`. It checks the 5 and 10 second defaults and a configured limit, one stop and one usage report, speech and a pending answer holding the count off, the count starting when playback ends (planted defect: removing that hold-off makes it fail), Resume starting a new session, and that no marker survives at any split point of a reply in any of the three modes (planted defect: removing the marker filter makes it fail). It also checks the wiring in `chat.js`, `ui.js` and the template, source and build.
+- Existing tests updated for the new defaults: `voice_gemini_live_test`, `gemini_live_token_endpoint_test`.
+
+Plugin version `2026112200`, release `8.3.1`.
+- Full PHPUnit suite on the branch (MySQL, Moodle 4.5, PHP 8.3): passes apart from one README-version check, fixed before the merge. CI on the merge (#361): all 14 jobs pass. One Postgres job failed once on an old key-fingerprint test that this release does not touch, and passed on rerun.
+- Not covered by tests: real microphone and provider audio. Try the silence limits and Resume on a real device.
+
+Plugin version `2026112200`, release `8.3.1`. Change: #361.
+
+## v8.3.0 (2026-11-22): voice models that keep up with Google and OpenAI shutdowns
+
+**This release rolls up 8.1.0, 8.1.1, 8.2.0 and 8.3.0**, built because Google retires its TTS preview models on 2026-12-18 and OpenAI retires tts-1, gpt-realtime-mini and whisper-1 between 2027-01-06 and 2027-02-26.
+
+- **8.1.0:** a voice model catalog, a Gemini TTS provider (gemini-3.8-flash-tts and flash-lite-tts), and a scheduled watcher that flags models close to retirement.
+- **8.1.1:** official voice rates in the cost tracker, a fix for an audio-name prefix collision, and Gemini TTS pricing that changes on 2027-01-01. Voice spend will read about 4x higher after upgrading, because it was underpriced.
+- **8.2.0:** Gemini Live two-way voice (10 minute session, 90 second idle, 30 minutes per learner per day), OpenAI realtime models through the catalog (default gpt-realtime-2.1-mini), and a free in-browser avatar driven by audio level.
+- **Moodle 5.3 core AI:** policy acceptance, availability check and model attribution in the core_ai provider.
+- **8.3.0:** the notes below.
+
+
+**Why this release exists.** OpenAI's deprecation notices (as fetched by the site owner on 21 November 2026) shut down the models SOLA's voice defaults use:
+
+| Model | Used by SOLA for | Shuts down | Named replacement | What SOLA does |
+|---|---|---|---|---|
+| `tts-1`, `tts-1-hd`, `gpt-4o-mini-tts` | Read aloud (text to speech) | 6 January 2027 | `gpt-realtime-2.1-mini` | **No automatic successor.** That model is a Realtime (WebSocket) model, not a drop-in for the speech endpoint SOLA calls. From the date, an OpenAI text to speech row is passed over for the next voice row that can speak (a Gemini row). |
+| `whisper-1`, `gpt-4o-transcribe`, `gpt-4o-mini-transcribe`, `gpt-4o-transcribe-diarize` | Microphone transcription | 26 February 2027 | `gpt-transcribe` or `gpt-live-transcribe` | From the date, calls to api.openai.com send `gpt-transcribe` (same endpoint, same upload). |
+| `gpt-4o-mini-transcribe-2025-03-20` | (only if an admin names it) | 20 January 2027 | `gpt-4o-mini-transcribe-2025-12-15` | Moves to the named snapshot. |
+
+Until those dates nothing changes: the same models are sent as in 8.2.0.
+
+**Text to speech.** The catalog marks the three OpenAI speech models as retiring with no successor. From 6 January 2027 `voice_registry::resolve()` never returns a row whose model has been shut down: the chosen row gives way to the next row in **Voice providers** that can speak, in table order. With a Gemini row in the table, read aloud keeps working on Gemini. With none, the speak button gets a clear error naming the model, the date and the setting to change (**Voice providers**, then **Active TTS provider**), and the same line goes to the server error log. The old single-key setup (no rows, an OpenAI key) stops the same way. The retired model is never sent.
+
+**Speech to text.** Transcription asks the registry for its model at call time (`voice_registry::stt_model()`), in `transcribe.php`, `soapbox_transcribe.php` and the Soapbox scorer. Only a row on `https://api.openai.com` is subject to the catalog: `whisper-1` until 25 February 2027, `gpt-transcribe` from 26 February. The request shape is unchanged (multipart, `file`, `model`, optional `language`).
+
+**The self-hosted trap.** A self-hosted Whisper server uses the name `whisper-1` for its own model, and most send it by default. SOLA never remaps a model name for the self-hosted server, or for any endpoint that isn't exactly `https://api.openai.com` (another host, plain http, another port, user info). A test pins this, including a self-hosted URL that points at api.openai.com.
+
+**A new STT model column.** Voice provider rows gain an optional eighth column, **STT model**, for an OpenAI row (blank: the catalog default). A row stored without it reads as before. The self-hosted server keeps its own **Selfhosted STT model** setting.
+
+**The daily voice model watch** now also watches hosted speech to text (unless the self-hosted server takes every transcription). It warns 45 days ahead, as before. For OpenAI text to speech, the warning (from 22 November 2026) and the line after the shutdown say there is no replacement and recommend adding a Gemini text to speech row, naming `gemini-3.8-flash-lite-tts` as the cheaper Gemini model.
+
+**Admin guidance.** The **Voice providers** description now says that OpenAI retires its text-to-speech models on 6 January 2027 and recommends adding a Gemini row (English only).
+
+**Clock.** `voice_registry` reads Moodle's clock (`\core\di` `\core\clock`), so tests freeze it with `mock_clock_with_frozen()` instead of depending on today's date.
+
+**Fixed: four tests broken since 8.1.0.** Three failed-save tests used a `gemini` voice row as "a provider the table doesn't know", which stopped being true when 8.1.0 added Gemini, so there was no failed save to check; they now use `elevenlabs`. The `tts.php` "200 that isn't audio" check pinned the inline guard 8.1.0 moved into `tts_request::extract_audio()`; it now pins the call, its 502 and exit, and the function's behavior. These failed identically on the 8.1.0 commit and passed on main (8.0.0) in the same private Moodle copy, so they were not an environment artifact.
+
+**Upgrade notes.** No schema change and no upgrade step. Seven new strings, English only (`providerkeys:col_sttmodel`, `providerkeys:err_stt_model`, `voice:error_tts_retired`, four `voicemodels:line_*_nosuccessor`); `settings:voice_providers_desc` and `voicemodels:mail_watch_body` changed (both already English only). No JavaScript change.
+
+### What the owner needs to do before 6 January 2027
+
+1. On each site that reads answers aloud with OpenAI (dev, alpha, and any production site on 8.x): **Site administration > Plugins > Local plugins > AI Course Assistant > Advanced > Prompt, voice and display > Voice providers**.
+2. Press **Add**, choose **Google Gemini**, paste a Gemini API key, label it (for example `gemini-tts`), TTS voice blank (Kore) or one of Kore, Charon, Puck, Zephyr, Aoede, Sulafat, Achird, Iapetus, Schedar, Erinome, and TTS model `gemini-3.8-flash-lite-tts` (the cheaper one; blank means `gemini-3.8-flash-tts`). Save.
+3. Set **Active TTS provider** to that label. Save. (Optional but cleaner than relying on the automatic pass-over: with the OpenAI row still chosen, SOLA moves to the Gemini row on its own from 6 January, as long as the Gemini row is in the table.)
+4. Open a course as a student and press the speaker button on an answer. It should play (Gemini returns WAV).
+5. Speech to text needs no action: hosted OpenAI rows move to `gpt-transcribe` on 26 February 2027. A self-hosted Whisper server is not affected.
+6. Production sites on 7.5.7 are not covered by any of this. 7.5.7 hard-codes `tts-1` and `whisper-1`; read aloud there stops working on 6 January 2027 and OpenAI transcription on 26 February 2027 unless prod moves to 8.3.0 or later (Catalyst) or voice is switched to another provider by hand.
+
+### Not verified
+
+- **No call to OpenAI was made.** That `gpt-transcribe` accepts the same multipart request on `/v1/audio/transcriptions` and answers `{"text": ...}` is assumed from OpenAI naming it as the replacement and from the dev key listing it; the switch is behind the catalog date, so nothing changes until 26 February 2027. Check it on dev before then (one recording through the mic button with the row's **STT model** set to `gpt-transcribe`).
+- No OpenAI text to speech drop-in was found; `gpt-realtime-2.1-mini` was not tried for speech.
+- `gpt-4o-mini-transcribe-2025-12-15` is listed as current; the notice did not give it a date.
+- **Pricing:** `gpt-transcribe` has no rate-card entry in this branch (pricing files are another branch's). From 26 February 2027 transcription rows will carry that model name; add its price before then or the price-drift check will report it as unpriced.
+- **Realtime voice transcript:** `amd/src/realtime.js` asks OpenAI Realtime for `transcription: {model: 'whisper-1'}` for the live transcript. That is the browser, not this endpoint, and was left alone (no JS change in this release). It needs its own change before 26 February 2027.
+
+
+### Testing
+
+- Full PHPUnit suite on the merged code (MySQL, Moodle 4.5, PHP 8.3): 3372 tests, 106402 assertions, 0 failures, 10 skipped.
+- CI on the merge (#359): all PHPUnit jobs (Moodle 4.5 to 5.3, MariaDB and Postgres, PHP 8.1 to 8.3) and js-guards pass.
+- Live Gemini TTS and Live calls are not covered by tests. The release is deployed to dev.sylr.org and alpha.sylr.org for those checks.
+
+Plugin version `2026112102`, release `8.3.0`. Change: #359.
+
 ## v8.0.0 (2026-11-17): A rebranded site never says "SOLA"
 
 **Why this release exists.** An institution that renamed the assistant in **Essentials > Branding** still saw "SOLA" in places, most visibly in the tooltip on the floating chat button. Reported on a Moodle 5.3 site. The server rendered the right name, then the widget's own translation step overwrote it with a bundled string that hardcoded "SOLA" in all 46 languages. This release routes every learner-facing, model-facing and admin-facing use of the name through the four branding settings. A site that never changed them looks the same as before. There's no new setting, no schema change and no upgrade step.
