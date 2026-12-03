@@ -6903,4 +6903,4 @@ Testing Environment admin page plus last-course shortcut.
 - New admin page "Testing Environment" (`demo_admi
 
 ---
-Built by Tom Caswell and David Ta at Saylor University. Explore free Saylor U courses at [saylor.org](https://www.saylor.org/).
+Explore free courses at [https://www.saylor.org/](https://www.saylor.org/)
