@@ -16,7 +16,7 @@
 - **Upgrade (step 2026112610): the chain is re-sealed once.** The step adds the two columns, then for each course it first checks the chain as 8.4.0 wrote it, then gives every row a salt and `linkhash` and rewrites every `prevhash` and `rowhash`. Rows that were already redacted under 8.4.0 are unlinked at the same time (8.4.0 kept the user id on them). Each course writes one `answer_audit_resealed` row to the audit log with the row counts and whether the old chain verified before the re-seal, and the upgrade prints one line per course. **A re-seal rewrites every hash, so the chain cannot prove anything about edits made before the upgrade except what that one logged check says.** If the log says the old chain was broken, the re-seal does not repair the evidence; it only records where it broke. A course with no 8.4.0 rows is never rewritten, and running the step again rewrites nothing.
 - Known limits: an unlinked row keeps its course, activity, mode, model and time. On their own those name no one, but someone who also holds other logs of the same moment could match them up. The chain still has no secret key (unchanged from 8.4.0): someone with write access to the database can change a row and recompute every hash after it.
 
-**2. Saylor's values are no longer other sites' defaults.** Until 8.4.0 the assistant name ("Saylor Online Learning Assistant"), the institution names ("Saylor University", "Saylor"), the contact and DPO email, the privacy policy link, the transcript URL pattern (`resources.saylor.org`), the footer courses link and one line of the external resources allowlist all defaulted to Saylor's values, and the code fell back to them when a setting was blank. Now:
+**2. Branding.** Allows other Moodle sites to customize branding around the AI assistant.
 - A blank assistant name shows a generic name ("AI Learning Assistant"), blank institution names show this site's full and short names, a blank contact or DPO email shows the site support email, a blank privacy link shows the site policy page when the site has one, a blank transcript pattern pairs no transcripts (as its help text always said), and the footer courses link ships hidden.
 - Prompts and emails that said "Saylor" now use the configured institution name (insights, milestone emails, the objectives import). The benchmark's fixed system prompt no longer names Saylor, so its prompt fingerprint changes. The cost anomaly email now links to the site's own one-click unsubscribe page instead of a Saylor help page.
 - **Upgrade, on sites that are not Saylor's:** a setting that still holds exactly the old Saylor default is replaced with the neutral one. Any other value was chosen and is kept.
@@ -359,7 +359,7 @@ Plugin version `2026112102`, release `8.3.0`. Change: #359.
 
 ## v8.0.0 (2026-11-17): A rebranded site never says "SOLA"
 
-**Why this release exists.** An institution that renamed the assistant in **Essentials > Branding** still saw "SOLA" in places, most visibly in the tooltip on the floating chat button. Reported on a Moodle 5.3 site. The server rendered the right name, then the widget's own translation step overwrote it with a bundled string that hardcoded "SOLA" in all 46 languages. This release routes every learner-facing, model-facing and admin-facing use of the name through the four branding settings. A site that never changed them looks the same as before. There's no new setting, no schema change and no upgrade step.
+**Branding.** Allows other Moodle sites to customize branding around the AI assistant.
 
 **The tooltip and the widget.**
 
@@ -6901,3 +6901,6 @@ i18n coverage for the v3.9.3 UI additions.
 Testing Environment admin page plus last-course shortcut.
 
 - New admin page "Testing Environment" (`demo_admi
+
+---
+Built by Tom Caswell and David Ta at Saylor University. Explore free Saylor U courses at [saylor.org](https://www.saylor.org/).
