@@ -1,5 +1,16 @@
 # Changelog
 
+## v8.4.2 (2026-12-04): Zendesk escalation records failures, tells the learner, and accepts fault reports
+
+**Why this release exists.** On Saylor's Learn and Degrees sites SOLA created 23 Zendesk tickets between 29 June and 12 October 2026. Learn made 19 in the ten weeks before 10 September and none in the twelve weeks after (Degrees made 3, then 1). The 7.0.5 security gate, which reached those sites on 10 September, opens a ticket only when the learner's own message contains a help word such as human, support, ticket or contact, and a plain fault report ("the page is frozen", "unit won't open") contains none. And when Zendesk refused a ticket, the only trace was a developer debug line that production never prints, so nobody could tell the desk was unreachable.
+
+- **A lost ticket leaves a record.** A `zendesk_ticket_failed` audit row (visible on the audit log page) gives the reason (`unauthorized`, `forbidden`, `rejected_ticket`, `rate_limited`, `zendesk_server_error`, `no_response`, `url_rejected`, `record_missing`, `exception`), the HTTP status and Zendesk's short error code. It never holds the token, the learner's email, the conversation or Zendesk's response body. A chat outside a course, or a deleted user, no longer throws after the learner was answered.
+- **The learner is told.** If a ticket cannot be created the assistant says so and gives the site's contact email (or points to the site's support link when none is set), instead of staying silent. New strings `chat:escalation_failed` and `chat:escalation_failed_noemail`, English first.
+- **Fault reports qualify by default.** The default escalation patterns also match plain English failure reports: not working, stopped working, won't load or open, is broken or frozen, can't or cannot open, access, load, log in, submit or download, unable to, 404 and 5xx error pages, got an error, not marked complete, password reset, and a certificate that did not arrive. They are still tested on the learner's own message only, so text planted in course content cannot open a ticket. A site that set its own Escalation intent patterns keeps them.
+- **Not changed:** the AI must still end its reply with `[NEEDS_ESCALATION]` (allowed only when the course material and FAQ do not answer), consent, the two-tickets-an-hour cap, and what is sent to Zendesk. Learn and Degrees stay on 7.5.7, so none of this reaches them until the freeze ends.
+
+Plugin version `2026120400`, release `8.4.2`. Change: #374.
+
 ## v8.4.1 (2026-11-26): the plugin directory review fixes for 8.4.0
 
 **Why this release exists.** The Moodle plugin directory reviewer recommended 8.4.0 for approval and listed five things to fix in a later release. 8.4.1 fixes all five. There is one data change on upgrade (the answer audit is re-sealed, item 1) and one visible change on sites that are not Saylor's (Saylor's names and links go away, item 2).
