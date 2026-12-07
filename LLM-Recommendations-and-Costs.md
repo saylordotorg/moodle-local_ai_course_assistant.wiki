@@ -44,9 +44,9 @@ Assumptions: 3.6 answers per active SOLA user per month (Saylor's measured rate)
 
 | Scale | Active SOLA users per month | Answers per month |
 |---|---|---|
-| **Small** (a department or pilot) | 500 | 1,800 |
-| **Medium** (a college or one busy site; about Saylor Learn today) | 5,000 | 18,000 |
-| **Large** (a whole large institution or open platform) | 50,000 | 180,000 |
+| Small (a department or pilot) | 500 | 1,800 |
+| Medium (a college or one busy site; about Saylor Learn today) | 5,000 | 18,000 |
+| Large (a whole large institution or open platform) | 50,000 | 180,000 |
 
 Estimated monthly cost, all-in (chat plus 20%), by model choice:
 
@@ -62,6 +62,7 @@ Estimated monthly cost, all-in (chat plus 20%), by model choice:
 | Premium: claude-sonnet-5-5 or gpt-6.2-sol | $28 | $283 | $2,830 |
 
 How sensitive this is:
+
 - **Engagement.** If learners ask 10 questions a month instead of 3.6, multiply by about 2.8. Courses that require SOLA use (for example a graded tutoring task) can be far higher.
 - **Prompt size.** Input tokens drive about 85% of the chat cost, so anything that grows the prompt (more retrieved passages, long guidance rules, long history) raises the bill almost in proportion. Input per answer grew about 70% at Saylor between June and December.
 - **Failover.** A failover model costs nothing until it is used, but when the primary is capped or down, all traffic moves to it. Pick one whose price you can live with.
@@ -80,10 +81,11 @@ What the October retest showed about cheap models: Gemini Flash-Lite coached wel
 | Small, cost-sensitive, or piloting | An Economy model (claude-haiku-5-5 or gpt-6-luna) as primary, a different vendor's Economy model as failover | Under about $15 a month at 5,000 active users. A second vendor protects you from one provider's outage or key problem. |
 | Medium, mixed learners | An Economy model for chat, a Mid or Premium model only for the roles that need it (essay feedback, quiz generation, the mastery classifier) | SOLA lets you set a model per role, so you pay premium rates only on the small fraction of calls that benefit. |
 | Large | Economy primary, a cap per course, two failovers on different vendors, price-drift alerts on | At 50,000 users a premium primary costs over $2,800 a month against about $140 to $470 for Economy. Caps and failover matter more than the last point of quality. |
-| Data-residency or air-gapped | Ollama or a self-hosted OpenAI-compatible model | See [Deployment Sizing](Deployment-Sizing). Hosted is usually cheaper unless you already own the GPUs. |
+| Data-residency or air-gapped | Ollama or a self-hosted OpenAI-compatible model | See the Deployment Sizing wiki page. Hosted is usually cheaper unless you already own the GPUs. |
 | Moodle core AI users | Provider `coreai` | SOLA can route through Moodle's own AI subsystem if you already configured it there. |
 
 General rules that held in testing:
+
 - **Do not use a model that emits long hidden reasoning for chat.** It adds delay and cost per answer and can use up the output budget. Choose non-reasoning or low-reasoning settings.
 - **Put the facts in the FAQ and course content, not in the model.** A small model answers policy questions correctly when the rule is in the FAQ or the retrieved page.
 - **Pin an exact model id and watch the retirement dates** (next section). Auto-upgrade settings exist, but test an upgrade on a development site first.
@@ -119,7 +121,7 @@ The Anthropic, OpenAI, Google and Mistral pages list the final dates. Check them
 - OpenAI: developers.openai.com/api/docs/pricing and /deprecations
 - Google: aistudio.google.com/docs/pricing and /deprecations
 - xAI: docs.x.ai/developers/models
-- Mistral: docs.mistral.ai/models (model cards). The mistral.ai pricing page shows lower Large 4 figures ($0.5 in, $1.5 out) than the model card ($0.70, $2.10); confirm before budgeting for Large 4.
+- Mistral: docs.mistral.ai/models (model cards). The mistral.ai pricing page shows lower Large 4 figures (0.5 in, 1.5 out per million) than the model card (0.70 in, 2.10 out); confirm before budgeting for Large 4.
 - DeepSeek: api-docs.deepseek.com/quick_start/pricing
 
 ## See also
