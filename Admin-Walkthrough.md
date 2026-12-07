@@ -1,6 +1,6 @@
 # Admin Walkthrough
 
-Step-by-step reference for a site admin standing up SOLA from a fresh install, configuring each subsystem, and verifying the end-to-end path. Assumes Moodle 4.5 or newer and SOLA v5.4.5 or newer.
+Step-by-step reference for a site admin standing up SOLA from a fresh install, configuring each subsystem, and verifying the end-to-end path. Assumes Moodle 4.5 or newer and a current SOLA release (reviewed against 8.4.2, December 2026). Start with [Installation](Installation); this page goes deeper on each subsystem.
 
 Related wiki pages: [Installation](Installation), [Admin Settings](Admin-Settings), [Features](Features), [Architecture](Architecture), [Integrity Monitoring](Integrity-Monitoring).
 
@@ -13,7 +13,7 @@ Related wiki pages: [Installation](Installation), [Admin Settings](Admin-Setting
 | Plugin installed | Site admin → Plugins → Plugins overview | `local_ai_course_assistant` listed, version matches `version.php` |
 | DB upgrade complete | Site admin → Notifications | No pending upgrade steps |
 | Capability `local/ai_course_assistant:use` defined | Site admin → Users → Permissions → Define roles | Present on Student, Teacher, Manager |
-| Scheduled tasks registered | Site admin → Server → Scheduled tasks | 7 tasks under `local_ai_course_assistant` |
+| Scheduled tasks registered | Site admin → Server → Scheduled tasks | Tasks listed under `local_ai_course_assistant` (26 at 8.4.2) |
 | Cron running | `php admin/cli/cron.php` | Exit 0; scheduled tasks have recent run timestamps |
 
 Command line verification:
