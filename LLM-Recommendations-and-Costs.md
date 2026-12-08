@@ -2,7 +2,7 @@
 
 Companion to [Installation and Setup](Installation). It helps you choose a chat model for SOLA and estimate what it costs at small, medium and large scale.
 
-**Prices checked 7 December 2026** against each vendor's official pricing page. Prices and model names change often; SOLA's **Cost and reliability** page has a price-drift check, and the vendor pages below are the source of truth. All prices are US dollars per 1 million tokens, standard (not batch) rates.
+**Prices checked 7 December 2026** against each vendor's official pricing page. Prices and model names change often; SOLA's **Cost and reliability** page has a price-drift check, and the vendor pages below are the source of truth. All prices are US dollars per 1 million tokens, standard (not batch) rates. Model benchmark results added 8 December 2026.
 
 ## 1. What one SOLA answer costs
 
@@ -21,12 +21,12 @@ So one answer is roughly `5.5 x input price + 0.21 x output price`, in dollars p
 
 | Model | Vendor | Input | Output | Cached input | Cost per 1,000 answers | Notes |
 |---|---|---|---|---|---|---|
-| claude-haiku-5-5 | Anthropic | $0.10 | $0.50 | $0.01 | $0.66 | Rates double above 100K-token prompts, which SOLA does not reach. 1M context. |
-| gpt-6-luna | OpenAI | $0.10 | $0.50 | $0.01 | $0.66 | Lowest GPT-6 tier. |
+| claude-haiku-5-5 | Anthropic | $0.10 | $0.50 | $0.01 | $0.66 | Rates double above 100K-token prompts, which SOLA does not reach. 1M context. Matched claude-haiku-4-5 in Saylor's benchmark at about a third of the cost; first word is slower. |
+| gpt-6-luna | OpenAI | $0.10 | $0.50 | $0.01 | $0.66 | Lowest GPT-6 tier. Scored lowest in Saylor's tutoring benchmark (weak Socratic guidance); not recommended as a primary chat model. |
 | mistral-small-4 | Mistral | $0.15 | $0.60 | n/p | $0.95 | 256K context. Price from the model card. |
 | gemini-3.1-flash-lite | Google | $0.25 | $1.50 | $0.025 | $1.69 | Deprecation planned 7 May 2027. |
 | deepseek-flash | DeepSeek | $0.30 (peak), $0.15 (off-peak) | $1.20 / $0.60 | $0.006 | $1.90 (peak) | Servers in China; check your data policy. |
-| gemini-3.5-flash-lite | Google | $0.30 | $2.50 | $0.03 | $2.17 | Replacement for 3.1 flash-lite. |
+| gemini-3.5-flash-lite | Google | $0.30 | $2.50 | $0.03 | $2.17 | Replacement for 3.1 flash-lite. Matched gemini-2.5-flash in Saylor's tutoring benchmark at the same cost. |
 | gpt-6.1-terra | OpenAI | $1.00 | $5.00 | $0.05 | $6.55 | |
 | grok-4.3 | xAI | $1.25 | $2.50 | $0.20 | $7.40 | 1M context. |
 | gemini-4-hydrogen | Google | $1.50 | $7.50 | $0.075 | $9.82 | |
@@ -68,17 +68,30 @@ How sensitive this is:
 - **Failover.** A failover model costs nothing until it is used, but when the primary is capped or down, all traffic moves to it. Pick one whose price you can live with.
 - **Not included:** live voice (billed per minute while a session is open; Gemini Live is roughly $0.7 to $1.4 per hour of two-way voice), text-to-speech, speech-to-text, talking-avatar vendors, Soapbox video storage and any managed hosting. See the voice notes in the 8.3.1 release notes and the Soapbox cost guide.
 
-**Saylor's own actuals** for calibration: Learn's total SOLA bill (all models, all features) was $10.7 in July, $19.2 in August and $41.8 in September 2026, at 5,500 to 16,600 answers a month. October's pace was about $48. Those figures were on a mix of Gemini, GPT-4o-mini and Claude Haiku 4.5, so they are in line with the Economy rows above.
+**Saylor's own actuals** for calibration: Learn's total SOLA bill (all models, all features) was $10.7 in July, $19.2 in August and $41.8 in September 2026, at 5,500 to 16,600 answers a month. October's pace was about $48. Those figures were on a mix of Gemini, GPT-4o-mini and Claude Haiku 4.5, so they are in line with the Economy rows above. Learn's total SOLA bill is about $50 a month at about 4,700 active SOLA users.
 
 ## 4. Which model to choose
 
-**Honest limit first:** Saylor's own side-by-side tests (student-mode retest, 19 October 2026) used the models available then. We have **not** benchmarked claude-haiku-5-5, gpt-6-luna, gemini-3.5-flash-lite or the GPT-6 and Gemini 4 families inside SOLA. Treat the picks below as starting points and run the check in section 5 before you commit.
+**Honest limit first:** Saylor's own side-by-side tests (student-mode retest, 19 October 2026) used the models available then. On 7 December 2026 Saylor ran its golden tutor benchmark on SOLA 8.4.2 in a development site: 20 prompts per model (10 Socratic, 10 quiz), with a judge model scoring Socratic guidance, accuracy and tone out of 15. The results are in the table below. Treat the picks as starting points and run the check in section 5 before you commit.
+
+| Model | Score (out of 15) | Cost per call (cents) | Notes |
+|---|---|---|---|
+| gemini-2.5-flash | 14.80 | 0.029 | |
+| gemini-3.5-flash-lite | 14.70 | 0.028 | |
+| claude-sonnet-5 | 14.65 | 0.31 | |
+| claude-haiku-4-5 | 14.35 | 0.075 | |
+| claude-haiku-5-5 | 14.30 | 0.025 | Slower first word, about 1.3 s versus 0.4 s. |
+| gemini-3.1-flash-lite | 14.05 | 0.019 | |
+| gpt-4o-mini | 13.50 | 0.008 | |
+| gpt-6-luna | 12.95 | 0.010 | Weakest at Socratic guidance, 3.35 of 5. |
+
+claude-opus-5 (14.70) and claude-opus-5-5 (14.35) also ran in this benchmark and cost 10 to 80 times more per call than the models in the table, for no gain in score. Limits: each model answered only 20 prompts, and the judge scored each answer once. The benchmark sends its own fixed test prompt, not SOLA's full student path. Scores bunch near the ceiling, so gaps under about 0.5 points mean little. gpt-6.1-terra, mistral, grok, deepseek and Gemini 4 were not tested.
 
 What the October retest showed about cheap models: Gemini Flash-Lite coached well (9 of 9 scenarios) at about 0.17 cents per turn, but sometimes missed exact policy details (it gave neither retake rule in 3 of 3 tries on one run and omitted equipment rules for a credit exam). Cheap models are good tutors and weaker at quoting rules, which is what the FAQ and retrieval are for.
 
 | If you are | Start with | Why |
 |---|---|---|
-| Small, cost-sensitive, or piloting | An Economy model (claude-haiku-5-5 or gpt-6-luna) as primary, a different vendor's Economy model as failover | Under about $15 a month at 5,000 active users. A second vendor protects you from one provider's outage or key problem. |
+| Small, cost-sensitive, or piloting | An Economy model (claude-haiku-5-5 or gemini-3.5-flash-lite) as primary, a different vendor's Economy model as failover | Under about $15 a month at 5,000 active users. A second vendor protects you from one provider's outage or key problem. gpt-6-luna is not recommended for chat on current evidence (see the benchmark above). |
 | Medium, mixed learners | An Economy model for chat, a Mid or Premium model only for the roles that need it (essay feedback, quiz generation, the mastery classifier) | SOLA lets you set a model per role, so you pay premium rates only on the small fraction of calls that benefit. |
 | Large | Economy primary, a cap per course, two failovers on different vendors, price-drift alerts on | At 50,000 users a premium primary costs over $2,800 a month against about $140 to $470 for Economy. Caps and failover matter more than the last point of quality. |
 | Data-residency or air-gapped | Ollama or a self-hosted OpenAI-compatible model | See the Deployment Sizing wiki page. Hosted is usually cheaper unless you already own the GPUs. |
@@ -90,6 +103,7 @@ General rules that held in testing:
 - **Put the facts in the FAQ and course content, not in the model.** A small model answers policy questions correctly when the rule is in the FAQ or the retrieved page.
 - **Pin an exact model id and watch the retirement dates** (next section). Auto-upgrade settings exist, but test an upgrade on a development site first.
 - **Keep each provider's keys separate** (one key per site) and set spend caps. See the cap caution in [Installation](Installation).
+- When a course has two items with different rules (for example a certificate exam and a credit exam), small models can attach one item's rule to the other. Two mitigations: add a short rule to the system prompt telling the model to keep each rule with its own item and, when the learner has not said which, answer for each and ask which; and, once pull request 378 is released, each retrieved passage carries a source label. In Saylor's tests the prompt rule moved correct answers from about 2 of 6 to 5 of 6.
 
 ## 5. Check a model on your own content before you commit
 
@@ -102,7 +116,7 @@ General rules that held in testing:
 
 | Model | Event | Date |
 |---|---|---|
-| gemini-2.5-flash and gemini-2.5-pro | Google lists shutdown | 1 December 2026 (Saylor's Learn site was still completing answers on gemini-2.5-flash on 7 December, so it has not stopped yet, but the date has passed: switch before it does) |
+| gemini-2.5-flash and gemini-2.5-pro | Google lists shutdown | 1 December 2026 (Saylor's Learn site was still completing answers on gemini-2.5-flash on 7 December, so it has not stopped yet, but the date has passed: switch before it does) Saylor's Learn and Degrees sites were switched to gemini-3.5-flash-lite on 8 December 2026. |
 | gemini-3.1-flash-lite | Deprecation, replacement gemini-3.5-flash-lite | 7 May 2027 (earliest date) |
 | gpt-4o-mini, gpt-4o, gpt-4.1, gpt-4.1-mini | OpenAI shutdown | 14 January 2027 |
 | gpt-5, gpt-5-mini, gpt-5-nano, o3 | OpenAI shutdown | 11 December 2026 |
