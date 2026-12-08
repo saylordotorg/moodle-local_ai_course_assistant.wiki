@@ -30,6 +30,7 @@ Note: Moodle does not show a "Settings" link for local plugins on the Plugins ov
 | [Mastery Tracking](Mastery-Tracking) | Schema, scoring math, attempt sources, configuration |
 | [Migration to v4.0](Migration-to-v4) | What changes when sites upgrade from v3.4.x or v3.9.x |
 | [Installation](Installation) | How to install and configure |
+| [LLM Recommendations and Cost Guide](LLM-Recommendations-and-Costs) | Which model to pick, what it costs at small, medium and large scale, retirement dates (also as a [Google Doc](https://docs.google.com/document/d/1spfYVb6lTsZxb2ynDA3Ci1ynNo2ABKLK1XUGdz9xQRg/edit)) |
 | [Admin Walkthrough](Admin-Walkthrough) | Step-by-step reference for a site admin |
 | [Admin Settings](Admin-Settings) | Global and per course configuration |
 | [RAG Guide](RAG-Guide) | Retrieval-augmented generation: when to enable, costs, monitoring, migration |

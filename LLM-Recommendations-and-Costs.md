@@ -2,6 +2,8 @@
 
 Companion to [Installation and Setup](Installation). It helps you choose a chat model for SOLA and estimate what it costs at small, medium and large scale.
 
+A read-only Google Doc copy of this guide, for sharing with people outside GitHub, is at [SOLA LLM Recommendations and Cost Guide (Dec 2026)](https://docs.google.com/document/d/1spfYVb6lTsZxb2ynDA3Ci1ynNo2ABKLK1XUGdz9xQRg/edit). This wiki page is the version of record.
+
 **Prices checked 7 December 2026** against each vendor's official pricing page. Prices and model names change often; SOLA's **Cost and reliability** page has a price-drift check, and the vendor pages below are the source of truth. All prices are US dollars per 1 million tokens, standard (not batch) rates. Model benchmark results added 8 December 2026.
 
 ## 1. What one SOLA answer costs
