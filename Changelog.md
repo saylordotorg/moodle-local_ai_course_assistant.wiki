@@ -1,5 +1,18 @@
 # Changelog
 
+## v8.4.3 (2026-12-08): passages name their source, so answers keep each exam's retake rule
+
+**Why this release exists.** On BUS 101, asked how many times the exam can be retaken, the assistant often gave the credit exam's rule (3 attempts, 14 days apart) as the certificate exam's (unlimited attempts, 7 days apart). Retrieval found the right text, but the passages had no source name, only a number, and the course page passage with the credit exam's details began part way through the "Saylor Direct Credit" section, so nothing in it named the exam.
+
+- **Source lines in prompt passages.** Every retrieved passage starts with a Source line inside its untrusted-content fence: the activity and its section, or "course page".
+- **Section tags on course page passages.** Course-level chunks keep the same boundaries and text, but each starts with a `[section name]` tag for the section it starts in.
+- **A new prompt rule for items with different rules.** Keep every limit with the item its passage names; when the learner has not said which item, give each one's rule, then ask.
+- **Upgrade:** course page passages get their tags when a course is next reindexed, a small one-time re-embedding cost. Purge caches after the upgrade.
+- **Tested on dev:** direct provider A/B on gemini-3.5-flash-lite, 6 runs each: both rules right 2 of 6 before, 5 of 6 after; the wrong exam's rule 3 of 6 before, 0 of 6 after. Through the chat path on the release candidate (gemini-3.1-flash-lite, 6 fresh conversations): both rules right 6 of 6, the wrong exam's rule 0 of 6. Not verified: small samples, and sites whose courses are laid out differently.
+- **Documentation:** [Installation and Setup](https://github.com/saylordotorg/moodle-local_ai_course_assistant/wiki/Installation) and the [LLM Recommendations and Cost Guide](https://github.com/saylordotorg/moodle-local_ai_course_assistant/wiki/LLM-Recommendations-and-Costs), also available as a [read-only Google Doc](https://docs.google.com/document/d/1spfYVb6lTsZxb2ynDA3Ci1ynNo2ABKLK1XUGdz9xQRg/edit): model picks, prices, monthly estimates at three sizes, retirement dates and the 7 December 2026 benchmark.
+
+Plugin version `2026120801`, release `8.4.3`. Change: #378.
+
 ## v8.4.2 (2026-12-04): Zendesk escalation records failures, tells the learner, and accepts fault reports
 
 **Why this release exists.** On Saylor's Learn and Degrees sites SOLA created 23 Zendesk tickets between 29 June and 12 October 2026. Learn made 19 in the ten weeks before 10 September and none in the twelve weeks after (Degrees made 3, then 1). The 7.0.5 security gate, which reached those sites on 10 September, opens a ticket only when the learner's own message contains a help word such as human, support, ticket or contact, and a plain fault report ("the page is frozen", "unit won't open") contains none. And when Zendesk refused a ticket, the only trace was a developer debug line that production never prints, so nobody could tell the desk was unreachable.
